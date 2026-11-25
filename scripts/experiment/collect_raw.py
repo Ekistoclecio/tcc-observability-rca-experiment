@@ -38,6 +38,9 @@ TRACE_WINDOW_US = 30_000_000
 MIN_TRACE_WINDOW_US = 1
 LOG_WINDOW_NS = 30_000_000_000
 MIN_LOG_WINDOW_NS = 1
+TRACE_QUERY_MAX_RETRIES = 3
+TRACE_QUERY_RETRY_BACKOFF_SECONDS = (1, 2, 4)
+TRACE_QUERY_RETRYABLE_HTTP_STATUSES = frozenset({502, 503, 504})
 PORT_FORWARDS = (
     ("prometheus-a", "observability-a", "prometheus-a", 9090, "/-/ready"),
     ("prometheus-b", "observability-b", "prometheus-b", 9090, "/-/ready"),
@@ -463,6 +466,44 @@ def request_bytes(url: str, timeout: float = 30) -> tuple[int, bytes]:
         raise BackendRequestError(f"request failed for {url}: {exc}") from exc
 
 
+def request_trace_bytes_with_retries(url: str, *, timeout: float = 90) -> tuple[int, bytes]:
+    """Retry only transient transport failures for the same read-only Jaeger query."""
+    for retry_number in range(TRACE_QUERY_MAX_RETRIES + 1):
+        try:
+            return request_bytes(url, timeout=timeout)
+        except BackendRequestError as exc:
+            retryable = (
+                exc.http_status is None
+                or exc.http_status in TRACE_QUERY_RETRYABLE_HTTP_STATUSES
+            )
+            if not retryable or retry_number >= TRACE_QUERY_MAX_RETRIES:
+                raise
+            delay = TRACE_QUERY_RETRY_BACKOFF_SECONDS[retry_number]
+            trace_query_event(
+                "TRACE_QUERY_RETRY", request_url=url,
+                failed_attempt=retry_number + 1, next_attempt=retry_number + 2,
+                retry_number=retry_number + 1,
+                max_retries=TRACE_QUERY_MAX_RETRIES,
+                delay_seconds=delay, http_status=exc.http_status,
+                exception_type=type(exc).__name__, error=str(exc),
+            )
+            time.sleep(delay)
+        except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            if retry_number >= TRACE_QUERY_MAX_RETRIES:
+                raise
+            delay = TRACE_QUERY_RETRY_BACKOFF_SECONDS[retry_number]
+            trace_query_event(
+                "TRACE_QUERY_RETRY", request_url=url,
+                failed_attempt=retry_number + 1, next_attempt=retry_number + 2,
+                retry_number=retry_number + 1,
+                max_retries=TRACE_QUERY_MAX_RETRIES,
+                delay_seconds=delay, http_status=None,
+                exception_type=type(exc).__name__, error=str(exc),
+            )
+            time.sleep(delay)
+    raise AssertionError("unreachable retry loop")
+
+
 def query_url(base: str, path: str, params: dict[str, str | int]) -> str:
     return f"{base.rstrip('/')}{path}?{urlencode(params)}"
 
@@ -515,7 +556,7 @@ def collect_trace_service(
         status: int | None = None
         body = b""
         try:
-            status, body = request_bytes(url, timeout=90)
+            status, body = request_trace_bytes_with_retries(url, timeout=90)
             parsed = json.loads(body)
             if not isinstance(parsed, dict) or parsed.get("status") not in (None, "success"):
                 raise CollectionError(f"Jaeger response is not successful JSON for {query_id}")

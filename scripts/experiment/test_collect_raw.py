@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlparse
 import unittest
 
 from collect_raw import (
+    BackendRequestError,
     CollectionError,
     SERVICES,
     collect_trace_service,
@@ -327,7 +328,56 @@ class RawCollectorTest(unittest.TestCase):
                     trace_queries=[], trace_query_attempts=[],
                 )
 
-    def test_trace_transport_failure_logs_query_and_port_forward_state_without_retry(self) -> None:
+    def test_trace_transport_failure_retries_then_preserves_first_successful_native_body(self) -> None:
+        payload = json.dumps({
+            "status": "success",
+            "data": [{"traceID": "a" * 32, "spans": [{"spanID": "b" * 16}]}],
+        }, separators=(",", ":")).encode()
+        failure = BackendRequestError("remote disconnected")
+        with tempfile.TemporaryDirectory() as directory:
+            events = StringIO()
+            with redirect_stderr(events), patch(
+                "collect_raw.request_bytes",
+                side_effect=[failure, (200, payload)],
+            ) as request, patch("collect_raw.time.sleep") as sleep:
+                native: list[dict[str, object]] = []
+                queries: list[dict[str, object]] = []
+                collect_trace_service(
+                    root=Path(directory), scenario="B", service="checkoutservice",
+                    query_service="checkoutservice", base="http://127.0.0.1:16686",
+                    start_us=10, end_us=20, limit=10000, native_responses=native,
+                    control_artifacts=[], trace_queries=queries, trace_query_attempts=[],
+                )
+
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+            sleep.assert_called_once_with(1)
+            self.assertEqual(len(queries), 1)
+            self.assertEqual(queries[0]["sha256"], sha256(payload))
+            self.assertEqual((Path(directory) / queries[0]["path"]).read_bytes(), payload)
+            self.assertNotIn("retry", queries[0])
+            event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
+            self.assertEqual(
+                [row["event"] for row in event_rows],
+                ["TRACE_QUERY_START", "TRACE_QUERY_RETRY", "TRACE_QUERY_COMPLETE"],
+            )
+
+    def test_trace_non_transient_http_failure_is_not_retried(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, redirect_stderr(StringIO()), patch(
+            "collect_raw.request_bytes",
+            side_effect=BackendRequestError("HTTP 400", http_status=400),
+        ) as request, patch("collect_raw.time.sleep") as sleep:
+            with self.assertRaisesRegex(CollectionError, "trace query failed"):
+                collect_trace_service(
+                    root=Path(directory), scenario="B", service="checkoutservice",
+                    query_service="checkoutservice", base="http://127.0.0.1:16686",
+                    start_us=10, end_us=20, limit=10000, native_responses=[],
+                    control_artifacts=[], trace_queries=[], trace_query_attempts=[],
+                )
+        request.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_trace_transport_failure_logs_retries_and_port_forward_state_then_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             state = {"running": True, "returncode": None}
             events = StringIO()
@@ -338,7 +388,7 @@ class RawCollectorTest(unittest.TestCase):
 
             with redirect_stderr(events), patch(
                 "collect_raw.request_bytes", side_effect=disconnect
-            ) as request:
+            ) as request, patch("collect_raw.time.sleep") as sleep:
                 with self.assertRaisesRegex(CollectionError, "trace query failed"):
                     collect_trace_service(
                         root=Path(directory), scenario="B", service="cartservice",
@@ -347,10 +397,15 @@ class RawCollectorTest(unittest.TestCase):
                         control_artifacts=[], trace_queries=[], trace_query_attempts=[],
                         transport_state=lambda: dict(state),
                     )
-            self.assertEqual(request.call_count, 1)
+            self.assertEqual(request.call_count, 4)
+            self.assertEqual(len({call.args[0] for call in request.call_args_list}), 1)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2, 4])
             event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
-            self.assertEqual([row["event"] for row in event_rows],
-                             ["TRACE_QUERY_START", "TRACE_QUERY_FAILED"])
+            self.assertEqual(
+                [row["event"] for row in event_rows],
+                ["TRACE_QUERY_START", "TRACE_QUERY_RETRY", "TRACE_QUERY_RETRY",
+                 "TRACE_QUERY_RETRY", "TRACE_QUERY_FAILED"],
+            )
             self.assertEqual(event_rows[-1]["scenario"], "B")
             self.assertEqual(event_rows[-1]["service"], "cartservice")
             self.assertEqual(event_rows[0]["port_forward_state"]["running"], True)
