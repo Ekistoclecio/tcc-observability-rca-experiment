@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import os
 from pathlib import Path
 from typing import Mapping
@@ -26,6 +27,8 @@ SUPPORTED_MODELS = {
 SUPPORTED_REASONING_MODES = {"standard"}
 SUPPORTED_REASONING_EFFORTS = {"low", "medium", "high"}
 SUPPORTED_SERVICE_TIERS = {"default"}
+MIN_FAULT_ACTIVE_SECONDS = 15.0
+DEFAULT_FAULT_ACTIVE_SECONDS = 60.0
 
 
 class ConfigurationError(ValueError):
@@ -46,6 +49,7 @@ class RCAConfig:
 @dataclass(frozen=True)
 class ExperimentConfig:
     fault_repetitions: dict[str, int]
+    fault_active_seconds: float
     rca: RCAConfig
     evaluation_enabled: bool
     env_file: str
@@ -70,6 +74,7 @@ class ExperimentConfig:
 
     def manifest_configuration(self) -> dict:
         return {
+            "fault_active_seconds": self.fault_active_seconds,
             "faults": {
                 fault: {"name": fault_name, "repetitions": self.fault_repetitions[fault]}
                 for fault, (_, fault_name) in FAULT_VARIABLES.items()
@@ -126,7 +131,8 @@ def _boolean(values: Mapping[str, str | None], name: str, default: str) -> bool:
 
 
 def resolve_config(root: Path = ROOT, env_file: Path | None = None,
-                   environ: Mapping[str, str] | None = None) -> ExperimentConfig:
+                   environ: Mapping[str, str] | None = None,
+                   fault_active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS) -> ExperimentConfig:
     root = root.resolve()
     safety = verify_env_git_safety(root)
     selected_file = (env_file or root / ".env").resolve()
@@ -140,6 +146,14 @@ def resolve_config(root: Path = ROOT, env_file: Path | None = None,
     # When a mapping is supplied it is already the resolved process environment.
     # Otherwise load_dotenv applies override=False and the process environment wins.
     values: dict[str, str | None] = dict(os.environ if environ is None else environ)
+    try:
+        active_seconds = float(fault_active_seconds)
+    except (TypeError, ValueError):
+        raise ConfigurationError("--active-seconds must be a finite number") from None
+    if not math.isfinite(active_seconds) or active_seconds < MIN_FAULT_ACTIVE_SECONDS:
+        raise ConfigurationError(
+            f"--active-seconds must be finite and at least {MIN_FAULT_ACTIVE_SECONDS:g} seconds"
+        )
     faults = {fault: _integer(values, variable, "1")
               for fault, (variable, _) in FAULT_VARIABLES.items()}
     if not any(faults.values()):
@@ -171,6 +185,7 @@ def resolve_config(root: Path = ROOT, env_file: Path | None = None,
         raise ConfigurationError("repository root .env must be ignored and untracked")
     return ExperimentConfig(
         fault_repetitions=faults,
+        fault_active_seconds=active_seconds,
         rca=RCAConfig(rca_enabled, model, reasoning_mode, reasoning_effort,
                       max_output_tokens, service_tier, api_key_available),
         evaluation_enabled=evaluation_enabled,
@@ -198,6 +213,7 @@ def format_plan(config: ExperimentConfig) -> str:
     rows.extend(f"{fault} {names[fault]}: {config.fault_repetitions[fault]}"
                 for fault in FAULT_VARIABLES)
     rows += ["", f"Physical fault instances: {config.physical_fault_instances}",
+             f"Active fault duration:    {config.fault_active_seconds:g} seconds (all enabled faults)",
              "Treatments per instance:  2", f"Expected RCA inputs:       {config.expected_rca_inputs}",
              "", "RCA", "---",
              f"Enabled:                   {'yes' if config.rca.enabled else 'no'}",

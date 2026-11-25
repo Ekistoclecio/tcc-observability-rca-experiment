@@ -667,6 +667,8 @@ O experimento utiliza cinco classes de falhas.
 
 F5 representa somente indisponibilidade do datastore.
 
+Todas as classes de fault usam duração ativa configurada uniformemente em 60 s. A janela começa após a confirmação de injeção pelo mecanismo de controle; o instante confirmado e o instante de recuperação são registrados no Ground Truth. A duração uniforme mantém a mesma exposição temporal entre faults e tratamentos. A escolha de 60 s também cobre vários ciclos de atualização das estatísticas de CPU do kubelet/cAdvisor, evitando janelas F1 menores que a resolução efetiva da fonte.
+
 ---
 
 # 24. Evidência mínima esperada por fault

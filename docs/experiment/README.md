@@ -94,7 +94,7 @@ Edite `.env` e forneça uma chave de API válida em `OPENAI_API_KEY` quando RCA 
 
 ## Configurar a execução
 
-`.env` contém somente seleção/configuração operacional. Intensidade e duração das falhas, workload, instrumentação, consultas, prompt, schema e regras de avaliação permanecem no código versionado.
+`.env` contém somente seleção/configuração operacional. Intensidade das falhas, workload, instrumentação, consultas, prompt, schema e regras de avaliação permanecem no código versionado. A duração ativa uniforme é selecionada pela opção CLI `--active-seconds`, não por variável `.env`.
 
 ### Repetições F1–F5
 
@@ -128,6 +128,16 @@ EXPERIMENT_F5_DATASTORE_UNAVAILABLE=5
 
 Contagens diferentes são permitidas. Por exemplo, `F1=3`, `F2=0`, `F3=2`, `F4=1`, `F5=4` produz 10 instâncias físicas e 20 casos A/B. Pelo menos uma fault precisa estar habilitada. Os valores aceitos são inteiros não negativos.
 
+### Duração ativa das falhas
+
+A duração padrão é 60 segundos para todas as faults habilitadas. Use `--active-seconds` para informá-la explicitamente; o valor aparece no plano antes da criação do cluster e é registrado no `manifest.json`:
+
+```bash
+./run-experiment.sh --active-seconds 60
+```
+
+A duração precisa ser finita e de pelo menos 15 segundos. A duração uniforme mantém o mesmo tempo de exposição entre fault types e tratamentos; a atualização efetiva das métricas pode ter resolução menor que o intervalo de scrape do Prometheus.
+
 ### RCA e avaliação
 
 ```dotenv
@@ -158,7 +168,7 @@ Para validar configuração e plano sem efeitos colaterais:
 O modo dry-run não consulta Kind, não cria cluster, não executa fault, não chama OpenAI e não cria uma run. Para executar a bateria configurada:
 
 ```bash
-./run-experiment.sh
+./run-experiment.sh --active-seconds 60
 ```
 
 O runner exige runtime Kind exclusivo. Antes de iniciar, remova clusters Kind conflitantes; `tcc-baseline` é infraestrutura aposentada e não deve ser recriada. Nenhum cluster preexistente é encerrado automaticamente. O setup cria o cluster experimental limpo, instala Chaos Mesh na versão pinada, implanta a aplicação e observabilidade A/B e verifica provenance e saúde. Ao concluir ou falhar, o runner remove somente o cluster experimental identificado por esta configuração.

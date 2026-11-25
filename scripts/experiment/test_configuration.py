@@ -7,7 +7,8 @@ import unittest
 from dotenv import dotenv_values
 
 from scripts.experiment.configuration import (
-    ConfigurationError, FAULT_VARIABLES, ROOT, configuration_plan, resolve_config,
+    DEFAULT_FAULT_ACTIVE_SECONDS, ConfigurationError, FAULT_VARIABLES, ROOT,
+    configuration_plan, format_plan, resolve_config,
 )
 
 CONTROLLED_ENV = {name for name, _ in FAULT_VARIABLES.values()} | {
@@ -34,9 +35,12 @@ class ConfigurationTests(unittest.TestCase):
                if value is not None}
         env["OPENAI_API_KEY"] = "synthetic-test-secret"
         config = self.resolve(env)
+        self.assertEqual(DEFAULT_FAULT_ACTIVE_SECONDS, 60.0)
         self.assertEqual(config.fault_repetitions, {f"F{i}": 1 for i in range(1, 6)})
         self.assertEqual((config.physical_fault_instances, config.treatment_cases,
                           config.expected_rca_inputs), (5, 10, 10))
+        self.assertEqual(config.fault_active_seconds, 60.0)
+        self.assertEqual(config.manifest_configuration()["fault_active_seconds"], 60.0)
         self.assertEqual(config.rca.model, "gpt-6-luna")
         self.assertEqual(config.rca.reasoning_mode, "standard")
         self.assertEqual(config.rca.reasoning_effort, "medium")
@@ -59,6 +63,16 @@ class ConfigurationTests(unittest.TestCase):
         config = self.resolve(env)
         self.assertEqual((config.physical_fault_instances, config.treatment_cases,
                           config.expected_rca_inputs), (25, 50, 50))
+
+    def test_active_seconds_is_uniformly_resolved_and_validated(self):
+        config = resolve_config(ROOT, ROOT / ".env", values(), fault_active_seconds=60)
+        self.assertEqual(config.fault_active_seconds, 60.0)
+        self.assertIn("Active fault duration:    60 seconds (all enabled faults)",
+                      format_plan(config))
+        for invalid in (14, 0, float("nan"), float("inf")):
+            with self.subTest(value=invalid), self.assertRaisesRegex(ConfigurationError,
+                                                                     "--active-seconds"):
+                resolve_config(ROOT, ROOT / ".env", values(), fault_active_seconds=invalid)
 
     def test_all_zero_fails_before_execution(self):
         env = values(**{variable: "0" for variable, _ in FAULT_VARIABLES.values()})
@@ -120,15 +134,41 @@ class ConfigurationTests(unittest.TestCase):
             environment["OPENAI_API_KEY"] = secret
             environment["EXPERIMENT_F1_CPU_SATURATION"] = "2"
             result = subprocess.run([str(ROOT / "run-experiment.sh"), "--dry-run",
-                                     "--env-file", str(selected)], cwd=ROOT / "docs",
+                                     "--active-seconds", "60", "--env-file", str(selected)], cwd=ROOT / "docs",
                                     env=environment, capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("F1 CPU saturation: 2", result.stdout)
             self.assertIn("Physical fault instances: 6", result.stdout)
             self.assertIn("Expected RCA inputs:       12", result.stdout)
+            self.assertIn("Active fault duration:    60 seconds (all enabled faults)", result.stdout)
             self.assertIn("DRY-RUN", result.stdout)
             self.assertNotIn(secret, result.stdout + result.stderr)
             self.assertTrue((ROOT / "run-experiment.sh").stat().st_mode & 0o111)
+        finally:
+            selected.unlink(missing_ok=True)
+
+    def test_root_cli_passes_active_seconds_to_integrated_runner(self):
+        import os
+        from unittest.mock import patch
+        from scripts.experiment import cli
+
+        with tempfile.NamedTemporaryFile("w", suffix=".env", prefix=".offline-active-duration-",
+                                         dir=ROOT, encoding="utf-8", delete=False) as stream:
+            stream.write("\n".join(f"{key}={value}" for key, value in values().items()) + "\n")
+            selected = Path(stream.name)
+        result = {"run_id": "run-test", "result_path": "/tmp/run-test",
+                  "physical_fault_instances": 5, "rca_inputs": 10,
+                  "pilot": {}, "evaluation": {}, "integrity": {}}
+        try:
+            with patch.dict(os.environ, values()), \
+                 patch.object(cli, "check_git_available"), \
+                 patch.object(cli, "check_runtime_dependencies", return_value=[]), \
+                 patch.object(cli, "_active_kind_clusters", side_effect=[[], []]), \
+                 patch.object(cli, "_run"), \
+                 patch("scripts.experiment.run_integrated_validation.execute",
+                       return_value=result) as execute:
+                self.assertEqual(cli.run_experiment(selected, dry_run=False, active_seconds=60), 0)
+            self.assertEqual(execute.call_args.kwargs["active_seconds"], 60)
         finally:
             selected.unlink(missing_ok=True)
 
@@ -258,6 +298,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertTrue((ROOT / "run-experiment.sh").is_file())
         self.assertTrue((ROOT / ".env.example").is_file())
         self.assertIn("./run-experiment.sh", content)
+        self.assertIn("--active-seconds 60", content)
         self.assertIn("docs/experiment/results/run-XXX/", content)
         versions = (ROOT / "config/experiment/environment/versions.env").read_text(encoding="utf-8")
         for pin in ("v0.33.0", "v1.35.8", "29.9.2", "3.17.3", "2.8.6"):

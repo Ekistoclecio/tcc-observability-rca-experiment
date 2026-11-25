@@ -11,7 +11,7 @@ import sys
 from dotenv import dotenv_values, load_dotenv
 
 from scripts.experiment.configuration import (
-    ConfigurationError, ROOT, format_plan, resolve_config,
+    DEFAULT_FAULT_ACTIVE_SECONDS, ConfigurationError, ROOT, format_plan, resolve_config,
 )
 from scripts.experiment.llm.credentials import verify_env_git_safety
 from scripts.experiment.prerequisites import (
@@ -38,7 +38,8 @@ def _active_kind_clusters(kind_bin: str, expected_version: str) -> list[str]:
     return result.stdout.split()
 
 
-def run_experiment(env_file: Path | None = None, dry_run: bool = False) -> int:
+def run_experiment(env_file: Path | None = None, dry_run: bool = False,
+                   active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS) -> int:
     selected_env = (env_file or ROOT / ".env").resolve()
     if not selected_env.is_relative_to(ROOT):
         raise ConfigurationError("configuration file must be inside the repository root")
@@ -51,7 +52,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False) -> int:
         raise ConfigurationError(str(exc)) from None
     # Do not override values supplied by the invoking process.
     load_dotenv(dotenv_path=selected_env, override=False, encoding="utf-8")
-    config = resolve_config(ROOT, selected_env, os.environ)
+    config = resolve_config(ROOT, selected_env, os.environ, active_seconds)
     print(format_plan(config), flush=True)
     if dry_run:
         print("\nDRY-RUN: no cluster, fault, OpenAI request, or result run created.")
@@ -92,6 +93,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False) -> int:
             sys.path.insert(0, experiment_scripts)
         from scripts.experiment.run_integrated_validation import execute
         result = execute((ROOT / "docs/experiment/results").resolve(),
+                         active_seconds=config.fault_active_seconds,
                          fault_repetitions=config.fault_repetitions,
                          purpose="configured_experiment_run", experiment_config=config)
         print(f"\n[Concluído] Run {result['run_id']} publicada em {result['result_path']}.",
@@ -126,10 +128,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="validate and print configuration without side effects")
+    parser.add_argument("--active-seconds", type=float, default=DEFAULT_FAULT_ACTIVE_SECONDS,
+                        help="fault active duration, applied uniformly to enabled faults")
     parser.add_argument("--env-file", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     try:
-        return run_experiment(args.env_file, args.dry_run)
+        return run_experiment(args.env_file, args.dry_run, args.active_seconds)
     except ConfigurationError as exc:
         print(f"CONFIGURATION ERROR: {exc}", file=sys.stderr)
         return 2

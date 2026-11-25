@@ -7,6 +7,7 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -38,6 +39,9 @@ from scripts.experiment.result_layout import (
     outer_hashes, shuffled_instance_ids,
     publish_atomic, verify_run, write_json as _write_json,
 )
+from scripts.experiment.configuration import (
+    DEFAULT_FAULT_ACTIVE_SECONDS, MIN_FAULT_ACTIVE_SECONDS,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,11 +63,8 @@ FAULTS = {
     "F4": ("application_exception", "paymentservice/Charge", "operation"),
     "F5": ("datastore_unavailable", "redis-cart", "datastore"),
 }
-PROMETHEUS_CADVISOR_SCRAPE_SECONDS = 5.0
-# A 15-second confirmed fault window spans at least three configured 5-second
-# cAdvisor scrape periods, allowing temporal counter processing to observe a
-# real delta without changing the fault mechanism.
-MIN_FAULT_ACTIVE_SECONDS = 15.0
+# Kubelet cAdvisor statistics can refresh more slowly than Prometheus scrapes.
+# Sixty seconds gives the CPU counter multiple collection cycles during a fault.
 
 
 class IntegratedRunError(RuntimeError):
@@ -1445,7 +1446,7 @@ def _export_llm_responses(temporary_run: Path, staged_run: Path, protocol_path: 
     return {"outcomes": outcomes, "runner_manifest": run_manifest, "plan": plan}
 
 
-def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
+def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS,
             repetitions: int = 1, purpose: str = "result_layout_end_to_end_validation",
             fault_repetitions: Mapping[str, int] | None = None,
             experiment_config: Any | None = None) -> dict[str, Any]:
@@ -1457,6 +1458,10 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
 
     from scripts.experiment.result_layout import repetition_plan
     selected_plan = repetition_plan(fault_repetitions if fault_repetitions is not None else repetitions)
+    if not math.isfinite(active_seconds) or active_seconds < MIN_FAULT_ACTIVE_SECONDS:
+        raise IntegratedRunError(
+            f"active fault duration must be finite and at least {MIN_FAULT_ACTIVE_SECONDS:g} seconds"
+        )
     physical_count = sum(selected_plan.values())
     case_count = physical_count * 2
     rca_enabled = experiment_config.rca.enabled if experiment_config is not None else True
@@ -1656,6 +1661,7 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
             create_run_tree(
                 staging_run, run_id, selected_plan, physical_instances, global_raw,
                 {"purpose": purpose, "git_commit": commit,
+                 "fault_active_seconds": active_seconds,
                  "fault_execution_order": planned_instances,
                  "fault_execution_order_algorithm": FAULT_ORDER_ALGORITHM,
                  "fault_execution_order_seed": fault_order_seed,
@@ -1777,13 +1783,12 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=EXPERIMENT / "results")
-    parser.add_argument("--active-seconds", type=float, default=MIN_FAULT_ACTIVE_SECONDS)
+    parser.add_argument("--active-seconds", type=float, default=DEFAULT_FAULT_ACTIVE_SECONDS)
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--purpose", default="result_layout_end_to_end_validation")
     args = parser.parse_args()
-    if args.active_seconds < MIN_FAULT_ACTIVE_SECONDS:
-        parser.error(f"active-seconds must be at least {MIN_FAULT_ACTIVE_SECONDS:g}; "
-                     f"cAdvisor scrape interval is {PROMETHEUS_CADVISOR_SCRAPE_SECONDS:g}s")
+    if not math.isfinite(args.active_seconds) or args.active_seconds < MIN_FAULT_ACTIVE_SECONDS:
+        parser.error(f"active-seconds must be finite and at least {MIN_FAULT_ACTIVE_SECONDS:g} seconds")
     try:
         result = execute(args.output_dir.resolve(), args.active_seconds, args.repetitions, args.purpose)
     except (IntegratedRunError, ResultLayoutError, OSError, ValueError, KeyError,
