@@ -839,12 +839,14 @@ def validate_fault_facts(fault: str, facts_a: list[dict[str, Any]],
                           x.get("message") == "Payment charge failed" and x.get("severity") == "ERROR")
             spans = select(facts, lambda x: x.get("signal") == "trace" and x.get("service") == "paymentservice" and
                            "Charge" in x.get("operation", "") and x.get("kind") == "SERVER" and x.get("outcome") == "ERROR")
-            if len(logs) != 1 or not spans:
-                raise IntegratedRunError(f"{fault}/{side}: Charge error log/span missing or duplicated")
-            if side == "A" and ({"trace_id", "span_id"} & set(logs[0])):
+            if not logs or not spans:
+                raise IntegratedRunError(f"{fault}/{side}: Charge error log/span missing")
+            if side == "A" and any({"trace_id", "span_id"} & set(log) for log in logs):
                 raise IntegratedRunError("F4/A conventional log unexpectedly has trace correlation")
-            if side == "B" and not any(logs[0].get("trace_id") == span.get("trace_id") and
-                                       logs[0].get("span_id") == span.get("span_id") for span in spans):
+            if side == "B" and not all(
+                    any(log.get("trace_id") == span.get("trace_id") and
+                        log.get("span_id") == span.get("span_id") for span in spans)
+                    for log in logs):
                 raise IntegratedRunError("F4/B log does not correlate to a real Charge error span")
             evidence["scenarios"][side] = {"error_log_count": len(logs), "error_charge_span_count": len(spans),
                                             "log_trace_correlated": side == "B", "status": "PASS"}

@@ -893,6 +893,31 @@ class IntegratedValidationTests(unittest.TestCase):
         with self.assertRaises(IntegratedRunError):
             validate_fault_facts("F4", [log_a, trace_a], [log_b, trace_a])
 
+    def test_f4_accepts_multiple_error_events_and_correlates_each_b_log(self):
+        logs_a = [
+            {"signal": "log", "service": "paymentservice", "message": "Payment charge failed",
+             "severity": "ERROR", "timestamp": f"2026-01-01T00:00:0{index}Z"}
+            for index in (1, 2)
+        ]
+        spans_a = [
+            {"signal": "trace", "service": "paymentservice", "operation": "Charge",
+             "kind": "SERVER", "outcome": "ERROR", "trace_id": f"{index:032x}",
+             "span_id": f"{index:016x}"}
+            for index in (1, 2)
+        ]
+        logs_b = [
+            {**logs_a[index - 1], "trace_id": f"{index:032x}", "span_id": f"{index:016x}"}
+            for index in (1, 2)
+        ]
+        result = validate_fault_facts("F4", logs_a + spans_a, logs_b + spans_a)
+        self.assertEqual(result["scenarios"]["A"]["error_log_count"], 2)
+        self.assertEqual(result["scenarios"]["B"]["error_log_count"], 2)
+        self.assertEqual(result["scenarios"]["B"]["error_charge_span_count"], 2)
+
+        uncorrelated_logs = [logs_b[0], {**logs_b[1], "span_id": "f" * 16}]
+        with self.assertRaisesRegex(IntegratedRunError, "F4/B log does not correlate"):
+            validate_fault_facts("F4", logs_a + spans_a, uncorrelated_logs + spans_a)
+
 
 if __name__ == "__main__":
     unittest.main()
