@@ -6,6 +6,7 @@
       "root_location": { "kind": "service", "value": "checkoutservice" },
       "mechanism": {
         "kind": "StressChaos",
+        "container_names": ["server"],
         "workers": 1,
         "load_percent": 100,
         "failsafe_duration": "2m"

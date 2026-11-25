@@ -76,16 +76,11 @@ class FaultSmokeTests(unittest.TestCase):
                 self.assertEqual(faults[fault]["root_location"]["value"], value)
 
     def test_f1_targets_checkoutservice_in_the_experiment_namespace(self) -> None:
-        definition = {
-            "mechanism": {
-                "workers": 1,
-                "load_percent": 100,
-                "failsafe_duration": "2m",
-            }
-        }
+        definition = json.loads(FAULT_CONFIG.read_text(encoding="utf-8"))["faults"]["F1"]
         manifest = chaos_manifest("F1", definition)
         self.assertEqual(manifest["kind"], "StressChaos")
         self.assertEqual(manifest["spec"]["selector"]["namespaces"], ["online-boutique"])
+        self.assertEqual(manifest["spec"]["containerNames"], ["server"])
         self.assertEqual(
             manifest["spec"]["selector"]["labelSelectors"],
             {"app": "checkoutservice"},

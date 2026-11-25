@@ -505,6 +505,7 @@ def chaos_manifest(
         spec = {
             "mode": "all",
             "selector": selector,
+            "containerNames": mechanism["container_names"],
             "stressors": {
                 "cpu": {
                     "workers": mechanism["workers"],
