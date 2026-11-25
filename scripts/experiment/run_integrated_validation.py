@@ -1516,7 +1516,10 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
         normal_summary = run_normal_baseline(envvars, env, normal_record)
         progress("Workload normal: PASS.")
         normal_start = normal_summary["measurement_started_at"]
-        normal_end = time_text(parse_time(normal_summary["finished_at"]) + timedelta(seconds=20))
+        # The collector already waits 20 seconds before querying Prometheus,
+        # Loki and Jaeger. Keep the measurement interval aligned with the
+        # workload rather than extending it with an idle tail.
+        normal_end = time_text(parse_time(normal_summary["finished_at"]))
         normal_raw = work / "normal-raw"
         collect(normal_raw, normal_start, normal_end, normal_record, commit, envvars, env)
         normal_dataset = work / "normal-dataset"

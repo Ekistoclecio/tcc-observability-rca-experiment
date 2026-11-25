@@ -637,13 +637,12 @@ def run_workload(fault: str | None, port: int) -> dict[str, Any]:
         f"http://127.0.0.1:{port}",
         "--warmup-flows",
         "0",
-        "--steady-flows",
-        "1",
-        "--arrival-interval-seconds",
-        "1",
-        "--max-concurrent-flows",
-        "1",
     ]
+    # Health probes outside the confirmed fault window stay small. During an
+    # active fault, use the exact configured steady workload (rate and maximum
+    # concurrency) used by the normal baseline.
+    if fault is None:
+        command_args.extend(["--steady-flows", "1"])
     for item in expected:
         command_args.extend(["--expect-status", item])
     result = command(command_args, check=False)

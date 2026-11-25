@@ -31,6 +31,7 @@ from run_integrated_validation import (
     _write_json,
 )
 from scripts.experiment.evaluation.evaluator import write_evaluation
+from scripts.experiment.fault_smoke import run_workload as run_fault_workload
 from scripts.experiment.result_layout import (
     create_run_tree,
     outer_hashes,
@@ -58,6 +59,34 @@ def span(service, target, outcome="SUCCESS", duration=20, operation="call"):
 
 
 class IntegratedValidationTests(unittest.TestCase):
+    def test_fault_workload_uses_shared_baseline_rate_and_concurrency(self):
+        workload_config = json.loads(
+            (Path(__file__).resolve().parents[2] / "config/experiment/workload.json")
+            .read_text(encoding="utf-8")
+        )
+        self.assertEqual(workload_config["steady_flows"], 8)
+        self.assertEqual(workload_config["arrival_interval_seconds"], 2.0)
+        self.assertEqual(workload_config["max_concurrent_flows"], 5)
+
+        completed = type("Completed", (), {
+            "returncode": 0,
+            "stdout": json.dumps({"status": "PASS"}),
+            "stderr": "",
+        })()
+        with patch("scripts.experiment.fault_smoke.command", return_value=completed) as command:
+            run_fault_workload("F1", 18080)
+        active_args = command.call_args.args[0]
+        self.assertEqual(active_args[active_args.index("--warmup-flows") + 1], "0")
+        self.assertNotIn("--steady-flows", active_args)
+        self.assertNotIn("--arrival-interval-seconds", active_args)
+        self.assertNotIn("--max-concurrent-flows", active_args)
+
+        with patch("scripts.experiment.fault_smoke.command", return_value=completed) as command:
+            run_fault_workload(None, 18080)
+        health_args = command.call_args.args[0]
+        self.assertIn("--steady-flows", health_args)
+        self.assertEqual(health_args[health_args.index("--steady-flows") + 1], "1")
+
     def test_progress_mode_streams_stderr_and_preserves_machine_readable_stdout(self):
         output = StringIO()
         with redirect_stderr(output):
