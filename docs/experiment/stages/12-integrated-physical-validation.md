@@ -6,7 +6,7 @@ Integrar ambiente, deploy, workload, faults, coleta A/B, semântica, builders, e
 
 ## Fluxo integrado
 
-O runner integrado valida exclusividade do ambiente Kind, working tree/SHA, deployment provenance, SUT e telemetria; executa as instâncias físicas em ordem fault-major/repetition-minor (`F1-R01..R0N`, depois F2..F5); para cada instância exige confirmação pelo mecanismo de controle, Ground Truth elegível, RAW A/B, semantic validation, Dataset A/B, RCA Input A/B, recuperação e cleanup. Após a última instância coleta o intervalo global e valida cobertura, builders, inventário e integridade antes de iniciar chamadas LLM.
+O runner integrado valida exclusividade do ambiente Kind, working tree/SHA, deployment provenance, SUT e telemetria. Antes da primeira injeção, ele cria uma semente aleatória e congela uma ordem pseudoaleatória para todas as instâncias físicas ativas (`F1-R01`, `F3-R01`, `F2-R01`, ...), evitando executar longos blocos de uma única fault. A ordem é derivada por SHA-256 com o algoritmo `sha256-seeded-sort-v1`, e tanto a semente quanto a sequência exata ficam no `manifest.json`; assim a agenda é auditável e reproduzível sem depender da versão do gerador aleatório do Python. Para cada instância, exige confirmação pelo mecanismo de controle, Ground Truth elegível, RAW A/B, semantic validation, Dataset A/B, RCA Input A/B, recuperação e cleanup. Após a última instância coleta o intervalo global e valida cobertura, builders, inventário e integridade antes de iniciar chamadas LLM.
 
 ## Publicação autocontida por run
 
@@ -52,7 +52,7 @@ Usar setup limpo com versões fixadas de Kind/Kubernetes/Chaos Mesh e storage no
 
 ## Configuração e entrypoint reproduzível
 
-`./run-experiment.sh` é o entrypoint recomendado. O shell resolve a raiz do repositório e delega ao CLI Python; não replica lógica científica. `.env.example` define somente contagens independentes de repetições F1–F5, seleção/configuração RCA, chave OpenAI e habilitação do evaluator. `0` omite a fault; valores positivos geram `R01..RN` em ordem fault-major e repetition-minor. O plano e a execução usam a mesma `ExperimentConfig`, validada antes de side effects, e a configuração não secreta fica registrada em `manifest.json`.
+`./run-experiment.sh` é o entrypoint recomendado. O shell resolve a raiz do repositório e delega ao CLI Python; não replica lógica científica. `.env.example` define somente contagens independentes de repetições F1–F5, seleção/configuração RCA, chave OpenAI e habilitação do evaluator. `0` omite a fault; valores positivos geram `R01..RN`. Antes da primeira fault, todas as instâncias ativas são embaralhadas por uma agenda pseudoaleatória congelada para a run; a semente, algoritmo e ordem exata são registrados no `manifest.json`. O plano e a execução usam a mesma `ExperimentConfig`, validada antes de side effects, e a configuração não secreta fica registrada em `manifest.json`.
 
 O loader carrega a `.env` da raiz sem sobrescrever o ambiente do processo; variáveis já exportadas têm precedência. Counts precisam ser inteiros não negativos e pelo menos uma fault deve estar ativa. Modelo, reasoning e service tier são validados contra o registry de protocolo/pricing existente; a chave é exigida somente com RCA habilitado e nunca é copiada para configuração serializável. `EVALUATION_ENABLED=true` depende de RCA habilitado. `--dry-run` imprime o plano e termina sem consultar cluster, executar faults, chamar OpenAI ou criar run.
 

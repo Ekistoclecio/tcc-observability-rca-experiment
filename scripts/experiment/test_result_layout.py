@@ -7,9 +7,9 @@ import unittest
 
 from scripts.experiment.evaluation.evaluator import evaluate_run_layout
 from scripts.experiment.result_layout import (
-    FAULTS, TREATMENTS, ResultLayoutError, build_ground_truth, expected_case_ids, instance_ids,
-    next_run_id, outer_hashes, parse_case_id, publish_atomic, validate_repetitions, verify_run,
-    write_json,
+    FAULTS, FAULT_ORDER_ALGORITHM, TREATMENTS, ResultLayoutError, build_ground_truth,
+    expected_case_ids, instance_ids, next_run_id, outer_hashes, parse_case_id,
+    publish_atomic, shuffled_instance_ids, validate_repetitions, verify_run, write_json,
 )
 
 
@@ -73,6 +73,7 @@ def make_run(root: Path, repetitions: int | dict[str, int], *, rca_enabled: bool
     write_json(root / "evaluation" / "results.json", {} if evaluation_enabled else
                {"status": "NOT_RUN", "reason": "EVALUATION_DISABLED"})
     write_json(root / "ground-truth.json", build_ground_truth(instances))
+    order_seed = "0123456789abcdef0123456789abcdef"
     write_json(root / "manifest.json", {
         "run_id": "run-001", "status": "SUCCESS",
         "purpose": "result_layout_end_to_end_validation",
@@ -81,6 +82,9 @@ def make_run(root: Path, repetitions: int | dict[str, int], *, rca_enabled: bool
         "fault_repetitions": plan, "physical_fault_instances": len(identities),
         "rca_inputs": 2 * len(identities), "faults": [f for f in FAULTS if plan[f] > 0],
         "treatments": list(TREATMENTS),
+        "fault_execution_order": shuffled_instance_ids(plan, order_seed),
+        "fault_execution_order_algorithm": FAULT_ORDER_ALGORITHM,
+        "fault_execution_order_seed": order_seed,
         "configuration": {"rca": {"enabled": rca_enabled},
                            "evaluation": {"enabled": evaluation_enabled}},
     })
@@ -100,6 +104,30 @@ class RepetitionLayoutTests(unittest.TestCase):
         with self.assertRaises(ResultLayoutError):
             validate_repetitions(0)
 
+    def test_fault_execution_order_is_randomized_reproducible_and_complete(self):
+        plan = {fault: 30 for fault in FAULTS}
+        seed = "0123456789abcdef0123456789abcdef"
+        order = shuffled_instance_ids(plan, seed)
+        self.assertEqual(order, shuffled_instance_ids(plan, seed))
+        self.assertEqual(len(order), 150)
+        self.assertEqual(len(set(order)), 150)
+        self.assertEqual(set(order), set(instance_ids(plan)))
+        self.assertNotEqual(order, instance_ids(plan))
+        self.assertNotEqual(order, shuffled_instance_ids(
+            plan, "fedcba9876543210fedcba9876543210"))
+        self.assertNotEqual(order[:30], [f"F1-R{n:02d}" for n in range(1, 31)])
+
+    def test_fault_execution_order_supports_mixed_and_single_repetition_plans(self):
+        mixed = {"F1": 3, "F2": 0, "F3": 2, "F4": 1, "F5": 4}
+        order = shuffled_instance_ids(mixed, "fedcba9876543210fedcba9876543210")
+        self.assertEqual(len(order), 10)
+        self.assertEqual(set(order), set(instance_ids(mixed)))
+        self.assertNotIn("F2-R01", order)
+        self.assertEqual(set(shuffled_instance_ids(1, "fedcba9876543210fedcba9876543210")),
+                         set(instance_ids(1)))
+        with self.assertRaises(ResultLayoutError):
+            shuffled_instance_ids(1, "not-a-valid-seed")
+
     def test_ground_truth_is_one_hierarchical_file_for_n1_and_n5(self):
         for n, expected in ((1, 5), (5, 25)):
             instances = {identity: {"ground_truth": ground_truth(identity)}
@@ -113,6 +141,8 @@ class RepetitionLayoutTests(unittest.TestCase):
             root = Path(tmp) / "run-001"
             make_run(root, 1)
             self.assertEqual(verify_run(root, 1)["physical_fault_instances"], 5)
+            manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(manifest["fault_execution_order"]), set(instance_ids(1)))
             results = evaluate_run_layout(root)
             self.assertEqual(results["overall"]["treatment_A"]["cases"], 5)
             self.assertEqual(results["overall"]["treatment_B"]["accuracy_at_1"], 1.0)
@@ -184,6 +214,31 @@ class RepetitionLayoutTests(unittest.TestCase):
             make_run(root / ".staged-again", 1)
             with self.assertRaises(ResultLayoutError):
                 publish_atomic(root / ".staged-again", published, "run-001")
+
+    def test_verify_rejects_incomplete_or_duplicate_fault_execution_order(self):
+        for order in (["F1-R01"], ["F1-R01", "F1-R01", "F3-R01", "F4-R01", "F5-R01"]):
+            with self.subTest(order=order), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp) / "run-001"
+                make_run(root, 1)
+                manifest_path = root / "manifest.json"
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                manifest["fault_execution_order"] = order
+                write_json(manifest_path, manifest)
+                outer_hashes(root)
+                with self.assertRaises(ResultLayoutError):
+                    verify_run(root, 1)
+
+    def test_verify_rejects_order_that_does_not_match_seed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "run-001"
+            make_run(root, 1)
+            manifest_path = root / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["fault_execution_order"] = list(reversed(manifest["fault_execution_order"]))
+            write_json(manifest_path, manifest)
+            outer_hashes(root)
+            with self.assertRaisesRegex(ResultLayoutError, "does not match its algorithm and seed"):
+                verify_run(root, 1)
 
 
 if __name__ == "__main__":

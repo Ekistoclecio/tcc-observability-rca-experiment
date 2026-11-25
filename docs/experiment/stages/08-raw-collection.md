@@ -18,7 +18,7 @@ Comparar boundaries em integer ns (delta início/fim zero), cobertura sem gaps/o
 
 ## Escala por repetição
 
-O orquestrador executa fault-major e repetition-minor (`F1-R01..R0N`, depois F2..F5), com a mesma janela física derivando os tratamentos A e B. O RAW publicado cobre o intervalo completo da run por tratamento; chunks nativos podem existir dentro de cada diretório de modalidade. O layout não depende de N.
+O orquestrador congela antes da primeira injeção uma ordem pseudoaleatória sobre todas as instâncias físicas ativas, incluindo faults e repetições. A ordem exata, algoritmo e semente são registrados no manifest da run; a identidade canônica `F{n}-R{nn}` e a estrutura de artifacts não mudam. Para cada instância, a mesma janela física deriva os tratamentos A e B. O RAW publicado cobre o intervalo completo da run por tratamento; chunks nativos podem existir dentro de cada diretório de modalidade. O layout não depende de N.
 
 ## Estado final
 

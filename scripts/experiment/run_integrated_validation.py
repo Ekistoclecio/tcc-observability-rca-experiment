@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 from pathlib import Path
 import shutil
 import stat
@@ -33,7 +34,8 @@ from collect_raw import (
 )
 from scripts.experiment.fault_smoke import verify_checkout_network_effect_absent
 from scripts.experiment.result_layout import (
-    ResultLayoutError, create_run_tree, next_run_id, outer_hashes,
+    FAULT_ORDER_ALGORITHM, ResultLayoutError, create_run_tree, next_run_id,
+    outer_hashes, shuffled_instance_ids,
     publish_atomic, verify_run, write_json as _write_json,
 )
 
@@ -1477,11 +1479,12 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
     env.setdefault("KIND_BIN", "kind")
     env.setdefault("KUBECTL_BIN", "kubectl")
     run_id = next_run_id(output_root)
-    planned_instances = [f"{fault}-R{repetition:02d}"
-                         for fault in FAULTS if selected_plan[fault] > 0
-                         for repetition in range(1, selected_plan[fault] + 1)]
+    fault_order_seed = secrets.token_hex(16)
+    planned_instances = shuffled_instance_ids(selected_plan, fault_order_seed)
     progress(f"Run {run_id}: pipeline iniciado; {physical_count} instâncias físicas, "
-             f"{case_count} casos A/B; instâncias: {', '.join(planned_instances)}.")
+             f"{case_count} casos A/B; ordem embaralhada congelada antes de F1 "
+             f"(algoritmo={FAULT_ORDER_ALGORITHM}, seed={fault_order_seed}): "
+             f"{', '.join(planned_instances)}.")
     run_store = ROOT / "artifacts/experiment"
     run_store.mkdir(parents=True, exist_ok=True)
     staging_run = run_store / f".{run_id}-staging"
@@ -1523,68 +1526,66 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
 
         physical_instances: dict[str, Any] = {}
         fault_results: dict[str, Any] = {}
-        for fault in FAULTS:
-            if selected_plan[fault] == 0:
-                continue
+        for identity in planned_instances:
+            fault, repetition_text = identity.split("-R", 1)
+            repetition = int(repetition_text)
             fault_type, _, _ = FAULTS[fault]
-            for repetition in range(1, selected_plan[fault] + 1):
-                identity = f"{fault}-R{repetition:02d}"
-                progress(f"{identity}: iniciando injeção, confirmação, workload ativo e recuperação.")
-                fault_work = work / "instances" / identity
-                fault_work.mkdir(parents=True)
-                gt_path = fault_work / "ground-truth.json"
-                result = run([sys.executable, "-m", "scripts.experiment.fault_smoke",
-                              "--fault", fault, "--fault-id", identity,
-                              "--record", str(gt_path), "--active-seconds", str(active_seconds)],
-                             env=env, check=False)
-                try:
-                    report = json_output(result, f"{identity} fault smoke")
-                except IntegratedRunError as exc:
-                    raise IntegratedRunError(
-                        f"{identity} fault smoke did not return JSON (exit={result.returncode}); "
-                        f"stdout={result.stdout[-2000:]!r}; stderr={result.stderr[-4000:]!r}"
-                    ) from exc
-                if result.returncode or report.get("status") != "PASS":
-                    raise IntegratedRunError(f"{identity} injection/recovery smoke failed: {report}")
-                progress(f"{identity}: fault confirmado; recuperação e remoção do Chaos passaram.")
-                check_no_residual_fault_state(env.get("KUBECTL_BIN", "kubectl"),
-                                              f"kind-{envvars['KIND_CLUSTER_NAME']}", envvars["SUT_NAMESPACE"])
-                gt = verify_gt(fault, gt_path)
-                if gt.get("fault_id") != identity:
-                    raise IntegratedRunError(f"{identity} Ground Truth identity mismatch")
-                workload_record = fault_work / "workload.json"
-                _write_json(workload_record, report.get("active_probe"))
-                raw = fault_work / "raw"
-                progress(f"{identity}: coletando RAW de A/B na janela confirmada.")
-                collected = collect(raw, gt["confirmed_start"], gt["confirmed_end"],
-                                    workload_record, commit, envvars, env)
-                dataset_dir = fault_work / "dataset"
-                built = build_dataset(raw, dataset_dir, env)
-                inputs, facts = {}, {}
-                for side in "AB":
-                    dataset_path = dataset_dir / f"dataset-{side}.json"
-                    facts[side] = facts_from(dataset_path)
-                    input_path = input_root / f"{identity}-{side}.json"
-                    input_path.parent.mkdir(parents=True, exist_ok=True)
-                    progress(f"{identity}-{side}: validando Dataset e gerando RCA Input.")
-                    inputs[side] = build_input(dataset_path, input_path,
-                                               fault_work / f"rca-input-provenance-{side}.json", env)
-                evidence = validate_fault_facts(fault, facts["A"], facts["B"],
-                                                normal_facts["A"], normal_facts["B"])
-                physical_instances[identity] = {
-                    "ground_truth": gt, "raw_bundle": raw,
-                    "datasets": {side: dataset_dir / f"dataset-{side}.json" for side in "AB"},
-                    "inputs": {side: Path(inputs[side]["output"]) if isinstance(inputs[side], dict)
-                               and inputs[side].get("output") else input_root / f"{identity}-{side}.json"
-                               for side in "AB"},
-                }
-                fault_results[identity] = {
-                    "fault": fault, "repetition": repetition, "fault_type": fault_type,
-                    "status": "PASS", "ground_truth": gt, "collection": collected,
-                    "dataset_build": built, "rca_input": inputs, "semantic_facts": evidence,
-                    "recovery": "PASS", "cleanup": "PASS",
-                }
-                progress(f"{identity}: Ground Truth, RAW, Dataset, RCA Inputs, recovery e cleanup: PASS.")
+            progress(f"{identity}: iniciando injeção, confirmação, workload ativo e recuperação.")
+            fault_work = work / "instances" / identity
+            fault_work.mkdir(parents=True)
+            gt_path = fault_work / "ground-truth.json"
+            result = run([sys.executable, "-m", "scripts.experiment.fault_smoke",
+                          "--fault", fault, "--fault-id", identity,
+                          "--record", str(gt_path), "--active-seconds", str(active_seconds)],
+                         env=env, check=False)
+            try:
+                report = json_output(result, f"{identity} fault smoke")
+            except IntegratedRunError as exc:
+                raise IntegratedRunError(
+                    f"{identity} fault smoke did not return JSON (exit={result.returncode}); "
+                    f"stdout={result.stdout[-2000:]!r}; stderr={result.stderr[-4000:]!r}"
+                ) from exc
+            if result.returncode or report.get("status") != "PASS":
+                raise IntegratedRunError(f"{identity} injection/recovery smoke failed: {report}")
+            progress(f"{identity}: fault confirmado; recuperação e remoção do Chaos passaram.")
+            check_no_residual_fault_state(env.get("KUBECTL_BIN", "kubectl"),
+                                          f"kind-{envvars['KIND_CLUSTER_NAME']}", envvars["SUT_NAMESPACE"])
+            gt = verify_gt(fault, gt_path)
+            if gt.get("fault_id") != identity:
+                raise IntegratedRunError(f"{identity} Ground Truth identity mismatch")
+            workload_record = fault_work / "workload.json"
+            _write_json(workload_record, report.get("active_probe"))
+            raw = fault_work / "raw"
+            progress(f"{identity}: coletando RAW de A/B na janela confirmada.")
+            collected = collect(raw, gt["confirmed_start"], gt["confirmed_end"],
+                                workload_record, commit, envvars, env)
+            dataset_dir = fault_work / "dataset"
+            built = build_dataset(raw, dataset_dir, env)
+            inputs, facts = {}, {}
+            for side in "AB":
+                dataset_path = dataset_dir / f"dataset-{side}.json"
+                facts[side] = facts_from(dataset_path)
+                input_path = input_root / f"{identity}-{side}.json"
+                input_path.parent.mkdir(parents=True, exist_ok=True)
+                progress(f"{identity}-{side}: validando Dataset e gerando RCA Input.")
+                inputs[side] = build_input(dataset_path, input_path,
+                                           fault_work / f"rca-input-provenance-{side}.json", env)
+            evidence = validate_fault_facts(fault, facts["A"], facts["B"],
+                                            normal_facts["A"], normal_facts["B"])
+            physical_instances[identity] = {
+                "ground_truth": gt, "raw_bundle": raw,
+                "datasets": {side: dataset_dir / f"dataset-{side}.json" for side in "AB"},
+                "inputs": {side: Path(inputs[side]["output"]) if isinstance(inputs[side], dict)
+                           and inputs[side].get("output") else input_root / f"{identity}-{side}.json"
+                           for side in "AB"},
+            }
+            fault_results[identity] = {
+                "fault": fault, "repetition": repetition, "fault_type": fault_type,
+                "status": "PASS", "ground_truth": gt, "collection": collected,
+                "dataset_build": built, "rca_input": inputs, "semantic_facts": evidence,
+                "recovery": "PASS", "cleanup": "PASS",
+            }
+            progress(f"{identity}: Ground Truth, RAW, Dataset, RCA Inputs, recovery e cleanup: PASS.")
 
         semantic_path = work / "semantic-validation.json"
         semantic_args = ["--normal-raw", str(normal_raw)]
@@ -1652,6 +1653,9 @@ def execute(output_root: Path, active_seconds: float = MIN_FAULT_ACTIVE_SECONDS,
             create_run_tree(
                 staging_run, run_id, selected_plan, physical_instances, global_raw,
                 {"purpose": purpose, "git_commit": commit,
+                 "fault_execution_order": planned_instances,
+                 "fault_execution_order_algorithm": FAULT_ORDER_ALGORITHM,
+                 "fault_execution_order_seed": fault_order_seed,
                  **({"configuration": experiment_config.manifest_configuration()}
                     if experiment_config is not None else {}),
                  "started_at": time_text(start_time), "finished_at": time_text(global_end),
