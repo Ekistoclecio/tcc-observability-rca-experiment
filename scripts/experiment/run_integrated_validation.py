@@ -1536,18 +1536,22 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
 
         physical_instances: dict[str, Any] = {}
         fault_results: dict[str, Any] = {}
-        for identity in planned_instances:
+        for instance_index, identity in enumerate(planned_instances, 1):
             fault, repetition_text = identity.split("-R", 1)
             repetition = int(repetition_text)
-            fault_type, _, _ = FAULTS[fault]
-            progress(f"{identity}: iniciando injeção, confirmação, workload ativo e recuperação.")
+            fault_type, location, location_kind = FAULTS[fault]
+            progress(
+                f"Instância {instance_index}/{physical_count} — {identity}: "
+                f"fault={fault_type}; alvo={location_kind}:{location}; "
+                f"duração ativa={active_seconds:g}s; iniciando execução."
+            )
             fault_work = work / "instances" / identity
             fault_work.mkdir(parents=True)
             gt_path = fault_work / "ground-truth.json"
             result = run([sys.executable, "-m", "scripts.experiment.fault_smoke",
                           "--fault", fault, "--fault-id", identity,
                           "--record", str(gt_path), "--active-seconds", str(active_seconds)],
-                         env=env, check=False)
+                         env=env, check=False, progress_label=identity)
             try:
                 report = json_output(result, f"{identity} fault smoke")
             except IntegratedRunError as exc:

@@ -35,6 +35,11 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def progress(message: str) -> None:
+    """Write live operational progress without changing the JSON result on stdout."""
+    print(f"[{utc_now()}] {message}", file=sys.stderr, flush=True)
+
+
 def load_env_file(path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -403,13 +408,26 @@ def target_service_is_fully_unavailable(state: dict[str, int]) -> bool:
 def wait_until(
     check: Callable[[], tuple[bool, Any]], description: str, timeout: float = 120
 ) -> Any:
-    deadline = time.monotonic() + timeout
+    started = time.monotonic()
+    deadline = started + timeout
+    next_progress = started + 15
     last: Any = None
     while time.monotonic() < deadline:
         ready, last = check()
         if ready:
+            elapsed = time.monotonic() - started
+            if elapsed >= 15:
+                progress(f"Aguardando {description}: concluído após {elapsed:.1f}s.")
             return last
+        now = time.monotonic()
+        if now >= next_progress:
+            progress(
+                f"Aguardando {description}: {now - started:.1f}s decorridos; "
+                f"limite={timeout:.1f}s."
+            )
+            next_progress = now + 15
         time.sleep(1)
+    progress(f"Timeout aguardando {description} após {timeout:.1f}s; última observação={last!r}")
     raise FaultSmokeError(f"timed out waiting for {description}; last={last}")
 
 
@@ -653,6 +671,26 @@ def run_workload(fault: str | None, port: int) -> dict[str, Any]:
         raise FaultSmokeError(
             f"workload returned non-JSON output: {result.stdout}\n{result.stderr}"
         ) from exc
+    phase = f"{fault} active workload" if fault else "normal health probe"
+    status_counts: dict[int, int] = {}
+    flow_errors: list[str] = []
+    flows = [*(summary.get("warmup") or []), *(summary.get("steady") or [])]
+    for flow in flows:
+        if flow.get("error"):
+            flow_errors.append(str(flow["error"]))
+        for step in flow.get("steps") or []:
+            status = step.get("status")
+            if isinstance(status, int):
+                status_counts[status] = status_counts.get(status, 0) + 1
+    counts = summary.get("configuration", {})
+    progress(
+        f"{phase}: exit={result.returncode}, status={summary.get('status')}, "
+        f"steady_flows={summary.get('successful_steady_flows', 0)}/"
+        f"{counts.get('steady_flows', 0)}, request_statuses="
+        f"{json.dumps(status_counts, sort_keys=True)}, "
+        f"expected_statuses={json.dumps(counts.get('expected_statuses', {}), sort_keys=True)}"
+        + (f", flow_errors={json.dumps(flow_errors[:5], ensure_ascii=False)}" if flow_errors else "")
+    )
     if result.returncode:
         raise FaultSmokeError(f"fault workload probe failed: {summary}")
     return summary
@@ -666,9 +704,11 @@ def wait_for_normal_workload_recovery(
     def probe() -> tuple[bool, Any]:
         nonlocal attempts
         attempts += 1
+        progress(f"Recovery probe {attempts}: verificando jornada normal da aplicação.")
         try:
             summary = run_workload(None, port)
         except FaultSmokeError as exc:
+            progress(f"Recovery probe {attempts}: ainda não recuperado: {exc}")
             return False, {"attempts": attempts, "last_error": str(exc)}
         return True, {"attempts": attempts, "probe": summary}
 
@@ -690,6 +730,18 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
         if fault == "F2":
             f2_target = resolve_service_cluster_ip_target("paymentservice", 50051)
         manifest = chaos_manifest(fault, definition, f2_external_target=f2_target)
+        spec = manifest["spec"]
+        details = {
+            "resource": f"{manifest['kind']}/{manifest['metadata']['name']}",
+            "target": spec.get("selector"),
+            "containerNames": spec.get("containerNames"),
+            "stressors": spec.get("stressors"),
+            "direction": spec.get("direction"),
+            "externalTargets": spec.get("externalTargets"),
+            "delay": spec.get("delay"),
+            "failsafe_duration": spec.get("duration"),
+        }
+        progress(f"{fault}: aplicando Chaos Mesh: {json.dumps(details, sort_keys=True)}")
         command(
             [KUBECTL, "--context", CONTEXT, "apply", "-f", "-"],
             input_text=json.dumps(manifest),
@@ -710,6 +762,7 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
         except Exception:
             recover(fault, {"kind": kind, "name": name, "namespace": namespace})
             raise
+        progress(f"{fault}: Chaos Mesh confirmou Selected e AllInjected para {kind}/{name}.")
         state = {"kind": kind, "name": name, "namespace": namespace}
         if fault == "F2":
             state["external_target"] = f2_target
@@ -727,6 +780,10 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
             raise FaultSmokeError(f"target deployment {name} is not at Ready baseline")
         if ready_endpoint_count(name) < 1:
             raise FaultSmokeError(f"target service {name} has no Ready endpoint")
+        progress(
+            f"{fault}: tornando {name} indisponível por scale {replicas}->0; "
+            f"Ready endpoints antes={ready_endpoint_count(name)}."
+        )
         kube("-n", NAMESPACE, "scale", f"deployment/{name}", "--replicas=0")
 
         def unavailable() -> tuple[bool, Any]:
@@ -745,6 +802,7 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
         except Exception:
             recover(fault, {"deployment": name, "replicas": replicas})
             raise
+        progress(f"{fault}: indisponibilidade confirmada: {json.dumps(evidence, sort_keys=True)}")
         return {"deployment": name, "replicas": replicas, "before": before}, {
             "control_plane_check": "Deployment replicas and ready EndpointSlice addresses are zero",
             "evidence": json.dumps(evidence, sort_keys=True),
@@ -752,6 +810,7 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
 
     if fault == "F4":
         pods = check_f4_hook_ready()
+        progress(f"F4: habilitando exceção experimental em Charge nos {len(pods)} Pods Ready de paymentservice.")
         pod_baseline = {
             pod["metadata"]["name"]: {
                 "uid": pod["metadata"]["uid"],
@@ -764,6 +823,7 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
         except Exception:
             recover(fault, {"pods": pods, "baseline": pod_baseline})
             raise
+        progress(f"F4: flag de exceção confirmada nos Pods: {json.dumps(flags, sort_keys=True)}")
         return {"pods": pods, "baseline": pod_baseline}, {
             "control_plane_check": "F4 flag exists in each Ready paymentservice Pod",
             "evidence": json.dumps(flags, sort_keys=True),
@@ -774,6 +834,7 @@ def inject(fault: str, definition: dict[str, Any]) -> tuple[Any, dict[str, Any]]
 
 def recover(fault: str, state: Any) -> dict[str, Any]:
     if fault in {"F1", "F2"}:
+        progress(f"{fault}: removendo recurso Chaos Mesh {state['kind']}/{state['name']}.")
         kube(
             "-n", state["namespace"], "delete", state["kind"], state["name"],
             "--wait=true", "--timeout=120s",
@@ -792,11 +853,14 @@ def recover(fault: str, state: Any) -> dict[str, Any]:
 
         result = wait_until(absent, "Chaos Mesh resource cleanup")
         if fault == "F2":
+            progress("F2: verificando remoção do efeito netem e recuperação da rede.")
             result["network_recovery"] = verify_f2_network_recovered(state)
+        progress(f"{fault}: controle de fault removido: {json.dumps(result, sort_keys=True)}")
         return result
 
     if fault in {"F3", "F5"}:
         name = state["deployment"]
+        progress(f"{fault}: restaurando {name} para {state['replicas']} réplica(s) e aguardando endpoints Ready.")
         kube(
             "-n", NAMESPACE, "scale", f"deployment/{name}",
             f"--replicas={state['replicas']}",
@@ -815,9 +879,12 @@ def recover(fault: str, state: Any) -> dict[str, Any]:
                 data,
             )
 
-        return wait_until(restored, f"{name} replica and endpoint recovery")
+        result = wait_until(restored, f"{name} replica and endpoint recovery")
+        progress(f"{fault}: serviço recuperado: {json.dumps(result, sort_keys=True)}")
+        return result
 
     if fault == "F4":
+        progress(f"F4: removendo flag de exceção dos {len(state['pods'])} Pods de paymentservice.")
         flags = set_f4_flag(state["pods"], False)
         current_pods = service_pods("paymentservice")
         current = {
@@ -831,7 +898,9 @@ def recover(fault: str, state: Any) -> dict[str, Any]:
             raise FaultSmokeError(
                 f"paymentservice Pod identity/restarts changed during F4: {current}"
             )
-        return {"flags_absent_by_pod": flags, "pods_unchanged": current}
+        result = {"flags_absent_by_pod": flags, "pods_unchanged": current}
+        progress(f"F4: fault removida sem reinício/troca de Pods: {json.dumps(result, sort_keys=True)}")
+        return result
 
     raise FaultSmokeError(f"unsupported fault {fault}")
 
@@ -858,14 +927,24 @@ def main() -> int:
     state: Any = None
     injected = False
     port_forward: subprocess.Popen[str] | None = None
+    fault_id = args.fault_id or f"{args.fault}-stage4-smoke"
     try:
+        progress(
+            f"{fault_id}: iniciando fault={fault_definition['fault_type']} "
+            f"location={location['kind']}:{location['value']} "
+            f"active_seconds={args.active_seconds:g}."
+        )
+        progress(f"{fault_id}: verificando runtime Kind exclusivo, provenance e readiness do SUT.")
         require_exclusive_environment()
         report["deployment_provenance"] = require_deployment_provenance()
         require_sut_ready()
+        progress(f"{fault_id}: ambiente e provenance aprovados; abrindo acesso ao frontend.")
         port_forward = start_port_forward(args.frontend_port)
+        progress(f"{fault_id}: frontend port-forward Ready; executando probe saudável anterior.")
         report["normal_precondition_probe"] = run_workload(None, args.frontend_port)
+        progress(f"{fault_id}: probe saudável anterior PASS; preparando Ground Truth e injeção.")
         record = GroundTruth.request(
-            args.fault_id or f"{args.fault}-stage4-smoke",
+            fault_id,
             fault_definition["fault_type"],
             location["kind"],
             location["value"],
@@ -878,6 +957,7 @@ def main() -> int:
             # Start the model-visible fault window after its packet counters prove
             # that the exact ClusterIP:port matcher and netem processed traffic.
             before = f2_network_snapshot(state)
+            progress(f"{fault_id}: confirmando efeito da latência contra o ClusterIP alvo.")
             confirmation_probe, network_confirmation = confirm_f2_network_effect(
                 state, args.frontend_port, before
             )
@@ -889,32 +969,48 @@ def main() -> int:
                     "network_effect": network_confirmation["evidence"],
                 }, sort_keys=True),
             }
-        record.confirm_injection(
-            utc_now(), confirmation["control_plane_check"], confirmation["evidence"]
-        )
+            progress(f"{fault_id}: efeito de rede confirmado: {network_confirmation['evidence']}")
+        confirmed_start = utc_now()
+        record.confirm_injection(confirmed_start, confirmation["control_plane_check"], confirmation["evidence"])
         report["control_plane"]["injection"] = confirmation
         # Measure the configured active period from confirmed injection, not
         # from the earlier request. This keeps the Ground Truth window long
         # enough for downstream observations even when injection setup is slow.
         confirmed_active_started = time.monotonic()
+        progress(
+            f"{fault_id}: confirmed_start={confirmed_start}; fault ativa; "
+            "iniciando workload configurado dentro da janela diagnóstica."
+        )
         report["active_probe"] = run_workload(args.fault, args.frontend_port)
         remaining = args.active_seconds - (time.monotonic() - confirmed_active_started)
-        if remaining > 0:
-            time.sleep(remaining)
+        while remaining > 0:
+            progress(
+                f"{fault_id}: janela ativa {args.active_seconds - remaining:.1f}/"
+                f"{args.active_seconds:.1f}s; aguardando término planejado antes da recuperação."
+            )
+            interval = min(15.0, remaining)
+            time.sleep(interval)
+            remaining = args.active_seconds - (time.monotonic() - confirmed_active_started)
+        progress(f"{fault_id}: duração ativa atingida; iniciando remoção/recuperação da fault.")
         recovery = recover(args.fault, state)
         injected = False
+        confirmed_end = utc_now()
         record.confirm_recovery(
-            utc_now(),
+            confirmed_end,
             "target restored and fault control absent",
             json.dumps(recovery, sort_keys=True),
         )
         report["control_plane"]["recovery"] = recovery
+        progress(f"{fault_id}: confirmed_end={confirmed_end}; recuperação do controle confirmada.")
+        progress(f"{fault_id}: validando recuperação funcional com workload normal.")
         post_recovery = wait_for_normal_workload_recovery(args.frontend_port)
         report["post_recovery_probe"] = post_recovery["probe"]
         report["post_recovery_probe_attempts"] = post_recovery["attempts"]
         report["status"] = "PASS"
+        progress(f"{fault_id}: recuperação funcional PASS após {post_recovery['attempts']} probe(s).")
     except Exception as exc:
         report["error"] = str(exc)
+        progress(f"{fault_id}: ERRO durante execução: {type(exc).__name__}: {exc}")
         if record is not None and record.status == "PENDING":
             record.mark_ineligible(f"fault smoke failed before confirmed injection: {exc}")
     finally:
@@ -931,6 +1027,7 @@ def main() -> int:
             except Exception as exc:
                 report["cleanup_error"] = str(exc)
                 report["status"] = "FAIL"
+                progress(f"{fault_id}: ERRO durante cleanup: {type(exc).__name__}: {exc}")
         if port_forward is not None:
             port_forward.terminate()
             try:
