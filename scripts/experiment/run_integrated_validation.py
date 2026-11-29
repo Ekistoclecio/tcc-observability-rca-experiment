@@ -366,7 +366,17 @@ def check_no_residual_fault_state(kubectl: str, context: str, namespace: str) ->
     }
 
 
-def check_jaeger_persistence(kubectl: str, context: str) -> dict[str, Any]:
+def check_jaeger_persistence(kubectl: str, context: str, backend: str = "kind") -> dict[str, Any]:
+    # The local Kind profile is intentionally small; the DOKS overlay allocates
+    # larger Badger PVCs and memory limits. Validate the profile actually
+    # deployed instead of applying Kind's resource values to every backend.
+    profiles = {
+        "kind": {"memory": "512Mi", "capacity": "1Gi"},
+        "doks": {"memory": "5Gi", "capacity": "50Gi"},
+    }
+    if backend not in profiles:
+        raise IntegratedRunError(f"unsupported backend for Jaeger persistence check: {backend}")
+    expected = profiles[backend]
     result: dict[str, Any] = {}
     for side in ("a", "b"):
         namespace = f"observability-{side}"
@@ -402,8 +412,11 @@ def check_jaeger_persistence(kubectl: str, context: str) -> dict[str, Any]:
                    for mount in container.get("volumeMounts", [])):
             raise IntegratedRunError(f"{name} Badger directory is not mounted persistently")
         memory = container.get("resources", {}).get("limits", {}).get("memory")
-        if memory != "512Mi":
-            raise IntegratedRunError(f"{name} memory limit is unexpected: {memory}")
+        if memory != expected["memory"]:
+            raise IntegratedRunError(
+                f"{name} memory limit is unexpected for {backend}: {memory}; "
+                f"expected {expected['memory']}"
+            )
         pvc = json_output(run([
             kubectl, "--context", context, "-n", namespace,
             "get", "pvc", claim, "-o", "json",
@@ -411,8 +424,11 @@ def check_jaeger_persistence(kubectl: str, context: str) -> dict[str, Any]:
         if pvc.get("status", {}).get("phase") != "Bound":
             raise IntegratedRunError(f"{claim} is not Bound: {pvc.get('status', {}).get('phase')}")
         requested = pvc.get("spec", {}).get("resources", {}).get("requests", {}).get("storage")
-        if requested != "1Gi":
-            raise IntegratedRunError(f"{claim} has unexpected capacity request: {requested}")
+        if requested != expected["capacity"]:
+            raise IntegratedRunError(
+                f"{claim} capacity is unexpected for {backend}: {requested}; "
+                f"expected {expected['capacity']}"
+            )
         pod_status = json_output(run([
             kubectl, "--context", context, "-n", namespace,
             "get", "pods", "-l", f"app={name}", "-o", "json",
@@ -478,7 +494,7 @@ def preflight(output: Path, branch: str, commit: str, envvars: dict[str, str]) -
     context = os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{cluster}")
     progress("Preflight: verificando Jaeger Badger/PVC A/B.")
     checks["jaeger_persistence"] = check_jaeger_persistence(
-        env.get("KUBECTL_BIN", "kubectl"), context
+        env.get("KUBECTL_BIN", "kubectl"), context, backend
     )
     progress("Preflight: Jaeger Badger/PVC PASS; verificando ausência de faults residuais.")
     checks["residual_fault_state"] = check_no_residual_fault_state(

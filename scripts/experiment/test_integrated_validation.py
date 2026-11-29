@@ -28,6 +28,7 @@ from run_integrated_validation import (
     verify_hash_manifest,
     write_hashes,
     _validate_experiment_branch,
+    check_jaeger_persistence,
     _export_llm_responses,
     _write_json,
 )
@@ -60,6 +61,61 @@ def span(service, target, outcome="SUCCESS", duration=20, operation="call"):
 
 
 class IntegratedValidationTests(unittest.TestCase):
+    def test_jaeger_persistence_gate_uses_backend_specific_resource_profiles(self):
+        def response(payload):
+            return type("Completed", (), {
+                "returncode": 0,
+                "stdout": json.dumps(payload),
+                "stderr": "",
+            })()
+
+        def kubectl_result(command, **_kwargs):
+            if "deployment" in command:
+                name = command[command.index("get") + 2]
+                side = name[-1]
+                memory = "5Gi" if selected_backend == "doks" else "512Mi"
+                return response({"spec": {"template": {"spec": {
+                    "containers": [{
+                        "name": "jaeger",
+                        "env": [{"name": "SPAN_STORAGE_TYPE", "value": "badger"}],
+                        "args": [
+                            "--badger.ephemeral=false",
+                            "--badger.directory-value=/badger/data",
+                            "--badger.directory-key=/badger/key",
+                            "--badger.span-store-ttl=168h0m0s",
+                            "--badger.consistency=true",
+                        ],
+                        "resources": {"limits": {"memory": memory}},
+                        "volumeMounts": [{"name": "trace-storage", "mountPath": "/badger"}],
+                    }],
+                    "volumes": [{"name": "trace-storage", "persistentVolumeClaim": {
+                        "claimName": f"jaeger-{side}-traces",
+                    }}],
+                }}}})
+            if "pvc" in command:
+                capacity = "50Gi" if selected_backend == "doks" else "1Gi"
+                return response({"status": {"phase": "Bound"}, "spec": {
+                    "resources": {"requests": {"storage": capacity}},
+                }})
+            return response({"items": [{
+                "metadata": {"name": "jaeger-pod"},
+                "status": {"phase": "Running", "containerStatuses": [
+                    {"ready": True, "restartCount": 0},
+                ]},
+            }]})
+
+        for selected_backend in ("kind", "doks"):
+            with self.subTest(backend=selected_backend), patch(
+                "run_integrated_validation.run", side_effect=kubectl_result
+            ):
+                result = check_jaeger_persistence("kubectl", "context", selected_backend)
+                self.assertEqual(set(result), {"A", "B"})
+                expected_memory = "5Gi" if selected_backend == "doks" else "512Mi"
+                expected_capacity = "50Gi" if selected_backend == "doks" else "1Gi"
+                for item in result.values():
+                    self.assertEqual(item["memory_limit"], expected_memory)
+                    self.assertEqual(item["capacity"], expected_capacity)
+
     def test_backend_specific_branch_gate_keeps_kind_strict_and_allows_doks_branch(self):
         _validate_experiment_branch("experiment-v2", "kind")
         _validate_experiment_branch("experiment-v2", "doks")
