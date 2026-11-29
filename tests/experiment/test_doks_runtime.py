@@ -115,8 +115,24 @@ class DoksRuntimeTests(unittest.TestCase):
 
     def test_token_is_required_before_any_provider_operation(self):
         self.runtime.environment.pop("DIGITALOCEAN_TOKEN")
-        with self.assertRaisesRegex(DoksRuntimeError, "DIGITALOCEAN_TOKEN"):
+        self.runtime.environment.pop("DO_API_TOKEN", None)
+        with self.assertRaisesRegex(DoksRuntimeError, "API token is required"):
             self.runtime.preflight()
+
+    def test_do_api_token_alias_is_mapped_to_provider_variable(self):
+        runtime = DoksRuntime(
+            self.options,
+            terraform="terraform-test",
+            environment={"PATH": "/bin", "DO_API_TOKEN": "alias-secret"},
+            module=self.module,
+            state_root=self.state_root,
+        )
+
+        terraform_environment = runtime._terraform_env()
+
+        self.assertEqual(terraform_environment["DIGITALOCEAN_TOKEN"], "alias-secret")
+        self.assertEqual(terraform_environment["DO_API_TOKEN"], "alias-secret")
+        self.assertNotIn("alias-secret", runtime._redact("alias-secret"))
 
     @patch("scripts.experiment.doks_runtime.subprocess.run")
     def test_cleanup_destroys_only_private_terraform_state(self, run):

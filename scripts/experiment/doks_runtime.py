@@ -83,6 +83,10 @@ class DoksRuntime:
         self.doctl = doctl
         self.kubectl = kubectl
         self.environment = dict(os.environ if environment is None else environment)
+        if not self.environment.get("DIGITALOCEAN_TOKEN", "").strip():
+            alias_token = self.environment.get("DO_API_TOKEN", "").strip()
+            if alias_token:
+                self.environment["DIGITALOCEAN_TOKEN"] = alias_token
         self.module = module
         self.state_root = state_root
         self.ready_timeout_seconds = ready_timeout_seconds
@@ -98,7 +102,7 @@ class DoksRuntime:
         self.created = False
 
     def _redact(self, value: str) -> str:
-        for key in ("DIGITALOCEAN_TOKEN", "DIGITALOCEAN_ACCESS_TOKEN"):
+        for key in ("DIGITALOCEAN_TOKEN", "DIGITALOCEAN_ACCESS_TOKEN", "DO_API_TOKEN"):
             token = self.environment.get(key)
             if token:
                 value = value.replace(token, "[REDACTED]")
@@ -146,8 +150,8 @@ class DoksRuntime:
         token = self.environment.get("DIGITALOCEAN_TOKEN", "").strip()
         if not token:
             raise DoksRuntimeError(
-                "DIGITALOCEAN_TOKEN is required by the Terraform provider; export it in the shell "
-                "without placing it in .env or source files"
+                "DigitalOcean API token is required: set DIGITALOCEAN_TOKEN in the shell or "
+                "DO_API_TOKEN in the ignored local .env file"
             )
         if not self.module.is_dir():
             raise DoksRuntimeError(f"Terraform DOKS module is missing: {self.module}")
