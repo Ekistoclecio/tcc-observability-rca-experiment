@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T13:32:41.381Z",
+      "latency_ms": 19248.599,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T13:32:22.132Z"
+    }
+  ],
+  "created_at": 1795959142.0,
+  "estimated_cost_usd": "0.07553985",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 19252.724,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.83,
+        "evidence_ids": [
+          "ev_82a24ac15831966981e9",
+          "ev_950f916fda5b67696b2a",
+          "ev_0791a0aefe6a2a1f6029",
+          "ev_36b7e8e2fe16b8cb2932"
+        ],
+        "explanation": "Frontend-to-currency conversion includes long client spans (about 81 ms) despite a lower currencyservice mean duration; this edge plausibly contributes to slow page responses.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.74,
+        "evidence_ids": [
+          "ev_f8f7655e508720f93dca",
+          "ev_467fef2e9da4f3ba7c9e",
+          "ev_fa31c67f312aa4251415",
+          "ev_36b7e8e2fe16b8cb2932"
+        ],
+        "explanation": "Checkout's Convert client span reaches about 98 ms, far above the currencyservice conversion mean, aligning with elevated checkout PlaceOrder duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.62,
+        "evidence_ids": [
+          "ev_6fa3b970019ccadb9ce0",
+          "ev_39aaca8266d3d3172613",
+          "ev_a39932684f1e13ad80da",
+          "ev_c7687cc156f572526bc4",
+          "ev_bc608383dc25611b2291"
+        ],
+        "explanation": "Checkout's GetProduct client spans reach roughly 27–35 ms, while the productcatalogservice operation mean is about 0.09 ms, suggesting delay on this call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.83,\"evidence_ids\":[\"ev_82a24ac15831966981e9\",\"ev_950f916fda5b67696b2a\",\"ev_0791a0aefe6a2a1f6029\",\"ev_36b7e8e2fe16b8cb2932\"],\"explanation\":\"Frontend-to-currency conversion includes long client spans (about 81 ms) despite a lower currencyservice mean duration; this edge plausibly contributes to slow page responses.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.74,\"evidence_ids\":[\"ev_f8f7655e508720f93dca\",\"ev_467fef2e9da4f3ba7c9e\",\"ev_fa31c67f312aa4251415\",\"ev_36b7e8e2fe16b8cb2932\"],\"explanation\":\"Checkout's Convert client span reaches about 98 ms, far above the currencyservice conversion mean, aligning with elevated checkout PlaceOrder duration.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.62,\"evidence_ids\":[\"ev_6fa3b970019ccadb9ce0\",\"ev_39aaca8266d3d3172613\",\"ev_a39932684f1e13ad80da\",\"ev_c7687cc156f572526bc4\",\"ev_bc608383dc25611b2291\"],\"explanation\":\"Checkout's GetProduct client spans reach roughly 27–35 ms, while the productcatalogservice operation mean is about 0.09 ms, suggesting delay on this call path.\"}]}",
+  "request_fingerprint": "bd98c37db2727b4522a5bbe1352b9b6c82027834548969d72a27b7d503359324",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0576a72902938418016b0c2966b11887d18685d4a4f51c87f5",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 294918,
+    "cache_write_tokens": 294918,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07553985",
+    "input_tokens": 294921,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2413,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1953,
+    "total_tokens": 297334
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

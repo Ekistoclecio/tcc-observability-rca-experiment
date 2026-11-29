@@ -1,0 +1,386 @@
+{
+  "configuration": {
+    "evaluation": {
+      "enabled": true
+    },
+    "expected_rca_inputs": 10,
+    "fault_active_seconds": 60.0,
+    "faults": {
+      "F1": {
+        "name": "cpu_saturation",
+        "repetitions": 1
+      },
+      "F2": {
+        "name": "network_latency",
+        "repetitions": 1
+      },
+      "F3": {
+        "name": "service_unavailable",
+        "repetitions": 1
+      },
+      "F4": {
+        "name": "application_exception",
+        "repetitions": 1
+      },
+      "F5": {
+        "name": "datastore_unavailable",
+        "repetitions": 1
+      }
+    },
+    "physical_fault_instances": 5,
+    "rca": {
+      "enabled": true,
+      "max_output_tokens": 16384,
+      "model": "gpt-6-luna",
+      "reasoning_effort": "medium",
+      "reasoning_mode": "standard",
+      "service_tier": "default"
+    },
+    "treatment_cases": 10
+  },
+  "deployment_provenance": {
+    "branch": "experiment-v2-doks",
+    "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+    "expected_service_count": 10,
+    "missing_services": [],
+    "services": [
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/frontend:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:a9bf3f888837e7b1e16780d9d01ad1f59a875d8e0fc8774ad74f402aa1111eaf",
+        "local_image_config_digest": "sha256:ea124f61b562fde48aa9da75d916a98a2bafe0330cb3de97cf0d78a7e867de7d",
+        "local_index_manifest_digest": "sha256:a9bf3f888837e7b1e16780d9d01ad1f59a875d8e0fc8774ad74f402aa1111eaf",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/frontend@sha256:a9bf3f888837e7b1e16780d9d01ad1f59a875d8e0fc8774ad74f402aa1111eaf",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/frontend:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "frontend-56d8bffc9b-h6qg8",
+        "service": "frontend",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/checkoutservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:c610ceea0b9c4dd9054125fb7b6ba1c78569d08874cdc393f75db838a77076a5",
+        "local_image_config_digest": "sha256:c5bec7649bf3169ecc1067fe9dfe5e619b08b3c24d76b8bd246d29a53d849d96",
+        "local_index_manifest_digest": "sha256:c610ceea0b9c4dd9054125fb7b6ba1c78569d08874cdc393f75db838a77076a5",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/checkoutservice@sha256:c610ceea0b9c4dd9054125fb7b6ba1c78569d08874cdc393f75db838a77076a5",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/checkoutservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "checkoutservice-6cc9f8c9f8-kn55w",
+        "service": "checkoutservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/cartservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:0b6568571cba2dfcf9277aede5da3268a3531b07d83c09d691d784aff8b67722",
+        "local_image_config_digest": "sha256:f2f7077779c7634ae4838ea55831bc3a497adf1340f9dd3b18c5eaef8d010062",
+        "local_index_manifest_digest": "sha256:0b6568571cba2dfcf9277aede5da3268a3531b07d83c09d691d784aff8b67722",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/cartservice@sha256:0b6568571cba2dfcf9277aede5da3268a3531b07d83c09d691d784aff8b67722",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/cartservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "cartservice-68f865fc9f-xrz64",
+        "service": "cartservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/productcatalogservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:f2071c95c4f367104f68b13a2d9a840b36bc6c9556e1eceb279a3a9cb1f19d64",
+        "local_image_config_digest": "sha256:48410738dbd47c38c0edb5c8dcdf8594e84eef0f415d71ac91b5c2cbfe9f910b",
+        "local_index_manifest_digest": "sha256:f2071c95c4f367104f68b13a2d9a840b36bc6c9556e1eceb279a3a9cb1f19d64",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/productcatalogservice@sha256:f2071c95c4f367104f68b13a2d9a840b36bc6c9556e1eceb279a3a9cb1f19d64",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/productcatalogservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "productcatalogservice-7b899bdf6b-xpbt2",
+        "service": "productcatalogservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/currencyservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:6e70bc7d9554c5e485e96e4092eba026a5b228f5dc34429a692933aea22c7cb1",
+        "local_image_config_digest": "sha256:954a3774f31b47a28b6b7f4bef0957c67f2f7c3abbc086bb89c849d5b833784a",
+        "local_index_manifest_digest": "sha256:6e70bc7d9554c5e485e96e4092eba026a5b228f5dc34429a692933aea22c7cb1",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/currencyservice@sha256:6e70bc7d9554c5e485e96e4092eba026a5b228f5dc34429a692933aea22c7cb1",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/currencyservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "currencyservice-58c4f4fb46-cpqdp",
+        "service": "currencyservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/paymentservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:e0bfe17b1cc850b13b467820881375f6ff10c736ddb1f81658039e329f9158b8",
+        "local_image_config_digest": "sha256:96f1cbfbe19e66ece688815253ab55b609b85fdef0ed32e6447c0ea988f69e43",
+        "local_index_manifest_digest": "sha256:e0bfe17b1cc850b13b467820881375f6ff10c736ddb1f81658039e329f9158b8",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/paymentservice@sha256:e0bfe17b1cc850b13b467820881375f6ff10c736ddb1f81658039e329f9158b8",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/paymentservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "paymentservice-594b4dcc67-zfn8t",
+        "service": "paymentservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/shippingservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:1835d6f819c82f5d3459d3e1f806ebe212a355270d06b20864482e7a8528a25a",
+        "local_image_config_digest": "sha256:8aa4a4e4726b27f88e861ee387e43afadf37bf98241d12d5f8320bd89e991356",
+        "local_index_manifest_digest": "sha256:1835d6f819c82f5d3459d3e1f806ebe212a355270d06b20864482e7a8528a25a",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/shippingservice@sha256:1835d6f819c82f5d3459d3e1f806ebe212a355270d06b20864482e7a8528a25a",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/shippingservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "shippingservice-8596656c76-b9llj",
+        "service": "shippingservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/emailservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:b71de41f23e49179faaa654979158a6b7ed3f27134c49fdf3d9b4293e75f5ddb",
+        "local_image_config_digest": "sha256:880274a90f16fe2c7d5b42534f4e7727c21b16343c0b7f1cd3725dc19e8970c2",
+        "local_index_manifest_digest": "sha256:b71de41f23e49179faaa654979158a6b7ed3f27134c49fdf3d9b4293e75f5ddb",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/emailservice@sha256:b71de41f23e49179faaa654979158a6b7ed3f27134c49fdf3d9b4293e75f5ddb",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/emailservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "emailservice-78879fc498-vql94",
+        "service": "emailservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/recommendationservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:b180041d9baad07aa660c5f27176eb449d5e5c94917696d3b4e39d5a9dc2d3c9",
+        "local_image_config_digest": "sha256:3e77cac5891b416b5546d06f5b73135b656e762ba405f23900def03551c44472",
+        "local_index_manifest_digest": "sha256:b180041d9baad07aa660c5f27176eb449d5e5c94917696d3b4e39d5a9dc2d3c9",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/recommendationservice@sha256:b180041d9baad07aa660c5f27176eb449d5e5c94917696d3b4e39d5a9dc2d3c9",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/recommendationservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "recommendationservice-7d8d9776d4-dhv54",
+        "service": "recommendationservice",
+        "status": "PASS"
+      },
+      {
+        "comparison_method": "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest",
+        "expected_git_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/adservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "image_revision": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "kind_image_id": null,
+        "kind_image_revision": null,
+        "local_docker_image_id": "sha256:50927aec705202cb7583a416c5c8ce723855ffe04cdb7fb8093df9df7cdacd2e",
+        "local_image_config_digest": "sha256:4d57cf043892925b0759e021b011aa9cb19ae87baf289a73ff50a8a102d3e3fd",
+        "local_index_manifest_digest": "sha256:50927aec705202cb7583a416c5c8ce723855ffe04cdb7fb8093df9df7cdacd2e",
+        "problems": [],
+        "running_image_id": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/adservice@sha256:50927aec705202cb7583a416c5c8ce723855ffe04cdb7fb8093df9df7cdacd2e",
+        "running_image_reference": "registry.digitalocean.com/tcc-microservices-v2-nyc3-7be7b248/tcc-experiment-v2/adservice:073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+        "running_pod": "adservice-66459cbf96-phxfn",
+        "service": "adservice",
+        "status": "PASS"
+      }
+    ],
+    "status": "PASS",
+    "unexpected_services": [],
+    "validated_pod_count": 10,
+    "validated_service_count": 10,
+    "working_tree": "CLEAN"
+  },
+  "evaluation_status": "PASS",
+  "expected_treatment_cases": 10,
+  "experiment_interval_ns": {
+    "end": "1795958687462420798",
+    "start": "1795957662199275722"
+  },
+  "fault_active_seconds": 60.0,
+  "fault_execution_order": [
+    "F2-R01",
+    "F1-R01",
+    "F4-R01",
+    "F5-R01",
+    "F3-R01"
+  ],
+  "fault_execution_order_algorithm": "sha256-seeded-sort-v1",
+  "fault_execution_order_seed": "aea0789ddc8253a9aed49282d2d5b7de",
+  "fault_repetitions": {
+    "F1": 1,
+    "F2": 1,
+    "F3": 1,
+    "F4": 1,
+    "F5": 1
+  },
+  "faults": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+  ],
+  "finished_at": "2026-11-29T13:34:27.000699Z",
+  "git_commit": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+  "llm": {
+    "control_smoke": {
+      "included_in_pilot_results": false,
+      "latency_ms": 8279.062,
+      "response_id": "resp_084d433a811bdaac016b0c295e0e9087d1a64f2d0d8643cc9a",
+      "status": "COMPLETED",
+      "usage": {
+        "cache_write_12h_tokens": 0,
+        "cache_write_30m_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_input_tokens": 0,
+        "cost_status": "ESTIMATED",
+        "estimated_cost_usd": "0.0005180",
+        "input_tokens": 705,
+        "long_context_pricing_applied": false,
+        "output_tokens": 895,
+        "pricing_version": "pricing-v1",
+        "reasoning_tokens": 638,
+        "total_tokens": 1600
+      }
+    },
+    "evaluation_status": "PASS",
+    "execution_plan_sha256": "794450da59ca94ecb00ff799a1b142fe5521287e0094301b9d5c778b818cef30",
+    "logical_diagnoses": 10,
+    "logical_outcomes": {
+      "COMPLETED": 10
+    },
+    "max_output_tokens": 16384,
+    "model": "gpt-6-luna",
+    "pricing_snapshot": {
+      "billing_mode": "standard",
+      "currency": "USD",
+      "default_prompt_cache_write_ttl": "30m",
+      "long_context": {
+        "input_and_cache_rate_multiplier": "2",
+        "output_rate_multiplier": "1.5",
+        "threshold_input_tokens_exclusive": 272000
+      },
+      "model": "gpt-6-luna",
+      "model_reference": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "notes": [
+        "The request omits prompt_cache_options; GPT-6 models use the documented 30-minute default cache-write lifetime.",
+        "Reasoning tokens are included in output_tokens and are not charged a second time.",
+        "Regional processing or non-default processing tiers are outside this snapshot; cost is null if returned processing metadata indicates such a tier."
+      ],
+      "pricing_version": "pricing-v1",
+      "provider": "OpenAI",
+      "retrieved_at_utc": "2026-11-18",
+      "service_tier": "default",
+      "short_context_rates": {
+        "cache_write_12h": "0.25",
+        "cache_write_30m": "0.125",
+        "cached_input": "0.01",
+        "input": "0.10",
+        "output": "0.50"
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "unit": "per_1m_tokens"
+    },
+    "prompt_sha256": "2e107e3c7f45b843bdad435f8c233dfe5085f3589c56ddd2bf04da12998fa86b",
+    "prompt_version": "rca-prompt-v1",
+    "protocol_version": "llm-rca-pilot-v1",
+    "provider": "OpenAI",
+    "reasoning_effort": "medium",
+    "reasoning_mode": "standard",
+    "runner_commit": "073eac5cbda561a8af7e5da29446767a6c4e2f5f",
+    "schema_sha256": "00f6a92d2946e1e9d2482eb75e69e7244763562b422d73f35b3cb6b6a3c540c7",
+    "schema_version": "rca-schema-v1",
+    "sdk_version": "3.51.0",
+    "service_tier": "default",
+    "tools": [],
+    "transport_attempts": 10
+  },
+  "physical_fault_instances": 5,
+  "purpose": "configured_experiment_run",
+  "raw_collection": {
+    "native_hashes_sha256": "6427c5c4066d2a90341f34b110b856351762a4e2e35572ea4a3f226951194f0a",
+    "native_manifest_sha256": "9f3733837e9401c659afe4bf6ef0fdb60b0f8a5be34787d8c3d9e99fc0724ed2",
+    "status": null,
+    "window": null
+  },
+  "rca_inputs": 10,
+  "repetitions_per_fault": 1,
+  "run_id": "run-005",
+  "runtime": {
+    "backend": "doks",
+    "cluster_name": "tcc-experiment-v2-9e70e9eb",
+    "context": "do-nyc1-tcc-experiment-v2-9e70e9eb",
+    "digitalocean_provider_version": "2.109.0",
+    "iac": "terraform",
+    "kubernetes_version": "1.35.10-do.0",
+    "node_count": "6",
+    "node_roles": {
+      "application-36h8cm": "application",
+      "application-36h8cq": "application",
+      "jaeger-a-36h8t2": "jaeger-a",
+      "jaeger-b-36h8tp": "jaeger-b",
+      "observability-a-36h8ts": "observability-a",
+      "observability-b-36h8tl": "observability-b"
+    },
+    "node_size": "c-4",
+    "region": "nyc1",
+    "registry_name": "tcc-microservices-v2-nyc3-7be7b248",
+    "terraform_version": "1.17.2"
+  },
+  "semantic_validation": {
+    "repetitions": {
+      "check_count": 31,
+      "failed_checks": [],
+      "output": "/tmp/tcc-experiment-v2-battery-f71_x1z3/semantic-validation.json",
+      "status": "PASS"
+    },
+    "status": "PASS"
+  },
+  "started_at": "2026-11-29T13:07:42.199275Z",
+  "status": "SUCCESS",
+  "treatments": [
+    "A",
+    "B"
+  ],
+  "workload_configuration": {
+    "arrival_interval_seconds": 2.0,
+    "configured_arrival_rate_flows_per_second": 0.5,
+    "drain_timeout_seconds": 60,
+    "expected_statuses": {},
+    "max_concurrent_flows": 5,
+    "request_timeout_seconds": 10,
+    "steady_flows": 8,
+    "warmup_flows": 1
+  }
+}

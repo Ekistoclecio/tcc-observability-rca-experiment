@@ -1,0 +1,118 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T13:34:26.484Z",
+      "latency_ms": 10258.087,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T13:34:16.226Z"
+    }
+  ],
+  "created_at": 1795959257.0,
+  "estimated_cost_usd": "0.03236105",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10259.76,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_da8c1c0bfe593e2576b3",
+          "ev_4b319cafec22dab345c5",
+          "ev_d7157c4d7a977ad10b65",
+          "ev_905dcdd444473d92583b",
+          "ev_e7e54a86c6b7aba570ed",
+          "ev_f70d8b51419913fb9c47",
+          "ev_5b7bb88726093e3b33f5",
+          "ev_6053f39fd6fc7a5ebca6"
+        ],
+        "explanation": "PaymentService/Charge repeatedly returns gRPC INTERNAL and logs “Payment charge failed,” directly causing checkout charge attempts to fail.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_741ea10b4df520a548b1",
+          "ev_e1d22b93168b2d403674",
+          "ev_9864da5b65e09cc1640b",
+          "ev_32073ea104ed5bac64b1",
+          "ev_07397acf7fba7553ee1a",
+          "ev_54d23e25216bd18d8b45"
+        ],
+        "explanation": "PlaceOrder repeatedly ends with gRPC INTERNAL after its payment charge fails; evidence points to propagated payment errors rather than an independently failing checkout dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_2f1fd997182d2a7d6fa5",
+          "ev_a516bc29e25c60017052",
+          "ev_8736c4a2da838b749121",
+          "ev_3a9e0ee93aa8c609f2a2",
+          "ev_9f3a168453d216c62c6b",
+          "ev_77a93ad013a3c5f24732",
+          "ev_f7ef2b0b7da4c2dac151",
+          "ev_20ebe3f0381513a38433"
+        ],
+        "explanation": "Checkout HTTP requests repeatedly return 500 with errors explicitly reporting failure to charge the card; these frontend errors correlate with the payment-service exceptions.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_da8c1c0bfe593e2576b3\",\n        \"ev_4b319cafec22dab345c5\",\n        \"ev_d7157c4d7a977ad10b65\",\n        \"ev_905dcdd444473d92583b\",\n        \"ev_e7e54a86c6b7aba570ed\",\n        \"ev_f70d8b51419913fb9c47\",\n        \"ev_5b7bb88726093e3b33f5\",\n        \"ev_6053f39fd6fc7a5ebca6\"\n      ],\n      \"explanation\": \"PaymentService/Charge repeatedly returns gRPC INTERNAL and logs “Payment charge failed,” directly causing checkout charge attempts to fail.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.88,\n      \"evidence_ids\": [\n        \"ev_741ea10b4df520a548b1\",\n        \"ev_e1d22b93168b2d403674\",\n        \"ev_9864da5b65e09cc1640b\",\n        \"ev_32073ea104ed5bac64b1\",\n        \"ev_07397acf7fba7553ee1a\",\n        \"ev_54d23e25216bd18d8b45\"\n      ],\n      \"explanation\": \"PlaceOrder repeatedly ends with gRPC INTERNAL after its payment charge fails; evidence points to propagated payment errors rather than an independently failing checkout dependency.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.82,\n      \"evidence_ids\": [\n        \"ev_2f1fd997182d2a7d6fa5\",\n        \"ev_a516bc29e25c60017052\",\n        \"ev_8736c4a2da838b749121\",\n        \"ev_3a9e0ee93aa8c609f2a2\",\n        \"ev_9f3a168453d216c62c6b\",\n        \"ev_77a93ad013a3c5f24732\",\n        \"ev_f7ef2b0b7da4c2dac151\",\n        \"ev_20ebe3f0381513a38433\"\n      ],\n      \"explanation\": \"Checkout HTTP requests repeatedly return 500 with errors explicitly reporting failure to charge the card; these frontend errors correlate with the payment-service exceptions.\"\n    }\n  ]\n}",
+  "request_fingerprint": "2db0f9561cbee6d72fd571aa2598e7af21328d7396a0ec029e253b1d44eb36b4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0432408a2a36c1dd016b0c29d9437887d1869974a855d4dc41",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 253830,
+    "cache_write_tokens": 253830,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03236105",
+    "input_tokens": 253833,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1264,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 255097
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}
