@@ -87,4 +87,10 @@ Testes offline exercitam N=1 e N=5: 5/25 instâncias GT e 10/50 IDs por tratamen
 
 Implementação integrada pronta para nova execução física do zero. O `docs/experiment/results/run-001/` que já está versionado é um artifact de validação da implementação/layout; não é o dataset definitivo nem deve ser interpretado como resultado generalizável. Novas execuções recebem o próximo ID livre e preservam essa run sem sobrescrevê-la.
 
+### Checkpoint, preservação e retomada
+
+Falhas agora preservam o staging e os diagnósticos em `artifacts/experiment/.run-XXX-recovery/` e atualizam um checkpoint atômico com commit, configuração, plano embaralhado, instância atual, instâncias concluídas, timestamps e estado de coleta. Antes da primeira fault, o runtime é removido. Após o início da bateria, se o RAW global ainda não estiver completo, o runtime permanece disponível para que Prometheus/Loki/Jaeger possam ser consultados novamente. O cluster é removido no sucesso da coleta RAW global, antes de RCA/evaluation locais.
+
+`--resume-run run-XXX` só aceita falhas em etapas determinísticas de coleta, semantic validation ou construção, valida que commit/configuração/duração/backend não mudaram, refaz o preflight e não repete nenhuma fault já confirmada. RAW parcial de uma tentativa anterior é preservada fora do caminho usado para a nova coleta. Falhas ocorridas dentro da injeção ou recuperação permanecem bloqueadas para retomada automática, pois não há evidência suficiente para repetir a intervenção sem alterar a execução. `--cleanup-retained-run run-XXX` destrói somente o runtime nomeado no checkpoint e arquiva os artifacts preservados. Não há TTL automático; o custo continua até retomada ou cleanup explícito.
+
 A documentação de preparação de máquina nova e os pré-requisitos operacionais estão em `docs/experiment/README.md`. O sistema está implementado e pronto para execução configurada; esta camada foi validada offline e não inicia uma run científica por si só.

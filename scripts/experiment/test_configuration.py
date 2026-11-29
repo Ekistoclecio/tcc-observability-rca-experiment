@@ -181,9 +181,11 @@ class ConfigurationTests(unittest.TestCase):
                   "physical_fault_instances": 5, "rca_inputs": 10,
                   "pilot": {}, "evaluation": {}, "integrity": {}}
         try:
-            with patch.dict(os.environ, values()), \
+            with tempfile.TemporaryDirectory() as log_dir, \
+                 patch.dict(os.environ, values()), \
                  patch.object(cli, "check_git_available"), \
                  patch.object(cli, "check_runtime_dependencies", return_value=[]), \
+                 patch.object(cli, "_start_execution_log", return_value=Path(log_dir) / "execution.log"), \
                  patch.object(cli, "_require_clean_working_tree"), \
                  patch.object(cli, "_active_kind_clusters", side_effect=[[], []]), \
                  patch.object(cli, "_run"), \
@@ -306,6 +308,8 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_missing_kind_is_reported_with_pinned_version_before_setup(self):
         import os
+        log_dir = ROOT / "artifacts/experiment/execution-logs"
+        existing_logs = set(log_dir.glob("attempt-*.log")) if log_dir.exists() else set()
         with tempfile.NamedTemporaryFile("w", suffix=".env", prefix=".offline-kind-missing-",
                                          dir=ROOT, encoding="utf-8", delete=False) as stream:
             stream.write("EXPERIMENT_F1_CPU_SATURATION=1\n"
@@ -325,6 +329,9 @@ class ConfigurationTests(unittest.TestCase):
             self.assertNotIn("FileNotFoundError", result.stderr)
         finally:
             selected.unlink(missing_ok=True)
+            if log_dir.exists():
+                for path in set(log_dir.glob("attempt-*.log")) - existing_logs:
+                    path.unlink(missing_ok=True)
 
     def test_reproducibility_readme_references_real_entrypoint_and_pins(self):
         readme = ROOT / "docs/experiment/README.md"

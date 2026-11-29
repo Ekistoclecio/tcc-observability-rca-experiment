@@ -241,6 +241,33 @@ run-XXX/
 
 Revise a configuração em `.env` e invoque `./run-experiment.sh` novamente. O pipeline aloca o próximo `run-XXX` disponível e não apaga resultados anteriores. Preserve o commit e a configuração de cada run para comparabilidade; faults, workload, telemetria, builders, prompt/schema e semântica das métricas não são parâmetros do `.env`.
 
+## Retomada após falha
+
+O runner grava checkpoints atômicos e preserva staging e diagnósticos em `artifacts/experiment/.run-XXX-recovery/` quando uma etapa falha. Se nenhuma fault tiver começado, o cluster é removido. Se a bateria física já começou e o RAW global ainda não foi concluído, o cluster e seu state Terraform privado são mantidos para permitir nova coleta; enquanto estiver retido, o DOKS continua gerando cobrança.
+
+Saídas dos comandos de preparação e deployment também são transmitidas ao terminal e salvas em `artifacts/experiment/execution-logs/`, com diretório/arquivos privados e valores de credenciais redigidos. O caminho do log aparece no início da execução e novamente quando há falha. Essa captura inclui falhas de setup anteriores à primeira fault, quando ainda não existe um staging científico associado a `run-XXX`.
+
+Somente etapas determinísticas de coleta, validação e construção podem ser retomadas. O checkpoint precisa corresponder ao mesmo commit, configuração, duração e backend. A retomada repete o preflight, reutiliza workload normal e instâncias completas e não reinjeta fault já confirmada. Uma RAW parcial é preservada sob um nome de tentativa anterior antes de repetir a mesma janela. Para DOKS, use as mesmas opções originais:
+
+```bash
+./run-experiment.sh --resume-run run-006 \
+  --backend doks \
+  --doks-region nyc1 \
+  --doks-kubernetes-version 1.35.10-do.0 \
+  --doks-registry tcc-microservices-v2-nyc3-7be7b248 \
+  --doks-node-count 6 \
+  --doks-node-size c-4 \
+  --active-seconds 60
+```
+
+O `.env` e os overrides precisam continuar idênticos à run original. Falhas durante injeção/recuperação não são retomadas automaticamente, pois repetir a intervenção poderia alterar a execução científica. Depois da investigação, destrua somente o runtime retido e arquive os artifacts:
+
+```bash
+./run-experiment.sh --cleanup-retained-run run-006
+```
+
+Não há TTL automático para clusters retidos. Após falha, retome ou execute a limpeza explícita logo que terminar o diagnóstico. Uma run parcial nunca é publicada como `SUCCESS`.
+
 ## Solução de problemas
 
 - **Kind não encontrado/versão incorreta:** instale `v0.33.0`, confira `PATH` e execute `kind version`.

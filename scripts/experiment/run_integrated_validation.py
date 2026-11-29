@@ -32,6 +32,7 @@ from collect_raw import (
     reserve_local_port,
     trace_chunk_paths,
     wait_for_forward,
+    verify_bundle,
 )
 from scripts.experiment.fault_smoke import verify_checkout_network_effect_absent
 from scripts.experiment.result_layout import (
@@ -41,6 +42,9 @@ from scripts.experiment.result_layout import (
 )
 from scripts.experiment.configuration import (
     DEFAULT_FAULT_ACTIVE_SECONDS, MIN_FAULT_ACTIVE_SECONDS,
+)
+from scripts.experiment.recovery import (
+    RunCheckpoint, load_checkpoint, resumable_stage, save_checkpoint, validate_resume,
 )
 
 
@@ -171,17 +175,89 @@ def observe_filesystem(operation: str, path: Path, action):
 
 
 class PreserveWorkOnError:
-    """Keep intermediate evidence under /tmp when an integrated gate fails."""
+    """Keep intermediate evidence in a run-owned artifact directory on failure."""
+
+    def __init__(self, recovery_path: Path, *, resume: bool = False) -> None:
+        self.recovery_path = recovery_path
+        self.resume = resume
 
     def __enter__(self) -> Path:
         global LAST_WORK_DIR
-        self.path = Path(tempfile.mkdtemp(prefix="tcc-experiment-v2-battery-"))
+        self.path = (self.recovery_path if self.resume else
+                     Path(tempfile.mkdtemp(prefix="tcc-experiment-v2-battery-")))
         LAST_WORK_DIR = self.path
         return self.path
 
-    def __exit__(self, exc_type, exc, traceback) -> bool:
+    def _write_failure_record(self, exc_type, exc, exc_traceback) -> None:
+        failures = self.path / "failures"
+        failures.mkdir(mode=0o700, parents=True, exist_ok=True)
+        record = {
+            "recorded_at_epoch_ns": time.time_ns(),
+            "exception_type": exc_type.__name__ if exc_type else "UnknownError",
+            "message": redact_diagnostic_text(str(exc), os.environ) if exc else "",
+            "traceback": redact_diagnostic_text(
+                "".join(traceback.format_exception(exc_type, exc, exc_traceback)),
+                os.environ,
+            ) if exc_type else "",
+        }
+        path = failures / f"failure-{record['recorded_at_epoch_ns']}.json"
+        _write_json(path, record)
+        os.chmod(path, 0o600)
+
+    def _archive_recovery_diagnostics(self) -> None:
+        """Keep failed collection attempts and failure records after a successful resume."""
+        if not self.resume:
+            return
+        candidates = []
+        for path in self.path.rglob("*"):
+            name = path.name
+            if (name == "failures" or name == "partial-attempts"
+                    or name.startswith("raw-failed-attempt-")
+                    or name.startswith("global-raw-failed-attempt-")):
+                candidates.append(path)
+        if not candidates:
+            return
+        run_match = re.match(r"\.(run-[0-9]{3,})-recovery$", self.recovery_path.name)
+        if not run_match:
+            raise IntegratedRunError("unsafe recovery directory name while archiving diagnostics")
+        archive_root = self.recovery_path.parent / "archived"
+        archive_root.mkdir(parents=True, exist_ok=True)
+        archive = archive_root / (
+            f"{run_match.group(1)}-recovery-diagnostics-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+            f"-{time.time_ns() % 1_000_000_000:09d}"
+        )
+        archive.mkdir(mode=0o700)
+        for source in sorted(candidates, key=lambda item: len(item.parts)):
+            if not source.exists():
+                continue
+            if source.is_symlink():
+                raise IntegratedRunError(f"refusing to archive symlinked recovery diagnostic: {source}")
+            relative = source.relative_to(self.path)
+            target = archive / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(source, target)
+
+    def __exit__(self, exc_type, exc, exc_traceback) -> bool:
+        global LAST_WORK_DIR
         if exc_type is None:
+            self._archive_recovery_diagnostics()
             remove_temporary_tree(self.path)
+        else:
+            self._write_failure_record(exc_type, exc, exc_traceback)
+            if self.resume:
+                LAST_WORK_DIR = self.path
+                print(f"[Preservação] Recovery atualizado em {self.recovery_path}", flush=True)
+                return False
+            if self.recovery_path.exists() or self.recovery_path.is_symlink():
+                raise IntegratedRunError(
+                    f"refusing to replace preserved recovery artifacts: {self.recovery_path}"
+                ) from exc
+            self.recovery_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(self.path), str(self.recovery_path))
+            os.chmod(self.recovery_path, 0o700)
+            LAST_WORK_DIR = self.recovery_path
+            print(f"[Preservação] Staging e diagnósticos preservados em {self.recovery_path}",
+                  flush=True)
         return False
 
 
@@ -222,6 +298,25 @@ def remove_temporary_tree(path: Path) -> None:
         if FINALIZATION_EVENTS is not None:
             FINALIZATION_EVENTS.append({**failure, "status": "FAIL"})
         raise
+
+
+def preserve_partial_outputs(paths: list[Path], archive_root: Path, label: str) -> list[Path]:
+    """Move incomplete deterministic outputs aside before recreating them on resume."""
+    existing = [path for path in paths if path.exists() or path.is_symlink()]
+    if not existing:
+        return []
+    archive = archive_root / "partial-attempts" / f"{label}-{time.time_ns()}"
+    archive.mkdir(parents=True, mode=0o700)
+    moved: list[Path] = []
+    for index, source in enumerate(existing):
+        if source.is_symlink() or not source.is_file():
+            raise IntegratedRunError(
+                f"refusing to replace unsafe partial output during recovery: {source}"
+            )
+        target = archive / f"{index:02d}-{source.name}"
+        os.replace(source, target)
+        moved.append(target)
+    return moved
 
 
 def utc_now() -> datetime:
@@ -287,6 +382,16 @@ def json_output(result: subprocess.CompletedProcess[str], label: str) -> dict[st
         raise IntegratedRunError(f"{label} did not return JSON: {result.stdout[-2000:]}") from exc
     if not isinstance(value, dict):
         raise IntegratedRunError(f"{label} JSON must be an object")
+    return value
+
+
+def redact_diagnostic_text(value: str, env: Mapping[str, str]) -> str:
+    """Remove credential values before preserving subprocess diagnostics."""
+    for key, secret in env.items():
+        normalized = key.upper()
+        if secret and any(marker in normalized for marker in
+                          ("TOKEN", "API_KEY", "SECRET", "PASSWORD")):
+            value = value.replace(secret, "[REDACTED]")
     return value
 
 
@@ -1489,7 +1594,9 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             fault_repetitions: Mapping[str, int] | None = None,
             experiment_config: Any | None = None,
             runtime_metadata: Mapping[str, Any] | None = None,
-            post_collection_cleanup: Callable[[], Mapping[str, Any]] | None = None) -> dict[str, Any]:
+            post_collection_cleanup: Callable[[], Mapping[str, Any]] | None = None,
+            lifecycle_state: dict[str, Any] | None = None,
+            resume_checkpoint_path: Path | None = None) -> dict[str, Any]:
     global FINALIZATION_EVENTS, LAST_FINALIZATION_FAILURE, FINALIZATION_SCRATCH
     global PUBLISHED_FINAL_PATHS, FINALIZATION_TEMP_PATHS
     from scripts.experiment.llm import protocol as llm_protocol
@@ -1524,9 +1631,25 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     env.setdefault("KIND_BIN", "kind")
     env.setdefault("KUBECTL_BIN", "kubectl")
     backend = env.get("EXPERIMENT_BACKEND", "kind")
-    run_id = next_run_id(output_root)
-    fault_order_seed = secrets.token_hex(16)
-    planned_instances = shuffled_instance_ids(selected_plan, fault_order_seed)
+    resume_checkpoint = load_checkpoint(resume_checkpoint_path) if resume_checkpoint_path else None
+    checkpoint_configuration = (experiment_config.manifest_configuration()
+                                if experiment_config is not None else
+                                {"fault_repetitions": selected_plan})
+    if resume_checkpoint is None:
+        run_id = next_run_id(output_root)
+        fault_order_seed = secrets.token_hex(16)
+        planned_instances = shuffled_instance_ids(selected_plan, fault_order_seed)
+    else:
+        run_id = resume_checkpoint.run_id
+        validate_resume(
+            resume_checkpoint, run_id=run_id, tested_commit=commit,
+            configuration=checkpoint_configuration, active_seconds=active_seconds,
+            backend=os.environ.get("EXPERIMENT_BACKEND", "kind"),
+        )
+        fault_order_seed = resume_checkpoint.fault_order_seed
+        planned_instances = list(resume_checkpoint.planned_instances)
+        if planned_instances != shuffled_instance_ids(selected_plan, fault_order_seed):
+            raise IntegratedRunError("saved physical execution plan does not match resolved repetitions")
     progress(f"Run {run_id}: pipeline iniciado; {physical_count} instâncias físicas, "
              f"{case_count} casos A/B; ordem embaralhada congelada antes de F1 "
              f"(algoritmo={FAULT_ORDER_ALGORITHM}, seed={fault_order_seed}): "
@@ -1543,39 +1666,122 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     plan_path = run_store / f".{run_id}-execution-plan.json"
     control_root = run_store / f".{run_id}-control-smoke"
     input_hash_path = run_store / f".{run_id}-rca-inputs.sha256"
-    stale_paths = (staging_run, input_root, temporary_llm, temporary_protocol,
+    recovery_path = run_store / f".{run_id}-recovery"
+    stale_paths = (staging_run, temporary_llm, temporary_protocol,
                    plan_path, control_root, input_hash_path)
+    if resume_checkpoint is None:
+        stale_paths = (*stale_paths, input_root)
+    elif not input_root.is_dir():
+        raise IntegratedRunError("preserved RCA Inputs are missing; refusing physical run resume")
     if any(path.exists() or path.is_symlink() for path in stale_paths):
         raise IntegratedRunError("temporary paths for the next run ID already exist; refusing reuse")
-    with PreserveWorkOnError() as work:
+    if resume_checkpoint is None:
+        if recovery_path.exists() or recovery_path.is_symlink():
+            raise IntegratedRunError(f"recovery path already exists; use explicit resume or cleanup: {recovery_path}")
+        checkpoint = RunCheckpoint(
+            run_id=run_id, tested_commit=commit, configuration=checkpoint_configuration,
+            active_seconds=active_seconds, planned_instances=list(planned_instances),
+            backend=backend, runtime=dict(runtime_metadata or {}),
+            fault_order_seed=fault_order_seed,
+        )
+    else:
+        if not recovery_path.is_dir() or recovery_path.is_symlink():
+            raise IntegratedRunError(f"preserved recovery directory is missing or unsafe: {recovery_path}")
+        checkpoint = resume_checkpoint
+        checkpoint.runtime = dict(runtime_metadata or checkpoint.runtime)
+    resume_stage = checkpoint.stage if resume_checkpoint is not None else ""
+    with PreserveWorkOnError(recovery_path, resume=resume_checkpoint is not None) as work:
         work.mkdir(exist_ok=True)
+
+        def save_progress(stage: str, *, current_instance: str | None = None,
+                          physical_fault_started: bool | None = None,
+                          raw_complete: bool | None = None,
+                          completed_instances: list[str] | None = None,
+                          timestamps: Mapping[str, str] | None = None) -> None:
+            checkpoint.stage = stage
+            checkpoint.current_instance = current_instance
+            if physical_fault_started is not None:
+                checkpoint.physical_fault_started = physical_fault_started
+            if raw_complete is not None:
+                checkpoint.raw_complete = raw_complete
+            if completed_instances is not None:
+                checkpoint.completed_instances = list(completed_instances)
+            if timestamps:
+                checkpoint.timestamps.update(timestamps)
+            save_checkpoint(work / "checkpoint.json", checkpoint, now_ns=time.time_ns())
+            if lifecycle_state is not None:
+                lifecycle_state.clear()
+                lifecycle_state.update(checkpoint.to_dict())
+                lifecycle_state["recovery_path"] = str(recovery_path)
+
+        if resume_checkpoint is None:
+            save_progress("preflight")
         progress("Preflight científico: verificando working tree, provenance, PVCs, Chaos residual e serviços.")
         preflight_report = preflight(work / "preflight", branch, commit, envvars)
         progress("Preflight científico: PASS.")
+        if resume_checkpoint is None:
+            save_progress("normal_workload")
         if rca_enabled:
             _run_llm_command(ROOT / "scripts/experiment/llm/resources/protocol-v1.json",
                              "preflight", env)
-        global_start_ns = time.time_ns()
-        start_time = datetime_from_epoch_ns(global_start_ns)
         normal_record = work / "normal-workload.json"
-        progress("Workload normal: executando warm-up, carga medida e readiness das métricas.")
-        normal_summary = run_normal_baseline(envvars, env, normal_record)
-        progress("Workload normal: PASS.")
-        normal_start = normal_summary["measurement_started_at"]
-        # The collector already waits 20 seconds before querying Prometheus,
-        # Loki and Jaeger. Keep the measurement interval aligned with the
-        # workload rather than extending it with an idle tail.
-        normal_end = time_text(parse_time(normal_summary["finished_at"]))
         normal_raw = work / "normal-raw"
-        collect(normal_raw, normal_start, normal_end, normal_record, commit, envvars, env)
         normal_dataset = work / "normal-dataset"
-        build_dataset(normal_raw, normal_dataset, env)
+        if resume_checkpoint is None:
+            global_start_ns = time.time_ns()
+            start_time = datetime_from_epoch_ns(global_start_ns)
+            checkpoint.global_start_epoch_ns = global_start_ns
+            save_progress("normal_workload", timestamps={"global_start": time_text(start_time)})
+            progress("Workload normal: executando warm-up, carga medida e readiness das métricas.")
+            normal_summary = run_normal_baseline(envvars, env, normal_record)
+            progress("Workload normal: PASS.")
+            normal_start = normal_summary["measurement_started_at"]
+            normal_end = time_text(parse_time(normal_summary["finished_at"]))
+            collect(normal_raw, normal_start, normal_end, normal_record, commit, envvars, env)
+            build_dataset(normal_raw, normal_dataset, env)
+        else:
+            if checkpoint.global_start_epoch_ns is None:
+                raise IntegratedRunError("recovery checkpoint has no exact global start timestamp")
+            global_start_ns = checkpoint.global_start_epoch_ns
+            start_time = datetime_from_epoch_ns(global_start_ns)
+            verify_bundle(normal_raw)
+            normal_summary = json.loads(normal_record.read_text(encoding="utf-8"))
+        normal_end = time_text(parse_time(normal_summary["finished_at"]))
         normal_facts = {side: facts_from(normal_dataset / f"dataset-{side}.json") for side in "AB"}
-        progress("Baseline normal: telemetria A/B construída e pronta para comparação dos faults.")
+        if resume_checkpoint is None:
+            progress("Baseline normal: telemetria A/B construída e pronta para comparação dos faults.")
+            save_progress("fault_battery_ready", timestamps={
+                "global_start": time_text(start_time),
+                "normal_workload_finished": normal_end,
+            })
 
         physical_instances: dict[str, Any] = {}
         fault_results: dict[str, Any] = {}
+        completed_instances: list[str] = []
+        if resume_checkpoint is not None:
+            completed_instances = list(checkpoint.completed_instances)
+            for completed_id in completed_instances:
+                instance_root = work / "instances" / completed_id
+                saved = json.loads((instance_root / "instance-result.json").read_text(encoding="utf-8"))
+                gt = saved["ground_truth"]
+                dataset_dir = instance_root / "dataset"
+                raw_bundle = instance_root / "raw"
+                input_files = {side: input_root / f"{completed_id}-{side}.json" for side in "AB"}
+                physical_instances[completed_id] = {
+                    "ground_truth": gt, "raw_bundle": raw_bundle,
+                    "datasets": {side: dataset_dir / f"dataset-{side}.json" for side in "AB"},
+                    "inputs": input_files,
+                }
+                fault_results[completed_id] = saved["fault_result"]
+            if checkpoint.stage not in {"fault_instance_complete", "semantic_validation",
+                                        "collecting_global_raw", "building_global_raw_package"}:
+                if not resumable_stage(checkpoint):
+                    raise IntegratedRunError(
+                        f"checkpoint stage {checkpoint.stage!r} is not safe to resume"
+                    )
         for instance_index, identity in enumerate(planned_instances, 1):
+            if identity in completed_instances:
+                continue
             fault, repetition_text = identity.split("-R", 1)
             repetition = int(repetition_text)
             fault_type, location, location_kind = FAULTS[fault]
@@ -1587,36 +1793,81 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             fault_work = work / "instances" / identity
             fault_work.mkdir(parents=True)
             gt_path = fault_work / "ground-truth.json"
-            result = run([sys.executable, "-m", "scripts.experiment.fault_smoke",
-                          "--fault", fault, "--fault-id", identity,
-                          "--record", str(gt_path), "--active-seconds", str(active_seconds)],
-                         env=env, check=False, progress_label=identity)
-            try:
-                report = json_output(result, f"{identity} fault smoke")
-            except IntegratedRunError as exc:
-                raise IntegratedRunError(
-                    f"{identity} fault smoke did not return JSON (exit={result.returncode}); "
-                    f"stdout={result.stdout[-2000:]!r}; stderr={result.stderr[-4000:]!r}"
-                ) from exc
-            if result.returncode or report.get("status") != "PASS":
-                raise IntegratedRunError(f"{identity} injection/recovery smoke failed: {report}")
-            progress(f"{identity}: fault confirmado; recuperação e remoção do Chaos passaram.")
-            check_no_residual_fault_state(
-                env.get("KUBECTL_BIN", "kubectl"),
-                env.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
-                envvars["SUT_NAMESPACE"], backend,
-            )
-            gt = verify_gt(fault, gt_path)
-            if gt.get("fault_id") != identity:
-                raise IntegratedRunError(f"{identity} Ground Truth identity mismatch")
             workload_record = fault_work / "workload.json"
-            _write_json(workload_record, report.get("active_probe"))
             raw = fault_work / "raw"
-            progress(f"{identity}: coletando RAW de A/B na janela confirmada.")
-            collected = collect(raw, gt["confirmed_start"], gt["confirmed_end"],
-                                workload_record, commit, envvars, env)
             dataset_dir = fault_work / "dataset"
+            resume_current = (resume_checkpoint is not None
+                              and checkpoint.current_instance == identity
+                              and checkpoint.stage in {
+                                  "collecting_fault_raw", "building_fault_dataset",
+                                  "building_fault_input",
+                              })
+            if not resume_current:
+                save_progress("running_fault", current_instance=identity,
+                              physical_fault_started=True)
+                result = run([sys.executable, "-m", "scripts.experiment.fault_smoke",
+                              "--fault", fault, "--fault-id", identity,
+                              "--record", str(gt_path), "--active-seconds", str(active_seconds)],
+                             env=env, check=False, progress_label=identity)
+                _write_json(fault_work / "fault-smoke-process.json", {
+                    "exit_code": result.returncode,
+                    "stdout": redact_diagnostic_text(result.stdout, env)[-20000:],
+                    "stderr": redact_diagnostic_text(result.stderr, env)[-20000:],
+                })
+                try:
+                    report = json_output(result, f"{identity} fault smoke")
+                except IntegratedRunError as exc:
+                    raise IntegratedRunError(
+                        f"{identity} fault smoke did not return JSON (exit={result.returncode}); "
+                        f"stdout={result.stdout[-2000:]!r}; stderr={result.stderr[-4000:]!r}"
+                    ) from exc
+                safe_report = json.loads(redact_diagnostic_text(
+                    json.dumps(report, ensure_ascii=False), env
+                ))
+                _write_json(fault_work / "fault-smoke.json", safe_report)
+                if result.returncode or report.get("status") != "PASS":
+                    raise IntegratedRunError(f"{identity} injection/recovery smoke failed: {report}")
+                progress(f"{identity}: fault confirmado; recuperação e remoção do Chaos passaram.")
+                check_no_residual_fault_state(
+                    env.get("KUBECTL_BIN", "kubectl"),
+                    env.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
+                    envvars["SUT_NAMESPACE"], backend,
+                )
+                gt = verify_gt(fault, gt_path)
+                if gt.get("fault_id") != identity:
+                    raise IntegratedRunError(f"{identity} Ground Truth identity mismatch")
+                _write_json(workload_record, report.get("active_probe"))
+                save_progress("collecting_fault_raw", current_instance=identity,
+                              timestamps={f"{identity}.confirmed_start": gt["confirmed_start"],
+                                          f"{identity}.confirmed_end": gt["confirmed_end"]})
+            else:
+                gt = verify_gt(fault, gt_path)
+                report = {"active_probe": json.loads(workload_record.read_text(encoding="utf-8"))}
+                progress(f"Retomada segura: {identity} já foi executada; não haverá nova injeção.")
+            gt = verify_gt(fault, gt_path)
+            collecting_fault = (not resume_current or checkpoint.stage == "collecting_fault_raw")
+            if collecting_fault:
+                if raw.exists():
+                    failed_copy = fault_work / f"raw-failed-attempt-{time.time_ns()}"
+                    os.replace(raw, failed_copy)
+                progress(f"{identity}: coletando RAW de A/B na janela confirmada.")
+                save_progress("collecting_fault_raw", current_instance=identity)
+                collected = collect(raw, gt["confirmed_start"], gt["confirmed_end"],
+                                    workload_record, commit, envvars, env)
+            else:
+                verify_bundle(raw)
+                collected = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))
+            save_progress("building_fault_dataset", current_instance=identity)
+            if dataset_dir.exists():
+                shutil.rmtree(dataset_dir)
             built = build_dataset(raw, dataset_dir, env)
+            save_progress("building_fault_input", current_instance=identity)
+            if resume_current:
+                preserve_partial_outputs(
+                    [input_root / f"{identity}-{side}.json" for side in "AB"]
+                    + [fault_work / f"rca-input-provenance-{side}.json" for side in "AB"],
+                    fault_work, identity,
+                )
             inputs, facts = {}, {}
             for side in "AB":
                 dataset_path = dataset_dir / f"dataset-{side}.json"
@@ -1641,9 +1892,16 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
                 "dataset_build": built, "rca_input": inputs, "semantic_facts": evidence,
                 "recovery": "PASS", "cleanup": "PASS",
             }
+            _write_json(fault_work / "instance-result.json", {
+                "ground_truth": gt,
+                "fault_result": fault_results[identity],
+            })
+            completed_instances.append(identity)
+            save_progress("fault_instance_complete", completed_instances=completed_instances)
             progress(f"{identity}: Ground Truth, RAW, Dataset, RCA Inputs, recovery e cleanup: PASS.")
 
         semantic_path = work / "semantic-validation.json"
+        save_progress("semantic_validation")
         semantic_args = ["--normal-raw", str(normal_raw)]
         for fault, option in (("F4", "--f4-instance"), ("F5", "--f5-instance")):
             for repetition in range(1, selected_plan[fault] + 1):
@@ -1659,16 +1917,30 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         semantic_results = semantic
         progress("Validação semântica temporal: PASS.")
 
-        global_end_ns = time.time_ns()
+        if (resume_checkpoint is not None
+                and resume_stage in {"collecting_global_raw", "building_global_raw_package"}):
+            if checkpoint.global_end_epoch_ns is None:
+                raise IntegratedRunError("recovery checkpoint has no exact global end timestamp")
+            global_end_ns = checkpoint.global_end_epoch_ns
+        else:
+            global_end_ns = time.time_ns()
         global_end = datetime_from_epoch_ns(global_end_ns)
+        checkpoint.global_end_epoch_ns = global_end_ns
         control_workload = work / "run-workloads.json"
         _write_json(control_workload, {"normal": normal_summary,
                                       "faults": {key: value["semantic_facts"] for key, value in fault_results.items()}})
         global_raw = work / "global-raw"
         progress("RAW global: coletando intervalo completo da execução nos tratamentos A/B.")
+        save_progress("collecting_global_raw", timestamps={
+            "global_end": time_text(global_end),
+        })
+        if global_raw.exists():
+            failed_copy = work / f"global-raw-failed-attempt-{time.time_ns()}"
+            os.replace(global_raw, failed_copy)
         global_collection = collect(global_raw, time_text(start_time), time_text(global_end),
                                     control_workload, commit, envvars, env,
                                     start_ns=global_start_ns, end_ns=global_end_ns)
+        save_progress("raw_complete", raw_complete=True)
         if post_collection_cleanup is not None:
             progress("Runtime: RAW global concluído; removendo cluster antes da fase RCA/evaluation local.")
             cleanup_record = dict(post_collection_cleanup())
@@ -1676,6 +1948,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
                 raise IntegratedRunError("post-collection runtime cleanup did not return PASS")
             runtime_metadata = dict(runtime_metadata or {})
             runtime_metadata["post_collection_cleanup"] = cleanup_record
+            checkpoint.runtime = dict(runtime_metadata)
+            save_progress("runtime_cleaned", raw_complete=True)
             progress("Runtime: cluster removido após coleta; RCA/evaluation continuarão localmente.")
 
         static_protocol_path = ROOT / "scripts/experiment/llm/resources/protocol-v1.json"

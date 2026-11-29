@@ -2,6 +2,7 @@ import ast
 from contextlib import redirect_stderr
 from io import StringIO
 import json
+import os
 import unittest
 from pathlib import Path
 import sys
@@ -61,6 +62,96 @@ def span(service, target, outcome="SUCCESS", duration=20, operation="call"):
 
 
 class IntegratedValidationTests(unittest.TestCase):
+    def test_temporary_work_is_preserved_under_run_id_after_failure(self):
+        import run_integrated_validation as runner
+
+        with TemporaryDirectory() as tmp:
+            recovery = Path(tmp) / ".run-006-recovery"
+            manager = PreserveWorkOnError(recovery)
+            work = manager.__enter__()
+            (work / "fault-raw.json").write_text('{"sample":1}\n', encoding="utf-8")
+            self.assertFalse(manager.__exit__(RuntimeError, RuntimeError("collector failed"), None))
+            self.assertTrue((recovery / "fault-raw.json").is_file())
+            self.assertEqual((recovery.stat().st_mode & 0o777), 0o700)
+            self.assertEqual(runner.LAST_WORK_DIR, recovery)
+            failure_records = list((recovery / "failures").glob("failure-*.json"))
+            self.assertEqual(len(failure_records), 1)
+            self.assertIn("collector failed", failure_records[0].read_text(encoding="utf-8"))
+
+    def test_preserved_failure_diagnostics_redact_api_credentials(self):
+        import run_integrated_validation as runner
+
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {"OPENAI_API_KEY": "secret-test"}):
+            recovery = Path(tmp) / ".run-006-recovery"
+            manager = PreserveWorkOnError(recovery)
+            work = manager.__enter__()
+            error = RuntimeError("transport failed with secret-test")
+            manager.__exit__(RuntimeError, error, None)
+            record = next((recovery / "failures").glob("failure-*.json"))
+            content = record.read_text(encoding="utf-8")
+            self.assertIn("[REDACTED]", content)
+            self.assertNotIn("secret-test", content)
+
+    def test_successful_resume_keeps_failed_attempt_diagnostics_archived(self):
+        with TemporaryDirectory() as tmp:
+            recovery = Path(tmp) / "artifacts/experiment/.run-006-recovery"
+            manager = PreserveWorkOnError(recovery, resume=True)
+            work = manager.__enter__()
+            failure = work / "failures/failure-1.json"
+            failure.parent.mkdir(parents=True)
+            failure.write_text("{}\n", encoding="utf-8")
+            failed_raw = work / "instances/F1-R01/raw-failed-attempt-1/chunk.json"
+            failed_raw.parent.mkdir(parents=True)
+            failed_raw.write_text("raw\n", encoding="utf-8")
+            manager.__exit__(None, None, None)
+            self.assertFalse(recovery.exists())
+            archive = next((recovery.parent / "archived").glob(
+                "run-006-recovery-diagnostics-*"
+            ))
+            self.assertEqual((archive / "failures/failure-1.json").read_text(), "{}\n")
+            self.assertEqual(
+                (archive / "instances/F1-R01/raw-failed-attempt-1/chunk.json").read_text(),
+                "raw\n",
+            )
+
+    def test_recovery_archives_partial_rca_inputs_before_deterministic_rebuild(self):
+        import run_integrated_validation as runner
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            originals = [root / "F1-R01-A.json", root / "provenance-A.json"]
+            originals[0].write_bytes(b'{"partial":true}\n')
+            originals[1].write_bytes(b'{"audit":"partial"}\n')
+            moved = runner.preserve_partial_outputs(originals, root / "recovery", "F1-R01")
+            self.assertEqual(len(moved), 2)
+            self.assertTrue(all(path.is_file() for path in moved))
+            self.assertEqual([path.read_bytes() for path in moved], [
+                b'{"partial":true}\n', b'{"audit":"partial"}\n',
+            ])
+            self.assertFalse(any(path.exists() for path in originals))
+
+    def test_recovery_refuses_to_move_symlinked_partial_output(self):
+        import run_integrated_validation as runner
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target.json"
+            target.write_text("{}\n", encoding="utf-8")
+            link = root / "partial.json"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(runner.IntegratedRunError, "unsafe partial output"):
+                runner.preserve_partial_outputs([link], root / "recovery", "F1-R01")
+
+    def test_preserved_fault_diagnostics_redact_credentials(self):
+        import run_integrated_validation as runner
+
+        self.assertEqual(
+            runner.redact_diagnostic_text("request failed with secret-value", {
+                "OPENAI_API_KEY": "secret-value",
+            }),
+            "request failed with [REDACTED]",
+        )
+
     def test_jaeger_persistence_gate_uses_backend_specific_resource_profiles(self):
         def response(payload):
             return type("Completed", (), {
@@ -878,7 +969,7 @@ class IntegratedValidationTests(unittest.TestCase):
     def test_temporary_cleanup_removes_raw_read_only_tree_without_changing_file_bytes(self):
         import hashlib
 
-        manager = PreserveWorkOnError()
+        manager = PreserveWorkOnError(Path("/tmp") / "unused-recovery-path")
         root = manager.__enter__()
         try:
             raw = root / "raw/datasetA/traces/frontend"
@@ -923,7 +1014,7 @@ class IntegratedValidationTests(unittest.TestCase):
     def test_temporary_cleanup_preserves_fatal_removal_error_without_retry(self):
         import run_integrated_validation as runner
 
-        manager = PreserveWorkOnError()
+        manager = PreserveWorkOnError(Path("/tmp") / "unused-recovery-path")
         root = manager.__enter__()
         (root / "raw").mkdir()
         error = PermissionError(13, "Permission denied", "hashes.sha256")

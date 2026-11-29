@@ -79,6 +79,7 @@ class DoksRuntime:
         state_root: Path = STATE_ROOT,
         ready_timeout_seconds: int = 1200,
         poll_interval_seconds: float = 5.0,
+        cluster_name: str | None = None,
     ) -> None:
         options.validate()
         self.options = options
@@ -97,7 +98,9 @@ class DoksRuntime:
         self.ready_timeout_seconds = ready_timeout_seconds
         self.poll_interval_seconds = poll_interval_seconds
         suffix = secrets.token_hex(4)
-        self.cluster_name = f"tcc-experiment-v2-{suffix}"
+        self.cluster_name = cluster_name or f"tcc-experiment-v2-{suffix}"
+        if not re.fullmatch(r"tcc-experiment-v2-[a-f0-9]{8}", self.cluster_name):
+            raise DoksRuntimeError("invalid run-owned DOKS cluster name")
         self.context = ""
         self.state_dir = self.state_root / self.cluster_name
         self.state_file = self.state_dir / "terraform.tfstate"
@@ -105,6 +108,42 @@ class DoksRuntime:
         self.plan_file = self.state_dir / "run.tfplan"
         self.apply_attempted = False
         self.created = False
+
+    def attach_existing(self) -> dict[str, Any]:
+        """Reattach only to a run-owned cluster with its private Terraform state."""
+        if self.state_dir.is_symlink() or not self.state_file.is_file():
+            raise DoksRuntimeError(
+                f"retained run has no safe Terraform state for {self.cluster_name}"
+            )
+        try:
+            state = json.loads(self.state_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            raise DoksRuntimeError("retained run Terraform state is unreadable") from None
+        names = [
+            instance.get("attributes", {}).get("name")
+            for resource in state.get("resources", [])
+            if resource.get("type") == "digitalocean_kubernetes_cluster"
+            for instance in resource.get("instances", [])
+        ]
+        if names != [self.cluster_name]:
+            raise DoksRuntimeError("retained Terraform state does not identify the requested cluster")
+        self.created = True
+        self.apply_attempted = True
+        self._read_kubeconfig()
+        node_roles = self._wait_for_nodes()
+        return {
+            "backend": "doks", "iac": "terraform",
+            "terraform_version": PINNED_TERRAFORM_VERSION,
+            "digitalocean_provider_version": "2.109.0",
+            "cluster_name": self.cluster_name, "context": self.context,
+            "region": self.options.region,
+            "kubernetes_version": self.options.kubernetes_version,
+            "node_size": self.options.node_size,
+            "node_count": str(self.options.node_count),
+            "registry_name": self.options.registry_name,
+            "node_roles": node_roles,
+            "reattached_for_resume": True,
+        }
 
     def _redact(self, value: str) -> str:
         for key in ("DIGITALOCEAN_TOKEN", "DIGITALOCEAN_ACCESS_TOKEN", "DO_API_TOKEN"):

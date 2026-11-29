@@ -6,10 +6,12 @@ import argparse
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from dotenv import dotenv_values, load_dotenv
 
@@ -22,12 +24,62 @@ from scripts.experiment.prerequisites import (
     check_runtime_dependencies,
 )
 from scripts.experiment.doks_runtime import DoksOptions, DoksRuntime, DoksRuntimeError
+from scripts.experiment.recovery import (
+    RecoveryError, load_checkpoint, resumable_stage, validate_resume,
+)
+
+EXECUTION_LOG_PATH: Path | None = None
+
+
+def _redact_log_values(value: str, env: dict[str, str]) -> str:
+    for key, secret in env.items():
+        normalized = key.upper()
+        if secret and any(marker in normalized for marker in
+                          ("TOKEN", "API_KEY", "SECRET", "PASSWORD")):
+            value = value.replace(secret, "[REDACTED]")
+    return value
+
+
+def _append_execution_log(value: str) -> None:
+    if EXECUTION_LOG_PATH is not None:
+        with EXECUTION_LOG_PATH.open("a", encoding="utf-8") as stream:
+            stream.write(value)
+            stream.flush()
+
+
+def _start_execution_log() -> Path:
+    root = ROOT / "artifacts/experiment/execution-logs"
+    root.mkdir(parents=True, mode=0o700, exist_ok=True)
+    os.chmod(root, 0o700)
+    path = root / (
+        f"attempt-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-"
+        f"{os.getpid()}-{time.time_ns() % 1_000_000_000:09d}.log"
+    )
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    os.close(descriptor)
+    return path
 
 
 def _run(script: Path, env: dict[str, str], label: str) -> None:
     print(f"\n[{label}] Iniciando...", flush=True)
-    subprocess.run(["bash", str(script)], cwd=ROOT, env=env, check=True)
+    _append_execution_log(f"\n[{label}] Iniciando: bash {script}\n")
+    process = subprocess.Popen(
+        ["bash", str(script)], cwd=ROOT, env=env, text=True, bufsize=1,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    assert process.stdout is not None
+    with process.stdout:
+        for line in process.stdout:
+            safe_line = _redact_log_values(line, env)
+            sys.stdout.write(safe_line)
+            sys.stdout.flush()
+            _append_execution_log(safe_line)
+    return_code = process.wait()
+    _append_execution_log(f"[{label}] exit_code={return_code}\n")
+    if return_code:
+        raise subprocess.CalledProcessError(return_code, ["bash", str(script)])
     print(f"[{label}] Concluído.", flush=True)
+    _append_execution_log(f"[{label}] Concluído.\n")
 
 
 @contextmanager
@@ -97,12 +149,91 @@ def _safe_integrated_error_detail(error: Exception) -> str:
     return detail
 
 
+def cleanup_retained_run(run_id: str, env_file: Path | None = None) -> int:
+    """Destroy only the runtime named by a preserved failed-run checkpoint."""
+    if not re.fullmatch(r"run-[0-9]{3,}", run_id):
+        raise ConfigurationError("--cleanup-retained-run requires an ID such as run-006")
+    selected_env = (env_file or ROOT / ".env").resolve()
+    if not selected_env.is_relative_to(ROOT) or not selected_env.is_file():
+        raise ConfigurationError("repository .env is required to clean a retained run")
+    load_dotenv(dotenv_path=selected_env, override=False, encoding="utf-8")
+    checkpoint_path = ROOT / "artifacts/experiment" / f".{run_id}-recovery" / "checkpoint.json"
+    try:
+        checkpoint = load_checkpoint(checkpoint_path)
+    except RecoveryError as exc:
+        raise ConfigurationError(f"retained-run checkpoint unavailable: {exc}") from None
+    env = os.environ.copy()
+    if not env.get("DIGITALOCEAN_ACCESS_TOKEN", "").strip():
+        token = env.get("DO_API_TOKEN", "").strip() or env.get("DIGITALOCEAN_TOKEN", "").strip()
+        if token:
+            env["DIGITALOCEAN_ACCESS_TOKEN"] = token
+    versions = ROOT / "config/experiment/environment/versions.env"
+    pinned = dotenv_values(versions, encoding="utf-8")
+    if not pinned.get("KIND_VERSION"):
+        raise ConfigurationError("pinned runtime versions are unavailable")
+    backend = checkpoint.backend
+    kind_bin = env.get("KIND_BIN", "kind")
+    if backend not in {"kind", "doks"}:
+        raise ConfigurationError("checkpoint has an unsupported runtime backend")
+    check_runtime_dependencies(env, pinned, backend)
+    _require_clean_working_tree()
+
+    if backend == "kind":
+        cluster = checkpoint.runtime.get("cluster_name")
+        if not isinstance(cluster, str) or not re.fullmatch(r"[a-z0-9-]+", cluster):
+            raise ConfigurationError("checkpoint has no safe run-owned Kind cluster name")
+        clusters = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
+        unexpected = [name for name in clusters if name != cluster]
+        if unexpected:
+            raise ConfigurationError(
+                "refusing cleanup while other Kind clusters are active: " + ", ".join(unexpected)
+            )
+        if cluster in clusters:
+            subprocess.run([kind_bin, "delete", "cluster", "--name", cluster],
+                           cwd=ROOT, env=env, check=True)
+    else:
+        saved = checkpoint.runtime
+        try:
+            options = DoksOptions(
+                region=str(saved["region"]),
+                kubernetes_version=str(saved["kubernetes_version"]),
+                registry_name=saved.get("registry_name"),
+                node_count=int(saved["node_count"]),
+                node_size=str(saved["node_size"]),
+            )
+            options.validate()
+            runtime = DoksRuntime(
+                options, terraform=env.get("TERRAFORM_BIN", "terraform"),
+                doctl=env.get("DOCTL_BIN", "doctl"), kubectl=env.get("KUBECTL_BIN", "kubectl"),
+                environment=env, cluster_name=str(saved["cluster_name"]),
+            )
+        except (KeyError, ValueError, DoksRuntimeError) as exc:
+            raise ConfigurationError(f"checkpoint DOKS metadata is invalid: {exc}") from None
+        runtime.cleanup()
+
+    artifact_root = ROOT / "artifacts/experiment"
+    archive_root = artifact_root / "archived"
+    archive_root.mkdir(parents=True, exist_ok=True)
+    archive = archive_root / f"{run_id}-recovery-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+    archive.mkdir(mode=0o700)
+    for source in (checkpoint_path.parent, artifact_root / f".{run_id}-private-inputs"):
+        if source.exists():
+            target = archive / source.name.lstrip(".")
+            if target.exists():
+                raise ConfigurationError(f"archive destination already exists: {target}")
+            os.replace(source, target)
+    print(f"[Limpeza] Runtime da {run_id} removido; artifacts preservados em {archive}", flush=True)
+    return 0
+
+
 def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                    active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS,
                    backend: str = "kind", doks_region: str | None = None,
                    doks_kubernetes_version: str | None = None,
                    doks_registry: str | None = None, doks_node_count: int = 6,
-                   doks_node_size: str = "c-4", plan_only: bool = False) -> int:
+                   doks_node_size: str = "c-4", plan_only: bool = False,
+                   resume_run: str | None = None) -> int:
+    global EXECUTION_LOG_PATH
     selected_env = (env_file or ROOT / ".env").resolve()
     if not selected_env.is_relative_to(ROOT):
         raise ConfigurationError("configuration file must be inside the repository root")
@@ -116,6 +247,32 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
     # Do not override values supplied by the invoking process.
     load_dotenv(dotenv_path=selected_env, override=False, encoding="utf-8")
     config = resolve_config(ROOT, selected_env, os.environ, active_seconds)
+    resume_checkpoint_path = None
+    resume_checkpoint = None
+    if resume_run is not None:
+        if dry_run or plan_only:
+            raise ConfigurationError("--resume-run cannot be combined with --dry-run or --plan-only")
+        if not re.fullmatch(r"run-[0-9]{3,}", resume_run):
+            raise ConfigurationError("--resume-run requires an ID such as run-006")
+        resume_checkpoint_path = ROOT / "artifacts/experiment" / f".{resume_run}-recovery" / "checkpoint.json"
+        try:
+            resume_checkpoint = load_checkpoint(resume_checkpoint_path)
+            from scripts.experiment.run_integrated_validation import git_state
+            _, commit, status = git_state()
+            if status.strip():
+                raise RecoveryError("working tree is dirty; recovery is blocked")
+            validate_resume(
+                resume_checkpoint, run_id=resume_run, tested_commit=commit,
+                configuration=config.manifest_configuration(),
+                active_seconds=config.fault_active_seconds, backend=backend,
+            )
+        except RecoveryError as exc:
+            raise ConfigurationError(f"run recovery preflight failed: {exc}") from None
+        if not resumable_stage(resume_checkpoint):
+            raise ConfigurationError(
+                f"run recovery stopped at non-resumable stage {resume_checkpoint.stage!r}; "
+                "preserved runtime is available for diagnosis and explicit cleanup"
+            )
     doks_options = None
     if backend == "doks":
         if (not doks_region or not doks_kubernetes_version
@@ -135,6 +292,17 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             raise ConfigurationError(str(exc)) from None
     elif backend != "kind":
         raise ConfigurationError("--backend must be one of: kind, doks")
+    if resume_checkpoint is not None and backend == "doks":
+        saved_runtime = resume_checkpoint.runtime
+        requested_runtime = {
+            "region": doks_options.region,
+            "kubernetes_version": doks_options.kubernetes_version,
+            "node_size": doks_options.node_size,
+            "node_count": str(doks_options.node_count),
+            "registry_name": doks_options.registry_name,
+        }
+        if any(saved_runtime.get(key) != value for key, value in requested_runtime.items()):
+            raise ConfigurationError("DOKS options differ from the retained physical run")
     if plan_only and backend != "doks":
         raise ConfigurationError("--plan-only requires --backend doks")
     if plan_only and dry_run:
@@ -149,6 +317,11 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             print(f"Registry: {doks_options.registry_name or '(not required for dry-run)'}")
         print("\nDRY-RUN: no cluster, fault, OpenAI request, or result run created.")
         return 0
+
+    EXECUTION_LOG_PATH = _start_execution_log()
+    _append_execution_log("EXPERIMENT INVOCATION\n")
+    _append_execution_log(format_plan(config) + "\n")
+    print(f"[Diagnóstico] Log persistente: {EXECUTION_LOG_PATH}", flush=True)
 
     env = os.environ.copy()
     env["EXPERIMENT_BACKEND"] = backend
@@ -170,7 +343,14 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
         print(f"DEPENDENCY NOTE: {note}", flush=True)
     if backend == "kind":
         clusters = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
-        if clusters:
+        if resume_checkpoint is not None:
+            expected_cluster = resume_checkpoint.runtime.get("cluster_name") or pinned["KIND_CLUSTER_NAME"]
+            if clusters != [expected_cluster]:
+                raise ConfigurationError(
+                    "resume requires exactly the retained run-owned Kind cluster; "
+                    f"expected {[expected_cluster]}, found {clusters}"
+                )
+        elif clusters:
             raise ConfigurationError(
                 "exclusive Kind runtime required; remove conflicting clusters before running: "
                 + ", ".join(clusters)
@@ -193,16 +373,24 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
 
     _require_clean_working_tree()
 
-    cluster_name = pinned["KIND_CLUSTER_NAME"]
+    cluster_name = (resume_checkpoint.runtime.get("cluster_name")
+                    if resume_checkpoint is not None and backend == "kind"
+                    else pinned["KIND_CLUSTER_NAME"])
     creation_started = False
     runtime_cleaned = False
     runtime: DoksRuntime | None = None
     temporary_directory: str | None = None
     runtime_metadata: dict[str, str] = {}
+    lifecycle_state: dict[str, object] = {}
+    if resume_checkpoint is not None:
+        lifecycle_state.update(resume_checkpoint.to_dict())
+        lifecycle_state["recovery_path"] = str(resume_checkpoint_path.parent)
     try:
         if backend == "kind":
-            creation_started = True
-            _run(ROOT / "scripts/experiment/environment/create.sh", env, "Ambiente 1/5 — Kind")
+            creation_started = resume_checkpoint is not None
+            if resume_checkpoint is None:
+                creation_started = True
+                _run(ROOT / "scripts/experiment/environment/create.sh", env, "Ambiente 1/5 — Kind")
         else:
             temporary_directory = tempfile.mkdtemp(prefix="tcc-experiment-v2-doks-")
             env["KUBECONFIG"] = str(Path(temporary_directory) / "kubeconfig")
@@ -214,11 +402,18 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                 doctl=env.get("DOCTL_BIN", "doctl"),
                 kubectl=env.get("KUBECTL_BIN", "kubectl"),
                 environment=env,
+                cluster_name=(resume_checkpoint.runtime.get("cluster_name")
+                              if resume_checkpoint is not None else None),
             )
             creation_started = True
-            print("\n[DOKS] Criando cluster e pools efêmeros pelo Terraform...", flush=True)
-            runtime_metadata = runtime.provision()
-            runtime_metadata["backend"] = "doks"
+            if resume_checkpoint is None:
+                print("\n[DOKS] Criando cluster e pools efêmeros pelo Terraform...", flush=True)
+                runtime_metadata = runtime.provision()
+                runtime_metadata["backend"] = "doks"
+            else:
+                print(f"\n[Retomada] Reconectando ao DOKS preservado {runtime.cluster_name}...",
+                      flush=True)
+                runtime_metadata = runtime.attach_existing()
             env.update({
                 "EXPERIMENT_KUBECTL_CONTEXT": runtime.context,
                 "EXPERIMENT_KUSTOMIZE_ROOT": str(ROOT / "kustomize/experiment-v2-doks"),
@@ -243,14 +438,18 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                 f"{doks_options.node_count} nodes {doks_options.node_size} em {doks_options.region}.",
                 flush=True,
             )
-        _run(ROOT / "scripts/experiment/environment/install-chaos-mesh.sh", env,
-             "Ambiente 2/5 — Chaos Mesh")
-        _run(ROOT / "scripts/experiment/environment/deploy.sh", env,
-             "Ambiente 3/5 — aplicação e provenance")
-        _run(ROOT / "scripts/experiment/observability-a/deploy.sh", env,
-             "Ambiente 4/5 — observabilidade A")
-        _run(ROOT / "scripts/experiment/observability-b/deploy.sh", env,
-             "Ambiente 5/5 — observabilidade B")
+        if resume_checkpoint is None:
+            _run(ROOT / "scripts/experiment/environment/install-chaos-mesh.sh", env,
+                 "Ambiente 2/5 — Chaos Mesh")
+            _run(ROOT / "scripts/experiment/environment/deploy.sh", env,
+                 "Ambiente 3/5 — aplicação e provenance")
+            _run(ROOT / "scripts/experiment/observability-a/deploy.sh", env,
+                 "Ambiente 4/5 — observabilidade A")
+            _run(ROOT / "scripts/experiment/observability-b/deploy.sh", env,
+                 "Ambiente 5/5 — observabilidade B")
+        else:
+            print("[Retomada] Reutilizando SUT e backends; preflight científico será repetido.",
+                  flush=True)
         experiment_scripts = str(ROOT / "scripts/experiment")
         if experiment_scripts not in sys.path:
             sys.path.insert(0, experiment_scripts)
@@ -291,8 +490,12 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                              active_seconds=config.fault_active_seconds,
                              fault_repetitions=config.fault_repetitions,
                              purpose="configured_experiment_run", experiment_config=config,
-                             runtime_metadata=runtime_metadata or {"backend": "kind"},
-                             post_collection_cleanup=cleanup_after_collection)
+                             runtime_metadata=runtime_metadata or {
+                                 "backend": "kind", "cluster_name": cluster_name,
+                             },
+                             post_collection_cleanup=cleanup_after_collection,
+                             lifecycle_state=lifecycle_state,
+                             resume_checkpoint_path=resume_checkpoint_path)
         print(f"\n[Concluído] Run {result['run_id']} publicada em {result['result_path']}.",
               flush=True)
         print(f"[Concluído] Fault instances: {result['physical_fault_instances']}; "
@@ -308,7 +511,21 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
               flush=True)
         return 0
     finally:
-        if creation_started and backend == "kind" and not runtime_cleaned:
+        retain_runtime = (bool(lifecycle_state)
+                          and bool(lifecycle_state.get("physical_fault_started"))
+                          and not bool(lifecycle_state.get("raw_complete")))
+        if retain_runtime:
+            print("\n[Preservação] A bateria física foi iniciada e o RAW global não está completo; "
+                  "runtime mantido para diagnóstico/retomada.", flush=True)
+            if runtime is not None:
+                print(f"[Preservação] DOKS cluster: {runtime.cluster_name}; "
+                      f"state: {runtime.state_dir}; retomar com --resume-run "
+                      f"{lifecycle_state.get('run_id')}",
+                      flush=True)
+            elif backend == "kind":
+                print(f"[Preservação] Kind cluster: {cluster_name}; retomar com --resume-run "
+                      f"{lifecycle_state.get('run_id')}", flush=True)
+        elif creation_started and backend == "kind" and not runtime_cleaned:
             try:
                 current = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
             except (ConfigurationError, OSError, subprocess.CalledProcessError):
@@ -350,24 +567,37 @@ def main(argv: list[str] | None = None) -> int:
                         help="fixed worker count for DOKS; default: 6")
     parser.add_argument("--doks-node-size", default="c-4",
                         help="DOKS CPU-Optimized 4 vCPU/8 GiB size slug; default: c-4")
+    parser.add_argument("--resume-run", help="resume only a checkpointed read-only collection/build stage")
+    parser.add_argument("--cleanup-retained-run",
+                        help="destroy the runtime of a failed run and archive its recovery artifacts")
     args = parser.parse_args(argv)
     try:
-        return run_experiment(
+        if args.cleanup_retained_run:
+            if args.resume_run or args.dry_run or args.plan_only:
+                parser.error("--cleanup-retained-run cannot be combined with run, resume, or plan flags")
+            return cleanup_retained_run(args.cleanup_retained_run, args.env_file)
+        status = run_experiment(
             args.env_file, args.dry_run, args.active_seconds, args.backend,
             args.doks_region, args.doks_kubernetes_version, args.doks_registry,
-            args.doks_node_count, args.doks_node_size, args.plan_only,
+            args.doks_node_count, args.doks_node_size, args.plan_only, args.resume_run,
         )
+        _append_execution_log(f"EXPERIMENT EXIT: {status}\n")
+        return status
     except ConfigurationError as exc:
         print(f"CONFIGURATION ERROR: {exc}", file=sys.stderr)
+        _record_cli_failure(exc)
         return 2
     except DependencyPreflightError as exc:
         print(f"DEPENDENCY PREFLIGHT FAILED:\n{exc}", file=sys.stderr)
+        _record_cli_failure(exc)
         return 2
     except DoksRuntimeError as exc:
         print(f"DOKS PREFLIGHT/PROVISIONING FAILED: {exc}", file=sys.stderr)
+        _record_cli_failure(exc)
         return 2
     except subprocess.CalledProcessError as exc:
         print(f"EXPERIMENT FAILED: setup or integrated runner exited {exc.returncode}", file=sys.stderr)
+        _record_cli_failure(exc)
         return exc.returncode or 1
     except Exception as exc:
         # Unknown exception text is not trusted for terminal output: SDK or
@@ -376,7 +606,19 @@ def main(argv: list[str] | None = None) -> int:
         if type(exc).__name__ == "IntegratedRunError":
             detail = f": {_safe_integrated_error_detail(exc)}"
         print(f"EXPERIMENT FAILED: {type(exc).__name__}{detail}", file=sys.stderr)
+        _record_cli_failure(exc)
         return 1
+
+
+def _record_cli_failure(error: BaseException) -> None:
+    if EXECUTION_LOG_PATH is None:
+        return
+    message = _redact_log_values(str(error), os.environ)
+    _append_execution_log(
+        f"EXPERIMENT FAILED: {type(error).__name__}: {message}\n"
+        f"Log: {EXECUTION_LOG_PATH}\n"
+    )
+    print(f"[Diagnóstico] Logs preservados em {EXECUTION_LOG_PATH}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
