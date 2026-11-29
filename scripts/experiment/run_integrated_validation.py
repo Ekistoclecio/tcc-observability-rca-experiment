@@ -1521,6 +1521,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     env = os.environ.copy()
     env.setdefault("KIND_BIN", "kind")
     env.setdefault("KUBECTL_BIN", "kubectl")
+    backend = env.get("EXPERIMENT_BACKEND", "kind")
     run_id = next_run_id(output_root)
     fault_order_seed = secrets.token_hex(16)
     planned_instances = shuffled_instance_ids(selected_plan, fault_order_seed)
