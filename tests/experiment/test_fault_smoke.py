@@ -20,6 +20,7 @@ from scripts.experiment.fault_smoke import (
     require_exclusive_environment,
     resolve_service_cluster_ip_target,
     run_workload,
+    verify_checkout_network_effect_absent,
     service_pods,
     target_service_is_fully_unavailable,
     wait_for_normal_workload_recovery,
@@ -97,6 +98,19 @@ class FaultSmokeTests(unittest.TestCase):
         resolve_pid.assert_called_once_with(
             "c" * 64, "chaos-daemon-worker-a", "kubectl", "doks-test"
         )
+
+    @patch("scripts.experiment.fault_smoke.checkout_netns_command",
+           side_effect=["*filter\nCOMMIT\n", "qdisc fq_codel 0: dev eth0\n"])
+    @patch("scripts.experiment.fault_smoke.checkout_netns_context",
+           return_value={"pod": "checkout-1", "pid": 900})
+    def test_network_cleanup_check_uses_explicit_doks_backend(self, context, netns_command):
+        result = verify_checkout_network_effect_absent(
+            "kubectl-test", "doks-test", backend="doks"
+        )
+
+        self.assertEqual(result["status"], "PASS")
+        context.assert_called_once_with("kubectl-test", "doks-test", "docker", "doks")
+        self.assertEqual(netns_command.call_count, 2)
 
     def test_service_unavailability_waits_for_terminating_pods(self) -> None:
         state = {

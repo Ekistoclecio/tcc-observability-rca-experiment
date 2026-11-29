@@ -321,7 +321,8 @@ def run_script(path: Path, *arguments: str, output_path: Path | None = None,
     return value
 
 
-def check_no_residual_fault_state(kubectl: str, context: str, namespace: str) -> dict[str, Any]:
+def check_no_residual_fault_state(kubectl: str, context: str, namespace: str,
+                                  backend: str = "kind") -> dict[str, Any]:
     chaos = run([kubectl, "--context", context, "get", "stresschaos,networkchaos",
                  "--all-namespaces", "-o", "json"], check=False)
     if chaos.returncode:
@@ -342,7 +343,9 @@ def check_no_residual_fault_state(kubectl: str, context: str, namespace: str) ->
             f"PodNetworkChaos resources contain active configuration: {nonempty_pod_network}"
         )
     try:
-        network_effect = verify_checkout_network_effect_absent(kubectl, context)
+        network_effect = verify_checkout_network_effect_absent(
+            kubectl, context, backend=backend
+        )
     except Exception as exc:
         raise IntegratedRunError(f"cannot prove checkout network fault cleanup: {exc}") from exc
     pods = json_output(run([kubectl, "--context", context, "-n", namespace,
@@ -498,7 +501,7 @@ def preflight(output: Path, branch: str, commit: str, envvars: dict[str, str]) -
     )
     progress("Preflight: Jaeger Badger/PVC PASS; verificando ausência de faults residuais.")
     checks["residual_fault_state"] = check_no_residual_fault_state(
-        env.get("KUBECTL_BIN", "kubectl"), context, envvars["SUT_NAMESPACE"]
+        env.get("KUBECTL_BIN", "kubectl"), context, envvars["SUT_NAMESPACE"], backend
     )
     checks["residual_fault_state"]["status"] = "PASS"
     progress("Preflight: nenhum Chaos residual; ambiente pronto.")
@@ -1598,7 +1601,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             check_no_residual_fault_state(
                 env.get("KUBECTL_BIN", "kubectl"),
                 env.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
-                envvars["SUT_NAMESPACE"],
+                envvars["SUT_NAMESPACE"], backend,
             )
             gt = verify_gt(fault, gt_path)
             if gt.get("fault_id") != identity:

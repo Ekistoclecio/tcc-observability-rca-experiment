@@ -239,7 +239,9 @@ def checkout_netns_context(
     kubectl_bin: str = KUBECTL,
     context_name: str = CONTEXT,
     docker_bin: str = DOCKER,
+    backend: str | None = None,
 ) -> dict[str, Any]:
+    selected_backend = backend or BACKEND
     pods = command([kubectl_bin, "--context", context_name, "-n", NAMESPACE,
                     "get", "pods", "-l", "app=checkoutservice", "-o", "json"]).stdout
     pods = json.loads(pods).get("items", [])
@@ -264,7 +266,7 @@ def checkout_netns_context(
                    and item.get("status", {}).get("phase") == "Running"), None)
     if daemon is None:
         raise FaultSmokeError(f"no Running Chaos Daemon on checkoutservice node {node}")
-    if BACKEND == "kind":
+    if selected_backend == "kind":
         # Kind's nodes are Docker containers, so CRI inspection runs inside the
         # matching local node container.  DOKS nodes are not exposed to the
         # user's Docker daemon; resolve the PID through the host-PID namespace
@@ -276,12 +278,12 @@ def checkout_netns_context(
             raise FaultSmokeError("cannot resolve checkoutservice host PID through Kind CRI") from exc
         if process_id <= 0:
             raise FaultSmokeError("Kind CRI returned an invalid checkoutservice host PID")
-    elif BACKEND == "doks":
+    elif selected_backend == "doks":
         process_id = resolve_host_pid_from_chaos_daemon(
             container_id, daemon["metadata"]["name"], kubectl_bin, context_name
         )
     else:
-        raise FaultSmokeError(f"unsupported experiment backend for F2 inspection: {BACKEND}")
+        raise FaultSmokeError(f"unsupported experiment backend for F2 inspection: {selected_backend}")
     return {"pod": pod["metadata"]["name"], "node": node,
             "container_id": container_id, "pid": process_id,
             "chaos_daemon": daemon["metadata"]["name"]}
@@ -362,9 +364,10 @@ def verify_checkout_network_effect_absent(
     kubectl_bin: str = KUBECTL,
     context_name: str = CONTEXT,
     docker_bin: str = DOCKER,
+    backend: str | None = None,
 ) -> dict[str, Any]:
     """Prove no active Chaos output rules or netem qdisc remain on checkout."""
-    netns = checkout_netns_context(kubectl_bin, context_name, docker_bin)
+    netns = checkout_netns_context(kubectl_bin, context_name, docker_bin, backend)
     iptables = checkout_netns_command(
         netns, "iptables-save", "-c", kubectl_bin=kubectl_bin, context_name=context_name
     )
