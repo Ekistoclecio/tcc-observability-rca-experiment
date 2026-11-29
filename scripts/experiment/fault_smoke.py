@@ -91,7 +91,7 @@ def kube_json(*args: str) -> dict[str, Any]:
 def require_exclusive_environment() -> None:
     if BACKEND == "doks":
         expected_nodes = int(os.environ.get("DO_NODE_COUNT", "6"))
-        nodes = kube_json("get", "nodes").get("items", [])
+        nodes = kube_json("get", "nodes", "-o", "json").get("items", [])
         if len(nodes) != expected_nodes:
             raise FaultSmokeError(
                 f"DOKS runtime node count mismatch: expected {expected_nodes}, found {len(nodes)}"

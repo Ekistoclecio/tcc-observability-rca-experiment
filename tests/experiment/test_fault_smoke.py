@@ -29,6 +29,18 @@ from scripts.experiment.workload import parse_expected_statuses
 
 
 class FaultSmokeTests(unittest.TestCase):
+    @patch.dict("os.environ", {"DO_NODE_COUNT": "6"})
+    @patch("scripts.experiment.fault_smoke.BACKEND", "doks")
+    @patch("scripts.experiment.fault_smoke.kube_json", return_value={"items": [
+        {"metadata": {"name": f"worker-{index}"},
+         "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+        for index in range(6)
+    ]})
+    def test_doks_exclusive_runtime_check_requests_json_node_output(self, kube_json):
+        require_exclusive_environment()
+
+        kube_json.assert_called_once_with("get", "nodes", "-o", "json")
+
     def test_host_pid_parser_is_numeric_deduplicated_and_deterministic(self) -> None:
         self.assertEqual(
             parse_host_pids_from_cgroup_matches("812\nnot-a-pid\n812\n41\n0\n"),
@@ -314,7 +326,7 @@ vip_port
             ]}},
         ]}
         require_exclusive_environment()
-        kube_json_mock.assert_called_once_with("get", "nodes")
+        kube_json_mock.assert_called_once_with("get", "nodes", "-o", "json")
 
     @patch("scripts.experiment.fault_smoke.kube_json", return_value={"items": []})
     @patch("scripts.experiment.fault_smoke.BACKEND", "doks")
