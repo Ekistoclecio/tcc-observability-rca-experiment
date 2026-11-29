@@ -43,6 +43,8 @@ metadata:
 spec:
   template:
     spec:
+      nodeSelector:
+        tcc.experiment/role: application
       containers:
         - name: promtail
           resources:
