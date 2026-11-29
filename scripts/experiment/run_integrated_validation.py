@@ -22,7 +22,7 @@ import traceback
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from collect_raw import (
     CollectionError as RawCollectionError,
@@ -753,7 +753,8 @@ def collect(raw: Path, start: str, end: str, record: Path, commit: str,
             continue
         if event.get("event") in {
             "raw_backend_query", "TRACE_QUERY_START", "TRACE_QUERY_COMPLETE", "TRACE_QUERY_FAILED",
-            "LOKI_QUERY_START", "LOKI_QUERY_COMPLETE", "LOKI_QUERY_SATURATED", "LOKI_QUERY_FAILED",
+            "TRACE_QUERY_RETRY", "LOKI_QUERY_START", "LOKI_QUERY_COMPLETE",
+            "LOKI_QUERY_SATURATED", "LOKI_QUERY_RETRY", "LOKI_QUERY_FAILED",
         }:
             trace_query_diagnostics.append(event)
     if report.get("status") != "PASS":
@@ -1487,7 +1488,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             repetitions: int = 1, purpose: str = "result_layout_end_to_end_validation",
             fault_repetitions: Mapping[str, int] | None = None,
             experiment_config: Any | None = None,
-            runtime_metadata: Mapping[str, Any] | None = None) -> dict[str, Any]:
+            runtime_metadata: Mapping[str, Any] | None = None,
+            post_collection_cleanup: Callable[[], Mapping[str, Any]] | None = None) -> dict[str, Any]:
     global FINALIZATION_EVENTS, LAST_FINALIZATION_FAILURE, FINALIZATION_SCRATCH
     global PUBLISHED_FINAL_PATHS, FINALIZATION_TEMP_PATHS
     from scripts.experiment.llm import protocol as llm_protocol
@@ -1667,6 +1669,14 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         global_collection = collect(global_raw, time_text(start_time), time_text(global_end),
                                     control_workload, commit, envvars, env,
                                     start_ns=global_start_ns, end_ns=global_end_ns)
+        if post_collection_cleanup is not None:
+            progress("Runtime: RAW global concluído; removendo cluster antes da fase RCA/evaluation local.")
+            cleanup_record = dict(post_collection_cleanup())
+            if cleanup_record.get("status") != "PASS":
+                raise IntegratedRunError("post-collection runtime cleanup did not return PASS")
+            runtime_metadata = dict(runtime_metadata or {})
+            runtime_metadata["post_collection_cleanup"] = cleanup_record
+            progress("Runtime: cluster removido após coleta; RCA/evaluation continuarão localmente.")
 
         static_protocol_path = ROOT / "scripts/experiment/llm/resources/protocol-v1.json"
         protocol = json.loads(static_protocol_path.read_text(encoding="utf-8"))

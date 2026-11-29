@@ -195,6 +195,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
 
     cluster_name = pinned["KIND_CLUSTER_NAME"]
     creation_started = False
+    runtime_cleaned = False
     runtime: DoksRuntime | None = None
     temporary_directory: str | None = None
     runtime_metadata: dict[str, str] = {}
@@ -254,12 +255,44 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
         if experiment_scripts not in sys.path:
             sys.path.insert(0, experiment_scripts)
         from scripts.experiment.run_integrated_validation import execute
+
+        def cleanup_after_collection() -> dict[str, str]:
+            nonlocal runtime_cleaned
+            if backend == "doks":
+                if runtime is None:
+                    raise ConfigurationError("DOKS runtime owner is unavailable during cleanup")
+                print(f"\n[Limpeza] Coleta física e RAW global concluídas; removendo DOKS "
+                      f"{runtime.cluster_name} antes do RCA/evaluation local...", flush=True)
+                runtime.cleanup()
+                runtime_cleaned = True
+                print("[Limpeza] Cluster DOKS e recursos efêmeros removidos antes da inferência.",
+                      flush=True)
+                return {"status": "PASS", "backend": "doks",
+                        "point": "after_physical_and_global_raw_collection",
+                        "cluster": runtime.cluster_name, "removed_before_rca": "true"}
+
+            print(f"\n[Limpeza] Coleta física e RAW global concluídas; removendo Kind "
+                  f"{cluster_name} antes do RCA/evaluation local...", flush=True)
+            current = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
+            if cluster_name in current:
+                subprocess.run([kind_bin, "delete", "cluster", "--name", cluster_name],
+                               cwd=ROOT, env=env, check=True)
+            remaining = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
+            if cluster_name in remaining:
+                raise ConfigurationError(f"owned Kind cluster remains after cleanup: {cluster_name}")
+            runtime_cleaned = True
+            print("[Limpeza] Cluster Kind removido antes da inferência.", flush=True)
+            return {"status": "PASS", "backend": "kind",
+                    "point": "after_physical_and_global_raw_collection",
+                    "cluster": cluster_name, "removed_before_rca": "true"}
+
         with _process_environment(env):
             result = execute((ROOT / "docs/experiment/results").resolve(),
                              active_seconds=config.fault_active_seconds,
                              fault_repetitions=config.fault_repetitions,
                              purpose="configured_experiment_run", experiment_config=config,
-                             runtime_metadata=runtime_metadata or {"backend": "kind"})
+                             runtime_metadata=runtime_metadata or {"backend": "kind"},
+                             post_collection_cleanup=cleanup_after_collection)
         print(f"\n[Concluído] Run {result['run_id']} publicada em {result['result_path']}.",
               flush=True)
         print(f"[Concluído] Fault instances: {result['physical_fault_instances']}; "
@@ -275,7 +308,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
               flush=True)
         return 0
     finally:
-        if creation_started and backend == "kind":
+        if creation_started and backend == "kind" and not runtime_cleaned:
             try:
                 current = _active_kind_clusters(kind_bin, pinned["KIND_VERSION"])
             except (ConfigurationError, OSError, subprocess.CalledProcessError):
@@ -286,7 +319,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                 subprocess.run([kind_bin, "delete", "cluster", "--name", cluster_name],
                                cwd=ROOT, env=env, check=False)
                 print("[Limpeza] Cluster experimental removido.", flush=True)
-        elif creation_started and runtime is not None:
+        elif creation_started and runtime is not None and not runtime_cleaned:
             print(f"\n[Limpeza] Removendo apenas o cluster DOKS desta execução ({runtime.cluster_name})...",
                   flush=True)
             try:

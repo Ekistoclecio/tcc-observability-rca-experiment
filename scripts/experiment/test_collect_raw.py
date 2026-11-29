@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timezone
 from contextlib import redirect_stderr, redirect_stdout
+from decimal import Decimal, ROUND_FLOOR
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
 import json
@@ -20,11 +21,13 @@ from collect_raw import (
     SERVICES,
     collect_trace_service,
     collect_loki_service,
+    collect_prometheus_range,
     forwarding_confirmed,
     generate_log_windows,
     generate_trace_windows,
     format_epoch_ns,
     parse_time,
+    prometheus_range_windows,
     query_url,
     save_native,
     sha256,
@@ -32,6 +35,7 @@ from collect_raw import (
     split_log_window,
     validate_log_interval_coverage,
     validate_log_query_coverage,
+    validate_prometheus_query_coverage,
     validate_trace_artifact_references,
     validate_trace_window_coverage,
     verify_bundle,
@@ -120,6 +124,50 @@ class RawCollectorTest(unittest.TestCase):
                     start_ns=10, end_ns=11, limit=2, native_responses=[], control_artifacts=[],
                     log_queries=[], log_query_attempts=[], window_ns=30,
                 )
+
+    def test_loki_transient_http_failure_retries_same_query_then_saves_response(self) -> None:
+        payload = json.dumps({"status": "success", "data": {
+            "resultType": "streams", "result": []}}, separators=(",", ":")).encode()
+        with tempfile.TemporaryDirectory() as directory:
+            events = StringIO()
+            with redirect_stderr(events), patch(
+                "collect_raw.request_bytes",
+                side_effect=[BackendRequestError("HTTP 503", http_status=503), (200, payload)],
+            ) as request, patch("collect_raw.time.sleep") as sleep:
+                native: list[dict[str, object]] = []
+                queries: list[dict[str, object]] = []
+                parsed, summary = collect_loki_service(
+                    root=Path(directory), scenario="B", service="frontend",
+                    base="http://loki-b", start_ns=10, end_ns=20, limit=5000,
+                    native_responses=native, control_artifacts=[], log_queries=queries,
+                    log_query_attempts=[],
+                )
+
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+            sleep.assert_called_once_with(1)
+            self.assertEqual(summary["query_count"], 1)
+            self.assertEqual(len(parsed), 1)
+            self.assertEqual(len(native), 1)
+            self.assertEqual((Path(directory) / queries[0]["path"]).read_bytes(), payload)
+            event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
+            self.assertEqual([row["event"] for row in event_rows],
+                             ["LOKI_QUERY_START", "LOKI_QUERY_RETRY", "LOKI_QUERY_COMPLETE"])
+
+    def test_loki_permanent_http_failure_is_not_retried(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, redirect_stderr(StringIO()), patch(
+            "collect_raw.request_bytes",
+            side_effect=BackendRequestError("HTTP 400", http_status=400),
+        ) as request, patch("collect_raw.time.sleep") as sleep:
+            with self.assertRaisesRegex(CollectionError, "Loki query failed"):
+                collect_loki_service(
+                    root=Path(directory), scenario="A", service="frontend",
+                    base="http://loki-a", start_ns=10, end_ns=20, limit=5000,
+                    native_responses=[], control_artifacts=[], log_queries=[],
+                    log_query_attempts=[],
+                )
+        request.assert_called_once()
+        sleep.assert_not_called()
 
     def test_loki_query_coverage_requires_all_scenario_service_pairs_and_exact_bounds(self) -> None:
         leaves = [{"scenario": scenario, "service": service, "start_ns": left,
@@ -377,6 +425,54 @@ class RawCollectorTest(unittest.TestCase):
         request.assert_called_once()
         sleep.assert_not_called()
 
+    def test_trace_rate_limit_is_retried_before_accepting_native_response(self) -> None:
+        payload = json.dumps({"status": "success", "data": []},
+                             separators=(",", ":")).encode()
+        with tempfile.TemporaryDirectory() as directory:
+            events = StringIO()
+            with redirect_stderr(events), patch(
+                "collect_raw.request_bytes",
+                side_effect=[BackendRequestError("HTTP 429", http_status=429), (200, payload)],
+            ) as request, patch("collect_raw.time.sleep") as sleep:
+                queries: list[dict[str, object]] = []
+                collect_trace_service(
+                    root=Path(directory), scenario="B", service="checkoutservice",
+                    query_service="checkoutservice", base="http://jaeger-b",
+                    start_us=10, end_us=20, limit=10000, native_responses=[],
+                    control_artifacts=[], trace_queries=queries, trace_query_attempts=[],
+                )
+
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+            sleep.assert_called_once_with(1)
+            self.assertEqual(queries[0]["trace_count"], 0)
+            event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
+            self.assertIn("TRACE_QUERY_RETRY", [row["event"] for row in event_rows])
+
+    def test_trace_rate_limit_is_retried_before_accepting_native_response(self) -> None:
+        payload = json.dumps({"status": "success", "data": []},
+                             separators=(",", ":")).encode()
+        with tempfile.TemporaryDirectory() as directory:
+            events = StringIO()
+            with redirect_stderr(events), patch(
+                "collect_raw.request_bytes",
+                side_effect=[BackendRequestError("HTTP 429", http_status=429), (200, payload)],
+            ) as request, patch("collect_raw.time.sleep") as sleep:
+                queries: list[dict[str, object]] = []
+                collect_trace_service(
+                    root=Path(directory), scenario="B", service="checkoutservice",
+                    query_service="checkoutservice", base="http://jaeger-b",
+                    start_us=10, end_us=20, limit=10000, native_responses=[],
+                    control_artifacts=[], trace_queries=queries, trace_query_attempts=[],
+                )
+
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+            sleep.assert_called_once_with(1)
+            self.assertEqual(queries[0]["trace_count"], 0)
+            event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
+            self.assertIn("TRACE_QUERY_RETRY", [row["event"] for row in event_rows])
+
     def test_trace_transport_failure_logs_retries_and_port_forward_state_then_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             state = {"running": True, "returncode": None}
@@ -448,6 +544,90 @@ class RawCollectorTest(unittest.TestCase):
             server.shutdown()
             thread.join(timeout=2)
             server.server_close()
+
+    def test_prometheus_long_range_windows_stay_below_server_point_cap(self) -> None:
+        start = Decimal("1795960057.292161")
+        end = Decimal("1795989699.972695")
+        windows = prometheus_range_windows(start, end, Decimal(1))
+        self.assertEqual(len(windows), 3)
+        self.assertEqual([points for _, _, points in windows], [10_000, 10_000, 9_643])
+        self.assertEqual(windows[1][0], windows[0][1] + Decimal(1))
+        self.assertEqual(windows[2][0], windows[1][1] + Decimal(1))
+        expected_points = int((end - start).to_integral_value(rounding=ROUND_FLOOR)) + 1
+        self.assertEqual(sum(points for _, _, points in windows), expected_points)
+
+    def test_prometheus_long_range_preserves_native_chunks_and_merges_losslessly(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            native: list[dict[str, object]] = []
+            derived: list[dict[str, object]] = []
+            native_bodies: dict[str, bytes] = {}
+            summaries = {}
+
+            def fake_request(url: str) -> tuple[int, bytes]:
+                params = parse_qs(urlparse(url).query)
+                left = Decimal(params["start"][0])
+                right = Decimal(params["end"][0])
+                step = Decimal(1)
+                point_count = int((right - left) / step) + 1
+                if point_count > 11_000:
+                    return 400, b'{"status":"error","error":"exceeded maximum resolution"}'
+                samples = []
+                timestamp = left
+                while timestamp <= right:
+                    samples.append([format(timestamp, "f"), str(int(timestamp))])
+                    timestamp += step
+                body = json.dumps({"status": "success", "data": {
+                    "resultType": "matrix", "result": [{"metric": {"__name__": "test_metric"},
+                                                            "values": samples}]}
+                }, separators=(",", ":")).encode()
+                native_bodies[url] = body
+                return 200, body
+
+            with patch("collect_raw.request_bytes", side_effect=fake_request) as request:
+                for scenario in ("A", "B"):
+                    merged = collect_prometheus_range(
+                        root=root, scenario=scenario, base=f"http://prometheus-{scenario}",
+                        start=Decimal("1000.25"), end=Decimal("21000.25"), step_text="1s",
+                        native_responses=native, derived_artifacts=derived,
+                    )
+                    side_records = [entry for entry in native if entry["scenario"] == scenario]
+                    summaries[scenario] = {
+                        "query_count": len(side_records),
+                        "start_epoch_seconds": "1000.25", "end_epoch_seconds": "21000.25",
+                        "step_seconds": "1", "native_paths": [entry["path"] for entry in side_records],
+                    }
+
+            self.assertEqual(request.call_count, 6)
+            self.assertEqual([item["evaluation_points_upper_bound"] for item in native[:3]],
+                             [10_000, 10_000, 1])
+            self.assertEqual(len(native), 6)
+            self.assertEqual(len(derived), 2)
+            values = merged["data"]["result"][0]["values"]
+            self.assertEqual(len(values), 20_001)
+            self.assertEqual(values[0], ["1000.25", "1000"])
+            self.assertEqual(values[-1], ["21000.25", "21000"])
+            for item in native:
+                path = root / str(item["path"])
+                self.assertEqual(path.read_bytes(), native_bodies[str(item["request_url"])])
+                self.assertEqual(item["sha256"], sha256(path.read_bytes()))
+            derived_path = root / "datasetB/metrics.json"
+            self.assertEqual(json.loads(derived_path.read_bytes()), merged)
+            side_b_records = [item for item in native if item["scenario"] == "B"]
+            self.assertEqual(derived[1]["source_paths"], [item["path"] for item in side_b_records])
+            expected_hashes = {
+                item["path"]: item["sha256"] for item in native
+            }
+            expected_hashes.update({item["path"]: item["sha256"] for item in derived})
+            manifest = {
+                "prometheus_query_strategy": {
+                    "maximum_evaluation_points_per_query": 10_000,
+                },
+                "prometheus_query_summaries": summaries,
+                "native_responses": native,
+                "derived_artifacts": derived,
+            }
+            validate_prometheus_query_coverage(root, manifest, expected_hashes)
 
     def test_jaeger_query_control_diagnostics_are_written_outside_raw_bundle(self) -> None:
         server = HTTPServer(("127.0.0.1", 0), _Handler)

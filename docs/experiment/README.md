@@ -157,7 +157,7 @@ O processo lê a `.env` da raiz com `override=False`: variáveis já definidas n
 
 ## Execução em DigitalOcean Kubernetes (DOKS)
 
-O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. O Terraform cria um cluster temporário e exclusivo, com a topologia configurada de seis nós em cinco pools; o runner publica as imagens da revisão atual em um DigitalOcean Container Registry existente e, no cleanup, destrói os recursos registrados no state privado daquela execução.
+O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. O Terraform cria um cluster temporário e exclusivo, com a topologia configurada de seis nós em cinco pools; o runner publica as imagens da revisão atual em um DigitalOcean Container Registry existente. Cada instância física tem seu RAW A/B coletado imediatamente após a fault. Depois da coleta RAW global final e da verificação de integridade, o cluster é destruído antes das chamadas RCA e da avaliação determinística, que continuam no computador executor usando os artifacts locais.
 
 Instale e fixe `doctl` `2.11.0` e Terraform `1.17.2`, conforme `config/experiment/environment/versions.env`. O provider `digitalocean/digitalocean` está fixado em `2.109.0` e seu lockfile é versionado em `terraform/experiment-v2-doks/.terraform.lock.hcl`; o runner executa `terraform init` e valida o módulo antes do provisionamento. O runner autentica as chamadas do `doctl` e do Terraform com o token local, sem salvar uma credencial adicional no perfil do `doctl`. O token do provider pode ser exportado como `DIGITALOCEAN_TOKEN` no shell; o runner também aceita `DO_API_TOKEN` no `.env` local, que é ignorado pelo Git. Não coloque o token em arquivos versionados, arquivos Terraform, state versionado ou nesta conversa:
 
@@ -185,7 +185,7 @@ Use região e versão disponíveis na conta. `--dry-run` apenas mostra a configu
   --doks-node-count 6 --doks-node-size c-4 --active-seconds 60
 ```
 
-O runner não pede nem imprime o token. Uma configuração com RCA habilitado ainda requer `OPENAI_API_KEY` local em `.env`; essa credencial é independente da autenticação DigitalOcean. Os workers e volumes geram cobrança enquanto existirem. O cleanup executa `terraform destroy` contra o state privado da run; a configuração do cluster solicita ao provider remover os recursos associados ao cluster. Revise o painel da conta após interrupção abrupta do processo ou falha da API. Não execute DOKS em paralelo com outra run experimental que use os mesmos artifacts locais.
+O runner não pede nem imprime o token. Uma configuração com RCA habilitado ainda requer `OPENAI_API_KEY` local em `.env`; essa credencial é independente da autenticação DigitalOcean. Os workers e volumes geram cobrança enquanto existirem. Após coletar e validar RAW global, o runner executa `terraform destroy` contra o state privado antes de iniciar RCA/evaluation, evitando manter os nós durante essas etapas locais. Em caso de falha anterior, o cleanup também é tentado no encerramento. Revise o painel da conta após interrupção abrupta do processo ou falha da API. Não execute DOKS em paralelo com outra run experimental que use os mesmos artifacts locais.
 
 O backend DOKS não transforma Kind em requisito da execução em nuvem: Kind permanece necessário apenas para o backend padrão local. O pipeline preserva os gates científicos; se um gate falhar, a execução não é publicada como `SUCCESS`.
 

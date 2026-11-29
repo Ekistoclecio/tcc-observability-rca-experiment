@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_FLOOR
 import hashlib
 import http.client
 import json
@@ -38,9 +39,15 @@ TRACE_WINDOW_US = 30_000_000
 MIN_TRACE_WINDOW_US = 1
 LOG_WINDOW_NS = 30_000_000_000
 MIN_LOG_WINDOW_NS = 1
-TRACE_QUERY_MAX_RETRIES = 3
-TRACE_QUERY_RETRY_BACKOFF_SECONDS = (1, 2, 4)
-TRACE_QUERY_RETRYABLE_HTTP_STATUSES = frozenset({502, 503, 504})
+QUERY_MAX_RETRIES = 3
+QUERY_RETRY_BACKOFF_SECONDS = (1, 2, 4)
+QUERY_RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+TRACE_QUERY_MAX_RETRIES = QUERY_MAX_RETRIES
+TRACE_QUERY_RETRY_BACKOFF_SECONDS = QUERY_RETRY_BACKOFF_SECONDS
+TRACE_QUERY_RETRYABLE_HTTP_STATUSES = QUERY_RETRYABLE_HTTP_STATUSES
+LOKI_QUERY_MAX_RETRIES = QUERY_MAX_RETRIES
+LOKI_QUERY_RETRY_BACKOFF_SECONDS = QUERY_RETRY_BACKOFF_SECONDS
+PROMETHEUS_MAX_POINTS_PER_QUERY = 10_000
 PORT_FORWARDS = (
     ("prometheus-a", "observability-a", "prometheus-a", 9090, "/-/ready"),
     ("prometheus-b", "observability-b", "prometheus-b", 9090, "/-/ready"),
@@ -466,46 +473,172 @@ def request_bytes(url: str, timeout: float = 30) -> tuple[int, bytes]:
         raise BackendRequestError(f"request failed for {url}: {exc}") from exc
 
 
-def request_trace_bytes_with_retries(url: str, *, timeout: float = 90) -> tuple[int, bytes]:
-    """Retry only transient transport failures for the same read-only Jaeger query."""
-    for retry_number in range(TRACE_QUERY_MAX_RETRIES + 1):
+def request_bytes_with_retries(url: str, *, timeout: float, event_name: str,
+                               event_context: dict[str, Any] | None = None) -> tuple[int, bytes]:
+    """Retry the identical read-only backend query only for transient transport/server errors."""
+    for retry_number in range(QUERY_MAX_RETRIES + 1):
         try:
             return request_bytes(url, timeout=timeout)
-        except BackendRequestError as exc:
-            retryable = (
-                exc.http_status is None
-                or exc.http_status in TRACE_QUERY_RETRYABLE_HTTP_STATUSES
-            )
-            if not retryable or retry_number >= TRACE_QUERY_MAX_RETRIES:
-                raise
-            delay = TRACE_QUERY_RETRY_BACKOFF_SECONDS[retry_number]
+        except (BackendRequestError, URLError, TimeoutError, OSError,
+                http.client.HTTPException) as exc:
+            status = getattr(exc, "http_status", None)
+            retryable = (not isinstance(exc, BackendRequestError)
+                         or status is None
+                         or status in QUERY_RETRYABLE_HTTP_STATUSES)
+            if not retryable or retry_number >= QUERY_MAX_RETRIES:
+                if isinstance(exc, BackendRequestError):
+                    raise
+                raise BackendRequestError(f"request failed for {url}: {exc}") from exc
+            delay = QUERY_RETRY_BACKOFF_SECONDS[retry_number]
             trace_query_event(
-                "TRACE_QUERY_RETRY", request_url=url,
+                event_name, **(event_context or {}), request_url=url,
                 failed_attempt=retry_number + 1, next_attempt=retry_number + 2,
-                retry_number=retry_number + 1,
-                max_retries=TRACE_QUERY_MAX_RETRIES,
-                delay_seconds=delay, http_status=exc.http_status,
-                exception_type=type(exc).__name__, error=str(exc),
-            )
-            time.sleep(delay)
-        except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
-            if retry_number >= TRACE_QUERY_MAX_RETRIES:
-                raise
-            delay = TRACE_QUERY_RETRY_BACKOFF_SECONDS[retry_number]
-            trace_query_event(
-                "TRACE_QUERY_RETRY", request_url=url,
-                failed_attempt=retry_number + 1, next_attempt=retry_number + 2,
-                retry_number=retry_number + 1,
-                max_retries=TRACE_QUERY_MAX_RETRIES,
-                delay_seconds=delay, http_status=None,
+                retry_number=retry_number + 1, max_retries=QUERY_MAX_RETRIES,
+                delay_seconds=delay, http_status=status,
                 exception_type=type(exc).__name__, error=str(exc),
             )
             time.sleep(delay)
     raise AssertionError("unreachable retry loop")
 
 
+def request_trace_bytes_with_retries(url: str, *, timeout: float = 90) -> tuple[int, bytes]:
+    """Retry transient transport/server failures for the same read-only Jaeger query."""
+    return request_bytes_with_retries(
+        url, timeout=timeout, event_name="TRACE_QUERY_RETRY",
+    )
+
+
 def query_url(base: str, path: str, params: dict[str, str | int]) -> str:
     return f"{base.rstrip('/')}{path}?{urlencode(params)}"
+
+
+def prometheus_step_seconds(step: str) -> Decimal:
+    match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w|y)", step)
+    if not match:
+        raise CollectionError(f"unsupported Prometheus query step: {step!r}")
+    amount = Decimal(match.group(1))
+    scale = {"ms": Decimal("0.001"), "s": Decimal(1), "m": Decimal(60),
+             "h": Decimal(3600), "d": Decimal(86400), "w": Decimal(604800),
+             "y": Decimal(31536000)}[match.group(2)]
+    result = amount * scale
+    if result <= 0:
+        raise CollectionError("Prometheus query step must be positive")
+    return result
+
+
+def _decimal_text(value: Decimal) -> str:
+    return format(value, "f")
+
+
+def prometheus_range_windows(start: Decimal, end: Decimal, step: Decimal,
+                             max_points: int = PROMETHEUS_MAX_POINTS_PER_QUERY
+                             ) -> list[tuple[Decimal, Decimal, int]]:
+    """Partition a query_range into contiguous evaluation grids under Prometheus' point cap."""
+    if start >= end or step <= 0 or max_points < 2:
+        raise CollectionError("invalid Prometheus range, step, or per-query point limit")
+    windows: list[tuple[Decimal, Decimal, int]] = []
+    left = start
+    offset = 0
+    while left <= end:
+        right = min(end, left + step * (max_points - 1))
+        points = int(((right - left) / step).to_integral_value(rounding=ROUND_FLOOR)) + 1
+        if points > max_points:
+            raise CollectionError("Prometheus query planner exceeded its per-query point limit")
+        windows.append((left, right, points))
+        if right >= end:
+            break
+        offset += points
+        left = start + step * offset
+    if sum(item[2] for item in windows) != (
+            int(((end - start) / step).to_integral_value(rounding=ROUND_FLOOR)) + 1):
+        raise CollectionError("Prometheus query windows contain a gap or overlap")
+    return windows
+
+
+def merge_prometheus_matrix(responses: list[dict[str, Any]]) -> dict[str, Any]:
+    """Create a deterministic analysis view while preserving each native response separately."""
+    series: dict[str, dict[str, Any]] = {}
+    warnings: list[Any] = []
+    infos: list[Any] = []
+    for response in responses:
+        data = response.get("data")
+        if not isinstance(data, dict) or data.get("resultType") != "matrix":
+            raise CollectionError("Prometheus query_range response is not a matrix")
+        rows = data.get("result")
+        if not isinstance(rows, list):
+            raise CollectionError("Prometheus matrix response has no result array")
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("metric"), dict):
+                raise CollectionError("Prometheus matrix contains a malformed series")
+            values = row.get("values")
+            if not isinstance(values, list):
+                raise CollectionError("Prometheus matrix series has no values array")
+            key = json.dumps(row["metric"], sort_keys=True, separators=(",", ":"))
+            target = series.setdefault(key, {"metric": row["metric"], "values": []})
+            target["values"].extend(values)
+        warnings.extend(response.get("warnings", []))
+        infos.extend(response.get("infos", []))
+
+    merged_rows = []
+    for key in sorted(series):
+        row = series[key]
+        row["values"].sort(key=lambda value: Decimal(str(value[0])))
+        timestamps = [Decimal(str(value[0])) for value in row["values"]]
+        if len(timestamps) != len(set(timestamps)):
+            raise CollectionError("Prometheus chunks overlap at a series timestamp")
+        merged_rows.append(row)
+    merged: dict[str, Any] = {"status": "success",
+                              "data": {"resultType": "matrix", "result": merged_rows}}
+    if warnings:
+        merged["warnings"] = warnings
+    if infos:
+        merged["infos"] = infos
+    return merged
+
+
+def collect_prometheus_range(*, root: Path, scenario: str, base: str,
+                             start: Decimal, end: Decimal, step_text: str,
+                             native_responses: list[dict[str, Any]],
+                             derived_artifacts: list[dict[str, Any]]) -> dict[str, Any]:
+    step = prometheus_step_seconds(step_text)
+    windows = prometheus_range_windows(start, end, step)
+    responses: list[dict[str, Any]] = []
+    native_paths: list[str] = []
+    for index, (left, right, point_count) in enumerate(windows):
+        filename = "metrics.json" if len(windows) == 1 else f"metrics/chunk-{index:06d}.json"
+        relative = f"dataset{scenario}/{filename}"
+        params = {"query": '{__name__=~".+"}', "start": _decimal_text(left),
+                  "end": _decimal_text(right), "step": step_text}
+        response = save_native(root, relative, query_url(base, "/api/v1/query_range", params),
+                               "prometheus-query-range", native_responses)
+        responses.append(response)
+        native_paths.append(relative)
+        entry = native_responses[-1]
+        entry.update({"scenario": scenario,
+                      "evaluation_points_upper_bound": point_count,
+                      "evaluation_start_epoch_seconds": _decimal_text(left),
+                      "evaluation_end_epoch_seconds": _decimal_text(right),
+                      "step_seconds": _decimal_text(step),
+                      "query_index": index, "query_count": len(windows)})
+
+    if len(windows) == 1:
+        return responses[0]
+
+    merged = merge_prometheus_matrix(responses)
+    relative = f"dataset{scenario}/metrics.json"
+    body = (json.dumps(merged, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    write_native_bytes(root, relative, body)
+    derived_artifacts.append({
+        "path": relative,
+        "kind": "deterministically-merged-prometheus-query-range-view",
+        "source_paths": native_paths,
+        "sha256": sha256(body),
+        "bytes": len(body),
+        "series_count": len(merged["data"]["result"]),
+        "sample_count": sum(len(row["values"]) for row in merged["data"]["result"]),
+    })
+    return merged
 
 
 def write_native_bytes(root: Path, relative: str, body: bytes) -> None:
@@ -807,7 +940,15 @@ def collect_loki_service(
                  "split_depth": depth}
         print(json.dumps(event, sort_keys=True), file=sys.stderr, flush=True)
         try:
-            status, body = request_bytes(url)
+            status, body = request_bytes_with_retries(
+                url, timeout=30, event_name="LOKI_QUERY_RETRY",
+                event_context={
+                    "scenario": scenario, "service": service,
+                    "start_ns": left, "end_ns": right, "limit": limit,
+                    "split_depth": depth,
+                    "query_id": f"{scenario}/{service}/[{left},{right})",
+                },
+            )
             parsed = json.loads(body)
             if status != 200:
                 raise CollectionError(f"HTTP {status}")
@@ -964,6 +1105,11 @@ def verify_bundle(root: Path) -> int:
         path = root / relative
         if not path.is_file() or sha256(path.read_bytes()) != digest or (path.stat().st_mode & 0o222):
             failures.append(relative)
+    if manifest.get("prometheus_query_strategy"):
+        try:
+            validate_prometheus_query_coverage(root, manifest, expected)
+        except (KeyError, TypeError, ValueError, RuntimeError, OSError, json.JSONDecodeError) as exc:
+            failures.append(f"Prometheus query manifest: {exc}")
     for path in (root, *[p for p in root.rglob("*") if p.is_dir()]):
         if path.stat().st_mode & 0o222:
             failures.append(f"writable directory: {path.relative_to(root.parent)}")
@@ -992,9 +1138,63 @@ def verify_bundle(root: Path) -> int:
     return 0
 
 
+def validate_prometheus_query_coverage(root: Path, manifest: dict[str, Any],
+                                       expected_hashes: dict[str, str]) -> None:
+    strategy = manifest["prometheus_query_strategy"]
+    max_points = int(strategy["maximum_evaluation_points_per_query"])
+    summaries = manifest["prometheus_query_summaries"]
+    records = [entry for entry in manifest.get("native_responses", [])
+               if entry.get("query_kind") == "prometheus-query-range"]
+    derived = {entry["path"]: entry for entry in manifest.get("derived_artifacts", [])}
+    if max_points != PROMETHEUS_MAX_POINTS_PER_QUERY:
+        raise CollectionError("manifest Prometheus point cap differs from the collector policy")
+
+    for scenario in ("A", "B"):
+        summary = summaries[scenario]
+        side_records = sorted((entry for entry in records if entry.get("scenario") == scenario),
+                              key=lambda entry: int(entry["query_index"]))
+        planned = prometheus_range_windows(
+            Decimal(summary["start_epoch_seconds"]),
+            Decimal(summary["end_epoch_seconds"]),
+            Decimal(summary["step_seconds"]), max_points,
+        )
+        if len(side_records) != len(planned) or len(side_records) != int(summary["query_count"]):
+            raise CollectionError(f"Scenario {scenario} Prometheus query count does not cover its range")
+        parsed_chunks = []
+        for index, (entry, window) in enumerate(zip(side_records, planned, strict=True)):
+            left, right, points = window
+            if (int(entry["query_index"]) != index
+                    or int(entry["query_count"]) != len(planned)
+                    or int(entry["evaluation_points_upper_bound"]) != points
+                    or points > max_points
+                    or Decimal(entry["evaluation_start_epoch_seconds"]) != left
+                    or Decimal(entry["evaluation_end_epoch_seconds"]) != right
+                    or Decimal(entry["step_seconds"]) != Decimal(summary["step_seconds"])):
+                raise CollectionError(f"Scenario {scenario} Prometheus chunks have a gap, overlap, or oversized request")
+            relative = str(entry["path"])
+            if expected_hashes.get(relative) != entry["sha256"]:
+                raise CollectionError(f"Scenario {scenario} native Prometheus chunk hash is not in the bundle")
+            parsed_chunks.append(json.loads((root / relative).read_bytes()))
+
+        merged_path = f"dataset{scenario}/metrics.json"
+        if len(parsed_chunks) == 1:
+            if side_records[0]["path"] != merged_path:
+                raise CollectionError(f"Scenario {scenario} single Prometheus response path is unexpected")
+            continue
+        artifact = derived.get(merged_path)
+        if artifact is None or artifact.get("source_paths") != [entry["path"] for entry in side_records]:
+            raise CollectionError(f"Scenario {scenario} merged Prometheus view has invalid source references")
+        merged_bytes = (root / merged_path).read_bytes()
+        if expected_hashes.get(merged_path) != sha256(merged_bytes) or artifact.get("sha256") != sha256(merged_bytes):
+            raise CollectionError(f"Scenario {scenario} merged Prometheus view hash mismatch")
+        if json.loads(merged_bytes) != merge_prometheus_matrix(parsed_chunks):
+            raise CollectionError(f"Scenario {scenario} merged Prometheus view differs from native chunks")
+
+
 def collect(args: argparse.Namespace) -> int:
     start = parse_time(args.start)
     end = parse_time(args.end)
+    prometheus_step_seconds(args.step)
     start_ns = args.start_ns if args.start_ns is not None else epoch_ns(start)
     end_ns = args.end_ns if args.end_ns is not None else epoch_ns(end)
     if (args.start_ns is None) != (args.end_ns is None):
@@ -1078,7 +1278,13 @@ def collect(args: argparse.Namespace) -> int:
                 "split_policy": "inclusive integer-microsecond midpoint; recursively split any result at or above limit or with total greater than returned count",
                 "minimum_window_microseconds": MIN_TRACE_WINDOW_US,
                 "minimum_window_limit_behavior": "FAIL_CLOSED",
-                "retry": False,
+                "retry": {
+                    "max_retries": TRACE_QUERY_MAX_RETRIES,
+                    "retryable_http_statuses": sorted(TRACE_QUERY_RETRYABLE_HTTP_STATUSES),
+                    "retryable_transport_errors": True,
+                    "backoff_seconds": list(TRACE_QUERY_RETRY_BACKOFF_SECONDS),
+                    "same_read_only_query": True,
+                },
             },
             "loki_query_strategy": {
                 "api": "Loki HTTP /loki/api/v1/query_range",
@@ -1091,6 +1297,20 @@ def collect(args: argparse.Namespace) -> int:
                 "split_policy": "integer nanosecond midpoint; recursively split every result reaching limit",
                 "minimum_window_ns": MIN_LOG_WINDOW_NS,
                 "minimum_window_limit_behavior": "FAIL_CLOSED",
+                "retry": {
+                    "max_retries": LOKI_QUERY_MAX_RETRIES,
+                    "retryable_http_statuses": sorted(QUERY_RETRYABLE_HTTP_STATUSES),
+                    "retryable_transport_errors": True,
+                    "backoff_seconds": list(LOKI_QUERY_RETRY_BACKOFF_SECONDS),
+                    "same_read_only_query": True,
+                },
+            },
+            "prometheus_query_strategy": {
+                "api": "Prometheus HTTP /api/v1/query_range",
+                "step": args.step,
+                "maximum_evaluation_points_per_query": PROMETHEUS_MAX_POINTS_PER_QUERY,
+                "split_policy": "contiguous evaluation grids; next chunk starts exactly one step after the previous chunk's final evaluation point",
+                "native_response_policy": "each backend response is preserved byte-for-byte; multi-chunk analysis view is derived and references native chunk paths",
                 "retry": False,
             },
             "port_forwards": forward_manifest,
@@ -1099,6 +1319,7 @@ def collect(args: argparse.Namespace) -> int:
             "application_image_source_fingerprint": args.application_image_source_fingerprint,
             "workload_record": None,
             "native_responses": [],
+            "derived_artifacts": [],
             "control_artifacts": [],
             "trace_query_attempts": [],
             "trace_queries": [],
@@ -1108,6 +1329,7 @@ def collect(args: argparse.Namespace) -> int:
                 "Response bodies are stored as received; no normalization, filtering, or cross-scenario equalization is applied.",
                 "Jaeger window responses are stored as immutable native chunks; inclusive-window overlap is retained in RAW and logically deduplicated downstream with source provenance.",
                 "A query reaching the trace limit is preserved as a non-model-visible control attempt and split deterministically; it is never accepted as a complete RAW chunk.",
+                "Loki and Jaeger retry only bounded transient transport/server failures against the exact same read-only query; permanent client errors and truncation follow their existing fail-closed/split behavior.",
                 "hashes.sha256 includes manifest.json and all raw response files; hashes.sha256 does not hash itself.",
             ],
         }
@@ -1132,23 +1354,35 @@ def collect(args: argparse.Namespace) -> int:
                 "bytes": len(workload_bytes),
                 "sha256": sha256(workload_bytes),
             })
-        specs = (
-            ("A", "prometheus", f"http://127.0.0.1:{ports['prometheus-a']}", "/api/v1/query_range", {
-                "query": '{__name__=~".+"}', "start": str(start.timestamp()),
-                "end": str(end.timestamp()), "step": args.step,
-            }, "metrics.json"),
-            ("B", "prometheus", f"http://127.0.0.1:{ports['prometheus-b']}", "/api/v1/query_range", {
-                "query": '{__name__=~".+"}', "start": str(start.timestamp()),
-                "end": str(end.timestamp()), "step": args.step,
-            }, "metrics.json"),
-        )
         parsed_responses: dict[str, dict[str, Any]] = {}
         parsed_log_responses: dict[str, list[dict[str, Any]]] = {}
-        for scenario, backend, base, path, params, filename in specs:
-            url = query_url(base, path, params)
-            parsed_responses[f"{scenario}/{backend}"] = save_native(
-                root, f"dataset{scenario}/{filename}", url, backend, manifest["native_responses"]
+        prometheus_start = Decimal(str(start.timestamp()))
+        prometheus_end = Decimal(str(end.timestamp()))
+        manifest["prometheus_query_summaries"] = {}
+        for scenario in ("A", "B"):
+            base = f"http://127.0.0.1:{ports[f'prometheus-{scenario.lower()}']}"
+            before = len(manifest["native_responses"])
+            parsed_responses[f"{scenario}/prometheus"] = collect_prometheus_range(
+                root=root, scenario=scenario, base=base,
+                start=prometheus_start, end=prometheus_end, step_text=args.step,
+                native_responses=manifest["native_responses"],
+                derived_artifacts=manifest["derived_artifacts"],
             )
+            records = [item for item in manifest["native_responses"][before:]
+                       if item.get("query_kind") == "prometheus-query-range"]
+            windows = prometheus_range_windows(
+                prometheus_start, prometheus_end, prometheus_step_seconds(args.step))
+            manifest["prometheus_query_summaries"][scenario] = {
+                "query_count": len(records),
+                "evaluation_points_upper_bound": sum(item[2] for item in windows),
+                "maximum_points_in_query": max(item[2] for item in windows),
+                "start_epoch_seconds": _decimal_text(prometheus_start),
+                "end_epoch_seconds": _decimal_text(prometheus_end),
+                "step_seconds": _decimal_text(prometheus_step_seconds(args.step)),
+                "native_paths": [item["path"] for item in records],
+                "merged_view": f"dataset{scenario}/metrics.json",
+                "status": "PASS",
+            }
 
         def jaeger_forward_state(scenario: str) -> dict[str, Any]:
             name = f"jaeger-{scenario.lower()}"
