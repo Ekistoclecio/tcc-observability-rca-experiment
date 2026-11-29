@@ -87,6 +87,16 @@ def _require_clean_working_tree() -> None:
         )
 
 
+def _safe_integrated_error_detail(error: Exception) -> str:
+    """Expose controlled pipeline failures while redacting credential values."""
+    detail = str(error)
+    for key, value in os.environ.items():
+        normalized = key.upper()
+        if value and any(marker in normalized for marker in ("TOKEN", "API_KEY", "SECRET", "PASSWORD")):
+            detail = detail.replace(value, "[REDACTED]")
+    return detail
+
+
 def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                    active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS,
                    backend: str = "kind", doks_region: str | None = None,
@@ -329,7 +339,10 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         # Unknown exception text is not trusted for terminal output: SDK or
         # transport exceptions must never echo credential material.
-        print(f"EXPERIMENT FAILED: {type(exc).__name__}", file=sys.stderr)
+        detail = ""
+        if type(exc).__name__ == "IntegratedRunError":
+            detail = f": {_safe_integrated_error_detail(exc)}"
+        print(f"EXPERIMENT FAILED: {type(exc).__name__}{detail}", file=sys.stderr)
         return 1
 
 

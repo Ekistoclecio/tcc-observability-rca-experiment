@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from contextlib import redirect_stderr
+from io import StringIO
+import os
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from dotenv import dotenv_values
 
 from scripts.experiment.configuration import (
@@ -27,6 +31,23 @@ def values(**overrides: str) -> dict[str, str]:
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_integrated_run_error_detail_is_visible_and_credentials_are_redacted(self):
+        from scripts.experiment import cli
+
+        class IntegratedRunError(Exception):
+            pass
+
+        error = IntegratedRunError("preflight subgate failed; token=synthetic-do-token")
+        stderr = StringIO()
+        with patch.dict(os.environ, {"DO_API_TOKEN": "synthetic-do-token"}), \
+             patch.object(cli, "run_experiment", side_effect=error), \
+             redirect_stderr(stderr):
+            result = cli.main([])
+        self.assertEqual(result, 1)
+        self.assertIn("preflight subgate failed", stderr.getvalue())
+        self.assertIn("[REDACTED]", stderr.getvalue())
+        self.assertNotIn("synthetic-do-token", stderr.getvalue())
+
     def resolve(self, env: dict[str, str]):
         return resolve_config(ROOT, ROOT / ".env", env)
 
