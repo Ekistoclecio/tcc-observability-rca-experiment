@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-a
+spec:
+  template:
+    spec:
+      nodeSelector:
+        tcc.experiment/role: observability-a
+      containers:
+        - name: prometheus
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki-a
+spec:
+  template:
+    spec:
+      nodeSelector:
+        tcc.experiment/role: observability-a
+      containers:
+        - name: loki
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: promtail-a
+spec:
+  template:
+    spec:
+      containers:
+        - name: promtail
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

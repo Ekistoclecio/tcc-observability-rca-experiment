@@ -53,7 +53,8 @@ def load_env_file(path: Path) -> dict[str, str]:
 ENV = load_env_file(VERSIONS)
 NAMESPACE = ENV["SUT_NAMESPACE"]
 CLUSTER = ENV["KIND_CLUSTER_NAME"]
-CONTEXT = f"kind-{CLUSTER}"
+CONTEXT = os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{CLUSTER}")
+BACKEND = os.environ.get("EXPERIMENT_BACKEND", "kind")
 KIND = os.environ.get("KIND_BIN", "kind")
 KUBECTL = os.environ.get("KUBECTL_BIN", "kubectl")
 DOCKER = os.environ.get("DOCKER_BIN", "docker")
@@ -88,6 +89,24 @@ def kube_json(*args: str) -> dict[str, Any]:
 
 
 def require_exclusive_environment() -> None:
+    if BACKEND == "doks":
+        expected_nodes = int(os.environ.get("DO_NODE_COUNT", "6"))
+        nodes = kube_json("get", "nodes").get("items", [])
+        if len(nodes) != expected_nodes:
+            raise FaultSmokeError(
+                f"DOKS runtime node count mismatch: expected {expected_nodes}, found {len(nodes)}"
+            )
+        not_ready = [
+            item.get("metadata", {}).get("name", "<unknown>")
+            for item in nodes
+            if not any(condition.get("type") == "Ready" and condition.get("status") == "True"
+                       for condition in item.get("status", {}).get("conditions", []))
+        ]
+        if not_ready:
+            raise FaultSmokeError(f"DOKS runtime has non-Ready nodes: {not_ready}")
+        return
+    if BACKEND != "kind":
+        raise FaultSmokeError(f"unsupported experiment backend: {BACKEND}")
     clusters = command([KIND, "get", "clusters"]).stdout.split()
     if CLUSTER not in clusters:
         raise FaultSmokeError(f"experiment Kind cluster {CLUSTER} is absent")
@@ -236,13 +255,6 @@ def checkout_netns_context(
     if not node or container is None:
         raise FaultSmokeError("checkoutservice Pod lacks node/container identity")
     container_id = container["containerID"].split("://", 1)[-1]
-    inspected = command([docker_bin, "exec", node, "crictl", "inspect", container_id])
-    try:
-        process_id = int(json.loads(inspected.stdout).get("info", {}).get("pid", 0))
-    except (json.JSONDecodeError, TypeError, ValueError) as exc:
-        raise FaultSmokeError("cannot resolve checkoutservice host PID through CRI") from exc
-    if process_id <= 0:
-        raise FaultSmokeError("CRI returned an invalid checkoutservice host PID")
     daemons_result = command([kubectl_bin, "--context", context_name, "-n",
                               "chaos-mesh", "get", "pods", "-o", "json"])
     daemons = json.loads(daemons_result.stdout).get("items", [])
@@ -252,9 +264,80 @@ def checkout_netns_context(
                    and item.get("status", {}).get("phase") == "Running"), None)
     if daemon is None:
         raise FaultSmokeError(f"no Running Chaos Daemon on checkoutservice node {node}")
+    if BACKEND == "kind":
+        # Kind's nodes are Docker containers, so CRI inspection runs inside the
+        # matching local node container.  DOKS nodes are not exposed to the
+        # user's Docker daemon; resolve the PID through the host-PID namespace
+        # already provided by the Chaos Mesh daemon on the target node.
+        inspected = command([docker_bin, "exec", node, "crictl", "inspect", container_id])
+        try:
+            process_id = int(json.loads(inspected.stdout).get("info", {}).get("pid", 0))
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            raise FaultSmokeError("cannot resolve checkoutservice host PID through Kind CRI") from exc
+        if process_id <= 0:
+            raise FaultSmokeError("Kind CRI returned an invalid checkoutservice host PID")
+    elif BACKEND == "doks":
+        process_id = resolve_host_pid_from_chaos_daemon(
+            container_id, daemon["metadata"]["name"], kubectl_bin, context_name
+        )
+    else:
+        raise FaultSmokeError(f"unsupported experiment backend for F2 inspection: {BACKEND}")
     return {"pod": pod["metadata"]["name"], "node": node,
             "container_id": container_id, "pid": process_id,
             "chaos_daemon": daemon["metadata"]["name"]}
+
+
+def parse_host_pids_from_cgroup_matches(output: str) -> list[int]:
+    """Parse host PIDs whose cgroup paths contain the exact runtime ID query.
+
+    The caller supplies output from a node-local scan constrained to the full
+    Kubernetes container ID.  Rejecting malformed lines keeps command output
+    from being interpreted as a PID.
+    """
+    pids: set[int] = set()
+    for line in output.splitlines():
+        candidate = line.strip()
+        if candidate.isdecimal() and int(candidate) > 0:
+            pids.add(int(candidate))
+    return sorted(pids)
+
+
+def resolve_host_pid_from_chaos_daemon(
+    container_id: str,
+    daemon_pod: str,
+    kubectl_bin: str = KUBECTL,
+    context_name: str = CONTEXT,
+) -> int:
+    """Resolve a DOKS container PID using the co-located host-PID Chaos Daemon.
+
+    Chaos Mesh 2.8.6 runs chaos-daemon with hostPID and mounts the node runtime
+    socket.  The container ID comes from the Kubernetes Pod status.  Scanning
+    host ``/proc/*/cgroup`` for that full ID avoids depending on Docker access
+    to a managed DOKS node or adding a second privileged inspector workload.
+    """
+    if not re.fullmatch(r"[0-9a-f]{32,64}", container_id):
+        raise FaultSmokeError("checkoutservice has an invalid containerd container ID")
+    scan = (
+        'set -eu; container_id="$1"; '
+        'for cgroup_file in /proc/[0-9]*/cgroup; do '
+        'if grep -Fq -- "$container_id" "$cgroup_file" 2>/dev/null; then '
+        'pid=${cgroup_file#/proc/}; pid=${pid%/cgroup}; printf "%s\\n" "$pid"; '
+        'fi; done'
+    )
+    result = command([
+        kubectl_bin, "--context", context_name, "-n", "chaos-mesh", "exec",
+        daemon_pod, "--", "sh", "-c", scan, "sh", container_id,
+    ])
+    pids = parse_host_pids_from_cgroup_matches(result.stdout)
+    if not pids:
+        raise FaultSmokeError(
+            "cannot resolve checkoutservice host PID from its containerd cgroup "
+            "inside the co-located Chaos Daemon"
+        )
+    # Every process in a container shares its network namespace.  The smallest
+    # matching PID is selected deterministically and remains tied to the exact
+    # server container ID reported by Kubernetes.
+    return pids[0]
 
 
 def checkout_netns_command(

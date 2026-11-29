@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-b
+spec:
+  template:
+    spec:
+      nodeSelector:
+        tcc.experiment/role: observability-b
+      containers:
+        - name: prometheus
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki-b
+spec:
+  template:
+    spec:
+      nodeSelector:
+        tcc.experiment/role: observability-b
+      containers:
+        - name: loki
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector-b
+spec:
+  template:
+    spec:
+      nodeSelector:
+        tcc.experiment/role: observability-b
+      containers:
+        - name: collector
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi

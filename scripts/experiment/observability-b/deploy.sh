@@ -10,5 +10,6 @@ require_tools
 require_cluster
 require_exclusive_kind_runtime
 
+observability_root="${EXPERIMENT_KUSTOMIZE_ROOT:-$REPO_ROOT/kustomize/experiment-v2}"
 "$KUBECTL_BIN" --context "$KIND_CONTEXT" apply \
-  -k "$REPO_ROOT/kustomize/experiment-v2/observability-b"
+  -k "$observability_root/observability-b"

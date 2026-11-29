@@ -101,7 +101,9 @@ def pod_image_matches_runtime(
         return False
     repo_digests = runtime_status.get("repoDigests") or []
     if "@sha256:" in pod_image_id:
-        return pod_image_id in repo_digests
+        normalized = pod_image_id.removeprefix("docker-pullable://")
+        return any(normalized == value.removeprefix("docker-pullable://")
+                   for value in repo_digests)
     return same_digest(pod_image_id, local_config_digest)
 
 
@@ -112,6 +114,7 @@ def validate_service(
     local_image: dict[str, Any],
     pod: dict[str, Any],
     runtime_image: dict[str, Any],
+    backend: str = "kind",
 ) -> dict[str, Any]:
     problems: list[str] = []
     local_config_id = local_image.get("Id")
@@ -131,14 +134,24 @@ def validate_service(
         problems.append("local reference mismatch")
     if local_labels.get(REVISION_LABEL) != expected_revision:
         problems.append("local OCI revision missing or mismatched")
-    if runtime_labels.get(REVISION_LABEL) != expected_revision:
-        problems.append("Kind runtime OCI revision missing or mismatched")
-    if not same_digest(image_config_id, runtime_id):
-        problems.append("local image config digest differs from Kind CRI config ID")
-    repo_tags = runtime_status.get("repoTags") or []
-    expected_node_reference = f"docker.io/{expected_reference}"
-    if expected_node_reference not in repo_tags:
-        problems.append("Kind CRI image reference is missing or mismatched")
+    if backend == "kind":
+        if runtime_labels.get(REVISION_LABEL) != expected_revision:
+            problems.append("Kind runtime OCI revision missing or mismatched")
+        if not same_digest(image_config_id, runtime_id):
+            problems.append("local image config digest differs from Kind CRI config ID")
+        repo_tags = runtime_status.get("repoTags") or []
+        expected_node_reference = f"docker.io/{expected_reference}"
+        if expected_node_reference not in repo_tags:
+            problems.append("Kind CRI image reference is missing or mismatched")
+    elif backend == "doks":
+        if not any(expected_reference.rsplit(":", 1)[0] in value
+                   for value in (local_image.get("RepoDigests") or [])):
+            problems.append("pushed registry digest missing from local image metadata")
+        runtime_status = {
+            "repoDigests": local_image.get("RepoDigests") or [],
+        }
+    else:
+        problems.append(f"unsupported runtime backend: {backend}")
 
     containers = pod_spec.get("containers") or []
     if len(containers) != 1:
@@ -175,14 +188,18 @@ def validate_service(
         "local_index_manifest_digest": image_manifest_id,
         "local_image_config_digest": image_config_id,
         "image_revision": local_labels.get(REVISION_LABEL),
-        "kind_image_id": runtime_id,
-        "kind_image_revision": runtime_labels.get(REVISION_LABEL),
+        "kind_image_id": runtime_id if backend == "kind" else None,
+        "kind_image_revision": runtime_labels.get(REVISION_LABEL) if backend == "kind" else None,
         "running_pod": pod.get("metadata", {}).get("name"),
         "running_image_reference": (
             containers[0].get("image") if len(containers) == 1 else None
         ),
         "running_image_id": running_id,
-        "comparison_method": "local config digest == Kind CRI config ID; Pod imageID equals that config digest or the matching CRI repo digest; OCI revision label read from local Docker and Kind CRI image config",
+        "comparison_method": (
+            "local config digest == Kind CRI config ID; Pod imageID equals that config digest or matching CRI repo digest; OCI revision label read from both images"
+            if backend == "kind" else
+            "local image OCI revision label and registry repo digest; running Pod imageID must match the pushed local repo digest"
+        ),
         "status": "PASS" if not problems else "FAIL",
         "problems": problems,
     }
@@ -217,6 +234,8 @@ def main() -> int:
     kubectl = os.environ.get("KUBECTL_BIN", "kubectl")
     docker = os.environ.get("DOCKER_BIN", "docker")
     kind = os.environ.get("KIND_BIN", "kind")
+    backend = os.environ.get("EXPERIMENT_BACKEND", "kind")
+    context = os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{os.environ.get('KIND_CLUSTER_NAME', 'tcc-experiment-v2-stage1')}")
     versions = load_versions()
     namespace = versions["SUT_NAMESPACE"]
     cluster = versions["KIND_CLUSTER_NAME"]
@@ -226,23 +245,29 @@ def main() -> int:
         if not working_tree_is_clean(dirty):
             raise RuntimeError("working tree is dirty; provenance preflight is blocked")
         revision = run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).stdout.strip()
-        listed = run([kind, "get", "clusters"]).stdout.split()
-        if cluster not in listed:
-            raise RuntimeError(f"experiment Kind cluster {cluster} is absent")
-        node_names = run(
-            [
-                docker,
-                "ps",
-                "--filter",
-                f"label=io.x-k8s.kind.cluster={cluster}",
-                "--format",
-                "{{.Names}}",
-            ]
-        ).stdout.split()
-        if len(node_names) != 1:
-            raise RuntimeError(f"expected one running Kind node, found {node_names}")
-        node = node_names[0]
-        reference_base = f"{versions['EXPERIMENT_IMAGE_PREFIX']}/"
+        if backend == "kind":
+            listed = run([kind, "get", "clusters"]).stdout.split()
+            if cluster not in listed:
+                raise RuntimeError(f"experiment Kind cluster {cluster} is absent")
+            node_names = run(
+                [docker, "ps", "--filter", f"label=io.x-k8s.kind.cluster={cluster}",
+                 "--format", "{{.Names}}"]
+            ).stdout.split()
+            if len(node_names) != 1:
+                raise RuntimeError(f"expected one running Kind node, found {node_names}")
+            node = node_names[0]
+            reference_base = f"{versions['EXPERIMENT_IMAGE_PREFIX']}/"
+        elif backend == "doks":
+            node = None
+            reference_base = f"{os.environ.get('EXPERIMENT_IMAGE_PREFIX_OVERRIDE', '')}/"
+            if reference_base == "/":
+                raise RuntimeError("DOKS image prefix is not configured")
+            cluster_state = run([kubectl, "--context", context, "get", "nodes", "-o", "json"])
+            nodes = json.loads(cluster_state.stdout).get("items", [])
+            if len(nodes) != int(os.environ.get("DO_NODE_COUNT", "6")):
+                raise RuntimeError("DOKS worker-node count differs from the frozen run configuration")
+        else:
+            raise RuntimeError(f"unsupported runtime backend: {backend}")
 
         records: list[dict[str, Any]] = []
         for service in SERVICES:
@@ -260,7 +285,7 @@ def main() -> int:
                     [
                         kubectl,
                         "--context",
-                        f"kind-{cluster}",
+                        context,
                         "-n",
                         namespace,
                         "get",
@@ -282,7 +307,7 @@ def main() -> int:
                     [
                         kubectl,
                         "--context",
-                        f"kind-{cluster}",
+                        context,
                         "-n",
                         namespace,
                         "get",
@@ -303,12 +328,16 @@ def main() -> int:
                 if len(containers) != 1 or containers[0].get("image") != reference:
                     runtime = {"status": {}, "info": {}}
                 else:
-                    inspected = run(
-                        [docker, "exec", node, "crictl", "inspecti", reference]
-                    )
-                    runtime = json.loads(inspected.stdout)
+                    if backend == "kind":
+                        inspected = run(
+                            [docker, "exec", node, "crictl", "inspecti", reference]
+                        )
+                        runtime = json.loads(inspected.stdout)
+                    else:
+                        runtime = {"status": {"repoDigests": local.get("RepoDigests") or []},
+                                   "info": {}}
                 record = validate_service(
-                    service, revision, reference, local, pod, runtime
+                    service, revision, reference, local, pod, runtime, backend
                 )
                 records.append(record)
 

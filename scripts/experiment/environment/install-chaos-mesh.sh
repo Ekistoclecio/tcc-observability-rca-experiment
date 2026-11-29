@@ -3,6 +3,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 source "$SCRIPT_DIR/common.sh"
+KUBERNETES_VERSION="${EXPERIMENT_KUBERNETES_VERSION:-$KUBERNETES_VERSION}"
 
 require_tools
 require_cluster

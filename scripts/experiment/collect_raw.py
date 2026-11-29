@@ -1301,7 +1301,12 @@ def main() -> int:
     parser.add_argument("--end", help="RFC3339/ISO timestamp with timezone")
     parser.add_argument("--start-ns", type=int, help="exact Loki interval start as integer Unix nanoseconds")
     parser.add_argument("--end-ns", type=int, help="exact Loki interval end as integer Unix nanoseconds")
-    parser.add_argument("--context", default="kind-tcc-experiment-v2-stage1")
+    parser.add_argument(
+        "--context",
+        default=os.environ.get(
+            "EXPERIMENT_KUBECTL_CONTEXT", "kind-tcc-experiment-v2-stage1"
+        ),
+    )
     parser.add_argument("--kubectl", default=os.environ.get("KUBECTL_BIN", "kubectl"))
     parser.add_argument("--collector-commit")
     parser.add_argument("--application-image-source-fingerprint")

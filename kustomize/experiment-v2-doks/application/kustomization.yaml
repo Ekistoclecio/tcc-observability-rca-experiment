@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../experiment-v2
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          tcc.experiment/role: application
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: DoNotSchedule
+            labelSelector:
+              matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                    - adservice
+                    - cartservice
+                    - checkoutservice
+                    - currencyservice
+                    - emailservice
+                    - frontend
+                    - paymentservice
+                    - productcatalogservice
+                    - recommendationservice
+                    - redis-cart
+                    - shippingservice

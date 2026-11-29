@@ -92,14 +92,17 @@ def check_python_dependencies() -> None:
                                        "\n".join(f"- {issue}" for issue in issues))
 
 
-def check_runtime_dependencies(environment: Mapping[str, str], pinned: Mapping[str, Any]) -> list[str]:
+def check_runtime_dependencies(
+    environment: Mapping[str, str], pinned: Mapping[str, Any], backend: str = "kind"
+) -> list[str]:
     """Raise one error listing all missing/mismatched dependencies; otherwise return notes."""
     issues: list[str] = []
     notes: list[str] = []
     command_env = {key: value for key, value in environment.items() if key != "OPENAI_API_KEY"}
     search_path = environment.get("PATH")
+    if backend not in {"kind", "doks"}:
+        raise DependencyPreflightError(f"unsupported experiment backend: {backend}")
     expected = {
-        environment.get("KIND_BIN", "kind"): ("Kind", str(pinned["KIND_VERSION"])),
         environment.get("KUBECTL_BIN", "kubectl"): ("kubectl", str(pinned["KUBECTL_VERSION"])),
         "docker": ("Docker CLI/Engine", str(pinned["DOCKER_SERVER_VERSION"])),
         "python3": ("Python runtime", "3.10+"),
@@ -124,6 +127,14 @@ def check_runtime_dependencies(environment: Mapping[str, str], pinned: Mapping[s
         "awk": ("awk", None),
         "find": ("find", None),
     }
+    if backend == "kind":
+        expected[environment.get("KIND_BIN", "kind")] = (
+            "Kind", str(pinned["KIND_VERSION"])
+        )
+    else:
+        expected[environment.get("DOCTL_BIN", "doctl")] = (
+            "doctl", str(pinned["DOCTL_VERSION"])
+        )
     resolved: dict[str, str] = {}
     for command, (label, version) in expected.items():
         path = _resolve_command(command, search_path)
@@ -148,12 +159,21 @@ def check_runtime_dependencies(environment: Mapping[str, str], pinned: Mapping[s
         issues.extend(str(exc).splitlines()[1:])
 
     kind_bin = environment.get("KIND_BIN", "kind")
-    if kind_bin in resolved:
+    if backend == "kind" and kind_bin in resolved:
         output, error = _run_version([kind_bin, "version"], command_env)
         if error:
             issues.append(f"Kind {pinned['KIND_VERSION']}: could not run {kind_bin!r} ({error}).")
         elif f"kind {pinned['KIND_VERSION']}" not in (output or ""):
             issues.append(f"Kind: found {output!r}; expected pinned {pinned['KIND_VERSION']}.")
+
+    doctl_bin = environment.get("DOCTL_BIN", "doctl")
+    if backend == "doks" and doctl_bin in resolved:
+        output, error = _run_version([doctl_bin, "version"], command_env)
+        expected_doctl = f"doctl version {pinned['DOCTL_VERSION']}"
+        if error:
+            issues.append(f"doctl: could not run {doctl_bin!r} ({error}).")
+        elif expected_doctl not in (output or ""):
+            issues.append(f"doctl: found {output!r}; expected version {pinned['DOCTL_VERSION']}.")
 
     kubectl_bin = environment.get("KUBECTL_BIN", "kubectl")
     if kubectl_bin in resolved:

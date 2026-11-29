@@ -133,6 +133,37 @@ class DeploymentProvenanceTests(unittest.TestCase):
             )
         )
 
+    def test_doks_provenance_matches_running_image_to_pushed_registry_digest(self):
+        reference = f"registry.digitalocean.com/tcc-registry/tcc-experiment-v2/paymentservice:{self.revision}"
+        repo_digest = "registry.digitalocean.com/tcc-registry/tcc-experiment-v2/paymentservice@sha256:" + "e" * 64
+        labels = {REVISION_LABEL: self.revision}
+        record = validate_service(
+            "paymentservice", self.revision, reference,
+            {
+                "Id": self.image_id,
+                "RepoTags": [reference],
+                "RepoDigests": [repo_digest],
+                "Config": {"Labels": labels},
+                "ExperimentConfigDigest": self.image_id,
+                "ExperimentIndexManifestDigest": self.manifest_digest,
+            },
+            {
+                "metadata": {"name": "paymentservice-123"},
+                "spec": {"containers": [{
+                    "name": "server", "image": reference,
+                    "imagePullPolicy": "IfNotPresent",
+                }]},
+                "status": {"containerStatuses": [{
+                    "name": "server", "imageID": "docker-pullable://" + repo_digest,
+                    "ready": True,
+                }]},
+            },
+            {"status": {}, "info": {}},
+            backend="doks",
+        )
+        self.assertEqual(record["status"], "PASS", record["problems"])
+        self.assertIsNone(record["kind_image_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

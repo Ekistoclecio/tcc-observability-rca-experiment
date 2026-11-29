@@ -163,6 +163,7 @@ class ConfigurationTests(unittest.TestCase):
             with patch.dict(os.environ, values()), \
                  patch.object(cli, "check_git_available"), \
                  patch.object(cli, "check_runtime_dependencies", return_value=[]), \
+                 patch.object(cli, "_require_clean_working_tree"), \
                  patch.object(cli, "_active_kind_clusters", side_effect=[[], []]), \
                  patch.object(cli, "_run"), \
                  patch("scripts.experiment.run_integrated_validation.execute",
@@ -171,6 +172,18 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(execute.call_args.kwargs["active_seconds"], 60)
         finally:
             selected.unlink(missing_ok=True)
+
+    def test_dirty_working_tree_fails_before_provisioning_with_paths(self):
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        from scripts.experiment import cli
+
+        with patch.object(cli.subprocess, "run", return_value=CompletedProcess(
+            [], 0, "?? docs/experiment/results/run-004/\n", ""
+        )):
+            with self.assertRaisesRegex(ConfigurationError, "run-004"):
+                cli._require_clean_working_tree()
+
 
     def test_root_dry_run_prints_full_and_mixed_plans_without_side_effects(self):
         configs = [

@@ -7,6 +7,39 @@ from scripts.experiment import prerequisites
 
 
 class RuntimeDependencyTests(TestCase):
+    def test_doks_backend_requires_doctl_but_not_kind(self):
+        def resolve(command: str, _path: str | None) -> str:
+            return f"/bin/{command}"
+
+        def run_version(argv, _env, timeout=10):
+            if argv == ["doctl", "version"]:
+                return "doctl version 2.11.0-release", None
+            if argv[:4] == ["kubectl", "version", "--client", "-o"]:
+                return '{"clientVersion":{"gitVersion":"v1.35.8"}}', None
+            if argv[:3] == ["docker", "version", "--format"]:
+                return "29.9.2", None
+            if argv[:2] == ["docker", "info"]:
+                return "ok", None
+            if argv == ["python3", "--version"]:
+                return "Python 3.12.3", None
+            if argv[0].endswith("helm") and argv[1] == "version":
+                return "v3.17.3", None
+            return "", None
+
+        pinned = {
+            "KIND_VERSION": "v0.33.0", "DOCTL_VERSION": "2.11.0",
+            "KUBECTL_VERSION": "v1.35.8", "DOCKER_SERVER_VERSION": "29.9.2",
+            "HELM_VERSION": "3.17.3",
+        }
+        with patch.object(prerequisites, "_resolve_command", side_effect=resolve), \
+             patch.object(prerequisites, "_run_version", side_effect=run_version), \
+             patch.object(prerequisites, "check_python_dependencies"):
+            notes = prerequisites.check_runtime_dependencies(
+                {"PATH": "/bin", "KUBECTL_BIN": "kubectl", "DOCTL_BIN": "doctl"},
+                pinned, backend="doks",
+            )
+        self.assertTrue(any("Helm" in note for note in notes))
+
     def test_reports_all_missing_runtime_commands_at_once(self):
         with patch.object(prerequisites, "_resolve_command", return_value=None), \
              patch.object(prerequisites, "check_python_dependencies"):

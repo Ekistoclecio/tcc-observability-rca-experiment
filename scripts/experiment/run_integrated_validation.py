@@ -435,9 +435,20 @@ def check_jaeger_persistence(kubectl: str, context: str) -> dict[str, Any]:
     return result
 
 
+def _validate_experiment_branch(branch: str, backend: str) -> None:
+    allowed_branches = {"experiment-v2"}
+    if backend == "doks":
+        allowed_branches.add("experiment-v2-doks")
+    if branch not in allowed_branches:
+        expected = " or ".join(sorted(allowed_branches))
+        raise IntegratedRunError(
+            f"backend {backend!r} requires branch {expected}; got {branch!r}"
+        )
+
+
 def preflight(output: Path, branch: str, commit: str, envvars: dict[str, str]) -> dict[str, Any]:
-    if branch != "experiment-v2":
-        raise IntegratedRunError(f"expected branch experiment-v2, got {branch!r}")
+    backend = os.environ.get("EXPERIMENT_BACKEND", "kind")
+    _validate_experiment_branch(branch, backend)
     if not commit or len(commit) != 40:
         raise IntegratedRunError("HEAD is not a full Git revision")
     _, _, status = git_state()
@@ -464,7 +475,7 @@ def preflight(output: Path, branch: str, commit: str, envvars: dict[str, str]) -
     checks["deployment_provenance"] = {"status": "PASS", "services": 10}
     progress("Preflight: deployment provenance 10/10 PASS.")
     cluster = envvars["KIND_CLUSTER_NAME"]
-    context = f"kind-{cluster}"
+    context = os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{cluster}")
     progress("Preflight: verificando Jaeger Badger/PVC A/B.")
     checks["jaeger_persistence"] = check_jaeger_persistence(
         env.get("KUBECTL_BIN", "kubectl"), context
@@ -484,7 +495,7 @@ def run_normal_workload_with_forward(envvars: dict[str, str], env: dict[str, str
                                      workload_arguments: tuple[str, ...] = ()) -> dict[str, Any]:
     port = 18080
     process = subprocess.Popen(
-        [env.get("KUBECTL_BIN", "kubectl"), "--context", f"kind-{envvars['KIND_CLUSTER_NAME']}",
+        [env.get("KUBECTL_BIN", "kubectl"), "--context", os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
          "-n", envvars["SUT_NAMESPACE"], "port-forward", "service/frontend", f"{port}:80"],
         cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
@@ -524,7 +535,7 @@ def start_prometheus_forward(envvars: dict[str, str], env: dict[str, str], side:
     output = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
     process = subprocess.Popen(
         [env.get("KUBECTL_BIN", "kubectl"), "--context",
-         f"kind-{envvars['KIND_CLUSTER_NAME']}", "-n", namespace, "port-forward",
+         os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"), "-n", namespace, "port-forward",
          f"service/{service}", f"{local_port}:{remote_port}"],
         cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT, text=True,
     )
@@ -704,7 +715,7 @@ def collect(raw: Path, start: str, end: str, record: Path, commit: str,
             envvars: dict[str, str], env: dict[str, str],
             start_ns: int | None = None, end_ns: int | None = None) -> dict[str, Any]:
     args = [sys.executable, str(COLLECTOR), "--output-dir", str(raw), "--start", start,
-            "--end", end, "--context", f"kind-{envvars['KIND_CLUSTER_NAME']}",
+            "--end", end, "--context", os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
             "--collector-commit", commit, "--application-image-source-fingerprint", commit,
             "--workload-record", str(record), "--step", "1s", "--limit", "5000",
             "--trace-limit", "10000", "--drain-seconds", "20"]
@@ -1195,10 +1206,14 @@ def create_audit_package(results: Path, execution: dict[str, Any], fault_results
         dataset_summary[fault] = {side: manifests[side]["fact_counts"][side] for side in "AB"}
     (audit / "dataset-summary.json").write_text(json.dumps(dataset_summary, indent=2, sort_keys=True) + "\n")
     versions = load_env_file(VERSIONS)
-    environment = {"pinned": versions, "kind": run([os.environ.get("KIND_BIN", "kind"), "version"]).stdout.strip(),
+    backend = os.environ.get("EXPERIMENT_BACKEND", "kind")
+    environment = {"pinned": versions, "backend": backend,
+                   "runtime": execution.get("runtime", {}),
                    "kubectl_client": json_output(run([os.environ.get("KUBECTL_BIN", "kubectl"),
                                                        "version", "--client", "-o", "json"]), "kubectl version")["clientVersion"],
                    "docker_server": run(["docker", "version", "--format", "{{.Server.Version}}"] ).stdout.strip()}
+    if backend == "kind":
+        environment["kind"] = run([os.environ.get("KIND_BIN", "kind"), "version"]).stdout.strip()
     (audit / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
     (audit / "README.md").write_text(
         "# Pacote de auditoria independente — experiment-v2\n\n"
@@ -1260,7 +1275,8 @@ def finalize_results(staging: Path, output: Path, execution: dict[str, Any]) -> 
 def final_stage_record(execution: dict[str, Any], fault_results: dict[str, Any],
                        audit: dict[str, Any]) -> tuple[dict[str, Any], str]:
     record = {
-        "tested_commit": execution["tested_commit"], "branch": "experiment-v2",
+        "tested_commit": execution["tested_commit"],
+        "branch": execution.get("branch", "experiment-v2"),
         "overall": "SUCCESS", "stages": {str(i): "PASS" for i in range(1, 13)},
         "faults": {fault: item["evidence"] for fault, item in fault_results.items()},
         "scientific_invariants": {"same_physical_execution": True, "diagnostic_coverage": True,
@@ -1451,7 +1467,8 @@ def _export_llm_responses(temporary_run: Path, staged_run: Path, protocol_path: 
 def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECONDS,
             repetitions: int = 1, purpose: str = "result_layout_end_to_end_validation",
             fault_repetitions: Mapping[str, int] | None = None,
-            experiment_config: Any | None = None) -> dict[str, Any]:
+            experiment_config: Any | None = None,
+            runtime_metadata: Mapping[str, Any] | None = None) -> dict[str, Any]:
     global FINALIZATION_EVENTS, LAST_FINALIZATION_FAILURE, FINALIZATION_SCRATCH
     global PUBLISHED_FINAL_PATHS, FINALIZATION_TEMP_PATHS
     from scripts.experiment.llm import protocol as llm_protocol
@@ -1562,8 +1579,11 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             if result.returncode or report.get("status") != "PASS":
                 raise IntegratedRunError(f"{identity} injection/recovery smoke failed: {report}")
             progress(f"{identity}: fault confirmado; recuperação e remoção do Chaos passaram.")
-            check_no_residual_fault_state(env.get("KUBECTL_BIN", "kubectl"),
-                                          f"kind-{envvars['KIND_CLUSTER_NAME']}", envvars["SUT_NAMESPACE"])
+            check_no_residual_fault_state(
+                env.get("KUBECTL_BIN", "kubectl"),
+                env.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
+                envvars["SUT_NAMESPACE"],
+            )
             gt = verify_gt(fault, gt_path)
             if gt.get("fault_id") != identity:
                 raise IntegratedRunError(f"{identity} Ground Truth identity mismatch")
@@ -1673,6 +1693,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
                  "fault_execution_order_seed": fault_order_seed,
                  **({"configuration": experiment_config.manifest_configuration()}
                     if experiment_config is not None else {}),
+                 **({"runtime": dict(runtime_metadata)} if runtime_metadata else {}),
                  "started_at": time_text(start_time), "finished_at": time_text(global_end),
                  "experiment_interval_ns": {"start": str(global_start_ns), "end": str(global_end_ns)},
                  "workload_configuration": normal_summary.get("configuration"),

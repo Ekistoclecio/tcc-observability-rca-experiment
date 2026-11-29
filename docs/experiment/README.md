@@ -155,6 +155,43 @@ EVALUATION_ENABLED=true
 
 O processo lê a `.env` da raiz com `override=False`: variáveis já definidas no ambiente do processo têm precedência. A mesma configuração resolvida é exibida antes de operações caras e registrada em `manifest.json`, sem incluir a chave nem qualquer derivação dela.
 
+## Execução em DigitalOcean Kubernetes (DOKS)
+
+O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. A implementação DOKS usa um cluster temporário e exclusivo, publica as imagens da revisão atual em um DigitalOcean Container Registry existente e remove somente o cluster criado para aquela execução.
+
+Instale e fixe `doctl` na versão `2.11.0`, definida em `config/experiment/environment/versions.env`. Autentique o cliente localmente, sem colocar o token em `.env`, no código ou nesta conversa:
+
+```bash
+doctl auth init
+doctl account get
+doctl kubernetes options regions
+doctl kubernetes options versions
+doctl kubernetes options sizes
+doctl registries list
+```
+
+O runner requer um registry já existente e recebe a região, versão exata do Kubernetes e nome do registry por flags. A distribuição de seis workers CPU-Optimized `c-4` é a topologia implementada: um nó para cada Jaeger, um para cada backend de observabilidade A/B e dois para os serviços da aplicação. Os Jaegers recebem PVCs independentes `do-block-storage`; os recursos e o posicionamento DOKS estão em `kustomize/experiment-v2-doks/`. A execução real em DOKS ainda exige validar a versão de Kubernetes disponível na região, as permissões da conta, o pull do registry e os gates físicos do ambiente.
+
+Faça primeiro apenas a validação do plano, sem criar recursos:
+
+```bash
+./run-experiment.sh --backend doks --doks-region nyc1 \
+  --doks-kubernetes-version 1.35.1-do.0 --doks-registry NOME_DO_REGISTRY \
+  --doks-node-count 6 --doks-node-size c-4 --dry-run
+```
+
+Substitua a região, versão e registry por valores realmente disponíveis na conta. Para iniciar uma execução configurada, remova `--dry-run` e mantenha os parâmetros do ambiente aprovados:
+
+```bash
+./run-experiment.sh --backend doks --doks-region nyc1 \
+  --doks-kubernetes-version 1.35.1-do.0 --doks-registry NOME_DO_REGISTRY \
+  --doks-node-count 6 --doks-node-size c-4 --active-seconds 60
+```
+
+O runner não pede nem imprime o token. Faça a autenticação pelo `doctl` antes da execução. Uma configuração com RCA habilitado ainda requer `OPENAI_API_KEY` local em `.env`; essa credencial é independente da autenticação DigitalOcean. Os workers dedicados e volumes geram cobrança enquanto existirem. O cleanup remove o cluster experimental criado pelo runner; revise no painel da conta se sobrar qualquer recurso após uma interrupção externa. Não execute DOKS em paralelo com outra run experimental que use os mesmos artifacts locais.
+
+O backend DOKS não transforma Kind em requisito da execução em nuvem: Kind permanece necessário apenas para o backend padrão local. O pipeline preserva os gates científicos; se um gate falhar, a execução não é publicada como `SUCCESS`.
+
 Antes de criar o cluster, o preflight verifica em conjunto as ferramentas, versões e pacotes Python necessários. Se algo estiver ausente ou incompatível, a saída lista cada dependência afetada e a versão esperada, sem iniciar faults nem chamadas à API. Helm pode ser baixado pelo setup na versão fixada; os demais binários principais precisam estar disponíveis no `PATH` ou configurados pelos overrides documentados.
 
 ## Validar e executar

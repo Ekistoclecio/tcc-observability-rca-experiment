@@ -27,6 +27,7 @@ from run_integrated_validation import (
     verify_global_raw_hashes,
     verify_hash_manifest,
     write_hashes,
+    _validate_experiment_branch,
     _export_llm_responses,
     _write_json,
 )
@@ -59,6 +60,15 @@ def span(service, target, outcome="SUCCESS", duration=20, operation="call"):
 
 
 class IntegratedValidationTests(unittest.TestCase):
+    def test_backend_specific_branch_gate_keeps_kind_strict_and_allows_doks_branch(self):
+        _validate_experiment_branch("experiment-v2", "kind")
+        _validate_experiment_branch("experiment-v2", "doks")
+        _validate_experiment_branch("experiment-v2-doks", "doks")
+        with self.assertRaisesRegex(IntegratedRunError, "backend 'kind'.*experiment-v2-doks"):
+            _validate_experiment_branch("experiment-v2-doks", "kind")
+        with self.assertRaisesRegex(IntegratedRunError, "backend 'doks'.*got 'main'"):
+            _validate_experiment_branch("main", "doks")
+
     def test_fault_workload_uses_shared_baseline_rate_and_concurrency(self):
         workload_config = json.loads(
             (Path(__file__).resolve().parents[2] / "config/experiment/workload.json")

@@ -7,12 +7,15 @@ from scripts.experiment.fault_smoke import (
     CLUSTER,
     FAULT_CONFIG,
     FaultSmokeError,
+    checkout_netns_context,
     chaos_manifest,
     active_target_sets,
     parse_classifier_packets,
     parse_ipset_blocks,
     parse_netem_stats,
+    parse_host_pids_from_cgroup_matches,
     ready_endpoint_count,
+    resolve_host_pid_from_chaos_daemon,
     require_deployment_provenance,
     require_exclusive_environment,
     resolve_service_cluster_ip_target,
@@ -25,6 +28,76 @@ from scripts.experiment.workload import parse_expected_statuses
 
 
 class FaultSmokeTests(unittest.TestCase):
+    def test_host_pid_parser_is_numeric_deduplicated_and_deterministic(self) -> None:
+        self.assertEqual(
+            parse_host_pids_from_cgroup_matches("812\nnot-a-pid\n812\n41\n0\n"),
+            [41, 812],
+        )
+
+    @patch("scripts.experiment.fault_smoke.command")
+    def test_doks_pid_resolution_uses_node_local_chaos_daemon(self, command) -> None:
+        command.return_value = CompletedProcess([], 0, "701\n699\n", "")
+
+        pid = resolve_host_pid_from_chaos_daemon(
+            "a" * 64, "chaos-daemon-node-1", "kubectl-test", "doks-test"
+        )
+
+        self.assertEqual(pid, 699)
+        args = command.call_args.args[0]
+        self.assertEqual(args[:8], [
+            "kubectl-test", "--context", "doks-test", "-n", "chaos-mesh",
+            "exec", "chaos-daemon-node-1", "--",
+        ])
+        self.assertEqual(args[8:10], ["sh", "-c"])
+        self.assertIn("/proc/[0-9]*/cgroup", args[10])
+        self.assertEqual(args[-1], "a" * 64)
+
+    @patch("scripts.experiment.fault_smoke.command")
+    def test_doks_pid_resolution_fails_closed_for_bad_id_or_no_matching_process(self, command) -> None:
+        with self.assertRaisesRegex(FaultSmokeError, "invalid containerd container ID"):
+            resolve_host_pid_from_chaos_daemon("not-an-id", "chaos-daemon-1")
+        command.assert_not_called()
+
+        command.return_value = CompletedProcess([], 0, "", "")
+        with self.assertRaisesRegex(FaultSmokeError, "cannot resolve checkoutservice host PID"):
+            resolve_host_pid_from_chaos_daemon("b" * 64, "chaos-daemon-1")
+
+    @patch("scripts.experiment.fault_smoke.resolve_host_pid_from_chaos_daemon", return_value=900)
+    @patch("scripts.experiment.fault_smoke.command")
+    @patch("scripts.experiment.fault_smoke.BACKEND", "doks")
+    def test_doks_checkout_netns_context_uses_matching_daemon_and_kubernetes_container_id(
+        self, command, resolve_pid
+    ) -> None:
+        command.return_value = CompletedProcess([], 0, json.dumps({"items": [
+            {"metadata": {"name": "checkout-1"},
+             "spec": {"nodeName": "worker-a"},
+             "status": {"phase": "Running", "containerStatuses": [
+                 {"name": "server", "containerID": "containerd://" + "c" * 64}
+             ]}}
+        ]}), "")
+        command.side_effect = [
+            CompletedProcess([], 0, json.dumps({"items": [
+                {"metadata": {"name": "checkout-1"},
+                 "spec": {"nodeName": "worker-a"},
+                 "status": {"phase": "Running", "containerStatuses": [
+                     {"name": "server", "containerID": "containerd://" + "c" * 64}
+                 ]}}
+            ]}), ""),
+            CompletedProcess([], 0, json.dumps({"items": [
+                {"metadata": {"name": "chaos-daemon-worker-a"},
+                 "spec": {"nodeName": "worker-a"},
+                 "status": {"phase": "Running"}}
+            ]}), ""),
+        ]
+
+        context = checkout_netns_context(context_name="doks-test")
+
+        self.assertEqual(context["pid"], 900)
+        self.assertEqual(context["chaos_daemon"], "chaos-daemon-worker-a")
+        resolve_pid.assert_called_once_with(
+            "c" * 64, "chaos-daemon-worker-a", "kubectl", "doks-test"
+        )
+
     def test_service_unavailability_waits_for_terminating_pods(self) -> None:
         state = {
             "desired_replicas": 0,
@@ -213,6 +286,27 @@ vip_port
         ]
 
         require_exclusive_environment()
+
+    @patch("scripts.experiment.fault_smoke.kube_json")
+    @patch("scripts.experiment.fault_smoke.BACKEND", "doks")
+    @patch.dict("os.environ", {"DO_NODE_COUNT": "2"})
+    def test_doks_exclusive_runtime_checks_only_expected_ready_nodes(self, kube_json_mock) -> None:
+        kube_json_mock.return_value = {"items": [
+            {"metadata": {"name": "worker-a"}, "status": {"conditions": [
+                {"type": "Ready", "status": "True"}
+            ]}},
+            {"metadata": {"name": "worker-b"}, "status": {"conditions": [
+                {"type": "Ready", "status": "True"}
+            ]}},
+        ]}
+        require_exclusive_environment()
+        kube_json_mock.assert_called_once_with("get", "nodes")
+
+    @patch("scripts.experiment.fault_smoke.kube_json", return_value={"items": []})
+    @patch("scripts.experiment.fault_smoke.BACKEND", "doks")
+    def test_doks_runtime_node_count_gate_fails_closed(self, _kube_json_mock) -> None:
+        with self.assertRaisesRegex(FaultSmokeError, "node count mismatch"):
+            require_exclusive_environment()
 
     @patch("scripts.experiment.fault_smoke.command")
     def test_other_running_kind_cluster_breaks_exclusive_runtime(self, command) -> None:

@@ -12,6 +12,15 @@ require_tools
 require_cluster
 require_exclusive_kind_runtime
 
+backend="${EXPERIMENT_BACKEND:-kind}"
+image_prefix="${EXPERIMENT_IMAGE_PREFIX_OVERRIDE:-$EXPERIMENT_IMAGE_PREFIX}"
+registry_name="${DO_REGISTRY_NAME:-}"
+if [[ "$backend" == "doks" ]]; then
+  [[ -n "$registry_name" ]] || fail "DO_REGISTRY_NAME é obrigatório no backend DOKS"
+  doctl_bin="${DOCTL_BIN:-doctl}"
+  "$doctl_bin" registries login "$registry_name" --expiry-seconds 3600
+fi
+
 revision="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 "$DEPLOY_DIR/build-images.sh"
 
@@ -29,7 +38,7 @@ services=(
 )
 images=()
 for service in "${services[@]}"; do
-  image="$EXPERIMENT_IMAGE_PREFIX/$service:$revision"
+  image="$image_prefix/$service:$revision"
   actual_revision="$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
   [[ "$actual_revision" == "$revision" ]] || {
     printf 'ERROR: revision OCI incorreta em %s: %s\n' "$image" "$actual_revision" >&2
@@ -38,18 +47,19 @@ for service in "${services[@]}"; do
   images+=("$image")
 done
 
-"$KIND_BIN" load docker-image --name "$KIND_CLUSTER_NAME" "${images[@]}"
-node_names="$(docker ps --filter "label=io.x-k8s.kind.cluster=$KIND_CLUSTER_NAME" --format '{{.Names}}')"
-[[ "$(printf '%s\n' "$node_names" | sed '/^[[:space:]]*$/d' | wc -l)" -eq 1 ]] || \
-  fail "esperado exatamente um node Kind em execução: $node_names"
-node_name="$(printf '%s\n' "$node_names" | sed '/^[[:space:]]*$/d')"
-for image in "${images[@]}"; do
-  image_identity="$(docker image save "$image" | python3 "$DEPLOY_DIR/image_config_digest.py")"
-  local_config_digest="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["config_digest"])' <<<"$image_identity")"
-  local_image_manifest_digest="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["index_manifest_digest"])' <<<"$image_identity")"
-  [[ "$local_image_manifest_digest" =~ ^sha256:[0-9a-f]{64}$ ]] || \
-    fail "Docker image manifest digest inválido para $image"
-  docker exec "$node_name" crictl inspecti "$image" | python3 -c '
+if [[ "$backend" == "kind" ]]; then
+  "$KIND_BIN" load docker-image --name "$KIND_CLUSTER_NAME" "${images[@]}"
+  node_names="$(docker ps --filter "label=io.x-k8s.kind.cluster=$KIND_CLUSTER_NAME" --format '{{.Names}}')"
+  [[ "$(printf '%s\n' "$node_names" | sed '/^[[:space:]]*$/d' | wc -l)" -eq 1 ]] || \
+    fail "esperado exatamente um node Kind em execução: $node_names"
+  node_name="$(printf '%s\n' "$node_names" | sed '/^[[:space:]]*$/d')"
+  for image in "${images[@]}"; do
+    image_identity="$(docker image save "$image" | python3 "$DEPLOY_DIR/image_config_digest.py")"
+    local_config_digest="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["config_digest"])' <<<"$image_identity")"
+    local_image_manifest_digest="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["index_manifest_digest"])' <<<"$image_identity")"
+    [[ "$local_image_manifest_digest" =~ ^sha256:[0-9a-f]{64}$ ]] || \
+      fail "Docker image manifest digest inválido para $image"
+    docker exec "$node_name" crictl inspecti "$image" | python3 -c '
 import json, sys
 expected_config, revision, reference = sys.argv[1:]
 data = json.load(sys.stdin)
@@ -59,13 +69,36 @@ repo_tags = status.get("repoTags", [])
 if status.get("id") != expected_config or labels.get("org.opencontainers.image.revision") != revision or "docker.io/" + reference not in repo_tags:
     raise SystemExit("Kind image verification failed for " + reference)
 ' "$local_config_digest" "$revision" "$image"
-  [[ -n "$local_image_manifest_digest" ]] || fail "Docker image manifest não identificado para $image"
-done
+    [[ -n "$local_image_manifest_digest" ]] || fail "Docker image manifest não identificado para $image"
+  done
+elif [[ "$backend" == "doks" ]]; then
+  for image in "${images[@]}"; do
+    docker push "$image"
+    local_digest="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+      | awk -v prefix="$image_prefix/" 'index($0, prefix) == 1 {print; exit}')"
+    python3 -c 'import re,sys; sys.exit(0 if re.fullmatch(re.escape(sys.argv[1])+r"/[^@]+@sha256:[0-9a-f]{64}",sys.argv[2]) else 1)' \
+      "$image_prefix" "$local_digest" || \
+      fail "registry digest não encontrado após push para $image"
+  done
+else
+  fail "backend experimental desconhecido: $backend"
+fi
 
 "$KUBECTL_BIN" --context "$KIND_CONTEXT" create namespace "$SUT_NAMESPACE" --dry-run=client -o yaml \
   | "$KUBECTL_BIN" --context "$KIND_CONTEXT" apply -f -
-manifest="$("$KUBECTL_BIN" kustomize --load-restrictor=LoadRestrictionsNone "$REPO_ROOT/kustomize/experiment-v2")"
+if [[ "$backend" == "doks" ]]; then
+  registry_secret="$("${DOCTL_BIN:-doctl}" registries kubernetes-manifest "$registry_name" \
+    --namespace "$SUT_NAMESPACE" --name "registry-${registry_name}")"
+  "$KUBECTL_BIN" --context "$KIND_CONTEXT" apply -f - <<<"$registry_secret"
+  "$KUBECTL_BIN" --context "$KIND_CONTEXT" -n "$SUT_NAMESPACE" patch serviceaccount default \
+    --type merge -p "{\"imagePullSecrets\":[{\"name\":\"registry-${registry_name}\"}]}"
+fi
+app_kustomize_root="${EXPERIMENT_APP_KUSTOMIZE_ROOT:-$REPO_ROOT/kustomize/experiment-v2}"
+manifest="$("$KUBECTL_BIN" kustomize --load-restrictor=LoadRestrictionsNone "$app_kustomize_root")"
 manifest="$(printf '%s\n' "$manifest" | sed "s/:EXPERIMENT_REVISION/:$revision/g")"
+if [[ "$backend" == "doks" ]]; then
+  manifest="$(printf '%s\n' "$manifest" | python3 "$DEPLOY_DIR/rewrite_image_prefix.py" "$image_prefix")"
+fi
 if grep -q 'EXPERIMENT_REVISION' <<<"$manifest"; then
   fail "manifesto ainda contém EXPERIMENT_REVISION não resolvido"
 fi

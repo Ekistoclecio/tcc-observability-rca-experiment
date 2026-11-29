@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 # shellcheck source=../../../config/experiment/environment/versions.env
 source "$REPO_ROOT/config/experiment/environment/versions.env"
+EXPERIMENT_IMAGE_PREFIX="${EXPERIMENT_IMAGE_PREFIX_OVERRIDE:-$EXPERIMENT_IMAGE_PREFIX}"
 
 if [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
   printf 'ERROR: imagens experimentais exigem working tree limpa.\n' >&2
