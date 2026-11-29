@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:25:42.112Z",
+      "latency_ms": 7538.865,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:25:34.573Z"
+    }
+  ],
+  "created_at": 1795994734.0,
+  "estimated_cost_usd": "0.0235748",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7540.604,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_7c1febd5ca931cb051f8",
+          "ev_80d898a43d94dcca1fef",
+          "ev_558572d48e7875999ee6",
+          "ev_a1dc60c52c6e440658ba",
+          "ev_7727d71d818b269daeec",
+          "ev_7011ea723f2e5446fbdb",
+          "ev_70349790bdbe1d864427"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR on home, product, cart, and checkout routes even though their downstream calls complete successfully and frontend request metrics show SUCCESS. This points to an error in frontend request handling rather than an unavailable dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_006f55da818e1b809cad",
+          "ev_ce23c69027fad8cf55a4",
+          "ev_c7edb053f04c7dce0850",
+          "ev_c9e89eb766c7639f9547"
+        ],
+        "explanation": "Frontend-to-currency Convert calls average 7.36 ms while currencyservice handles them in about 0.27 ms; traces also show client calls lasting tens of milliseconds against sub-millisecond server spans, consistent with latency on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.67,
+        "evidence_ids": [
+          "ev_f5bc62939bf03eec86a9",
+          "ev_45d6565efff045394ba8",
+          "ev_e9ef125ae0f0e69a0519",
+          "ev_02d7a2a3a7898057c406"
+        ],
+        "explanation": "Checkout's PaymentService/Charge client duration averages about 40 ms, whereas paymentservice's server duration averages about 0.66 ms; individual traces show the same client/server gap, suggesting latency between the services.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.96,\"evidence_ids\":[\"ev_7c1febd5ca931cb051f8\",\"ev_80d898a43d94dcca1fef\",\"ev_558572d48e7875999ee6\",\"ev_a1dc60c52c6e440658ba\",\"ev_7727d71d818b269daeec\",\"ev_7011ea723f2e5446fbdb\",\"ev_70349790bdbe1d864427\"],\"explanation\":\"Frontend server spans repeatedly report ERROR on home, product, cart, and checkout routes even though their downstream calls complete successfully and frontend request metrics show SUCCESS. This points to an error in frontend request handling rather than an unavailable dependency.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.79,\"evidence_ids\":[\"ev_006f55da818e1b809cad\",\"ev_ce23c69027fad8cf55a4\",\"ev_c7edb053f04c7dce0850\",\"ev_c9e89eb766c7639f9547\"],\"explanation\":\"Frontend-to-currency Convert calls average 7.36 ms while currencyservice handles them in about 0.27 ms; traces also show client calls lasting tens of milliseconds against sub-millisecond server spans, consistent with latency on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.67,\"evidence_ids\":[\"ev_f5bc62939bf03eec86a9\",\"ev_45d6565efff045394ba8\",\"ev_e9ef125ae0f0e69a0519\",\"ev_02d7a2a3a7898057c406\"],\"explanation\":\"Checkout's PaymentService/Charge client duration averages about 40 ms, whereas paymentservice's server duration averages about 0.66 ms; individual traces show the same client/server gap, suggesting latency between the services.\"}]}",
+  "request_fingerprint": "6f208ee5bad664fab38e87819cbcda5903f10695fa70227f19abcdfea4eec496",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_033e92c9aa21f5fc016b0cb46eebec87d2a77b57307bd844f2",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184464,
+    "cache_write_tokens": 184464,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0235748",
+    "input_tokens": 184467,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1033,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 185500
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

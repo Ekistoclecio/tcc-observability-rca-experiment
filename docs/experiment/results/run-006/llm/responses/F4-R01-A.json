@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:25:08.386Z",
+      "latency_ms": 8481.203,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:24:59.905Z"
+    }
+  ],
+  "created_at": 1795994700.0,
+  "estimated_cost_usd": "0.020497425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 8482.779,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_dc185f7df0015d06db94",
+          "ev_23a927e54ef0a6544a81",
+          "ev_0f80f9c13833a6b73763",
+          "ev_ec63aa4b65ac1afb4e4c",
+          "ev_d30c19d85d88f19efcad",
+          "ev_2225ad65d1aa4adf0a91"
+        ],
+        "explanation": "Payment charge failures recur in logs and server traces; the checkout caller receives corresponding errors, while payment CPU is low and the charge handler responds quickly.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_2225ad65d1aa4adf0a91",
+          "ev_9b108d8a4210c38bd8b1",
+          "ev_8324fb46608189de993f",
+          "ev_16c6c1aa6025cbf7472a"
+        ],
+        "explanation": "PlaceOrder has eight errors versus one success, and error traces show the failure occurring after cart, shipping, and currency calls succeed, at the payment charge step.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_552698bcbe7297779f0a",
+          "ev_b862e2e9a3e9e1457300",
+          "ev_9b2562896ba8d107473b",
+          "ev_267d0738c887b04822da",
+          "ev_4245120ae0f26581012f"
+        ],
+        "explanation": "Frontend traces and metrics report errors across checkout, cart, product, and home requests, even though their observed downstream calls commonly succeed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.98,\"evidence_ids\":[\"ev_dc185f7df0015d06db94\",\"ev_23a927e54ef0a6544a81\",\"ev_0f80f9c13833a6b73763\",\"ev_ec63aa4b65ac1afb4e4c\",\"ev_d30c19d85d88f19efcad\",\"ev_2225ad65d1aa4adf0a91\"],\"explanation\":\"Payment charge failures recur in logs and server traces; the checkout caller receives corresponding errors, while payment CPU is low and the charge handler responds quickly.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.88,\"evidence_ids\":[\"ev_2225ad65d1aa4adf0a91\",\"ev_9b108d8a4210c38bd8b1\",\"ev_8324fb46608189de993f\",\"ev_16c6c1aa6025cbf7472a\"],\"explanation\":\"PlaceOrder has eight errors versus one success, and error traces show the failure occurring after cart, shipping, and currency calls succeed, at the payment charge step.\"},{\"rank\":3,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_552698bcbe7297779f0a\",\"ev_b862e2e9a3e9e1457300\",\"ev_9b2562896ba8d107473b\",\"ev_267d0738c887b04822da\",\"ev_4245120ae0f26581012f\"],\"explanation\":\"Frontend traces and metrics report errors across checkout, cart, product, and home requests, even though their observed downstream calls commonly succeed.\"}]}",
+  "request_fingerprint": "ff5da03197bffeb91b7c33a7023bf34d21011224513affb2814f6fe51bdb805e",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0549484a6bcadc02016b0cb44c5dfc87d2a9f46d3186a7f5d4",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 159449,
+    "cache_write_tokens": 159449,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020497425",
+    "input_tokens": 159452,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1132,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 643,
+    "total_tokens": 160584
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

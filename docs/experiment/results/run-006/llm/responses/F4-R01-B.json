@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:25:34.520Z",
+      "latency_ms": 9287.022,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:25:21.646Z"
+    }
+  ],
+  "created_at": 1795994724.0,
+  "estimated_cost_usd": "0.03244155",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9288.787,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_99f712b64e346b9b53a9",
+          "ev_01b925e49ecd4fac929c",
+          "ev_f73729254ac078444838",
+          "ev_873916b6549896b22147"
+        ],
+        "explanation": "PaymentService repeatedly logs “Payment charge failed”; traces show Charge returning gRPC INTERNAL (status 13), directly explaining the failed checkouts.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_f37154e685ac76af81fa",
+          "ev_ab3804a039cd5f5eb541",
+          "ev_3e97d640e27d690611f8"
+        ],
+        "explanation": "PlaceOrder reports errors across eight requests and returns gRPC INTERNAL; telemetry places the failure downstream at the payment charge.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_b979dbab728d16123079",
+          "ev_5479f6ce934c514ed7e1",
+          "ev_981c9b8dfb4731210dee",
+          "ev_6d651adb92931b8b5852"
+        ],
+        "explanation": "Checkout requests repeatedly return HTTP 500 with errors identifying the failed payment charge; this is consistent with a propagated downstream exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_99f712b64e346b9b53a9\",\n        \"ev_01b925e49ecd4fac929c\",\n        \"ev_f73729254ac078444838\",\n        \"ev_873916b6549896b22147\"\n      ],\n      \"explanation\": \"PaymentService repeatedly logs “Payment charge failed”; traces show Charge returning gRPC INTERNAL (status 13), directly explaining the failed checkouts.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_f37154e685ac76af81fa\",\n        \"ev_ab3804a039cd5f5eb541\",\n        \"ev_3e97d640e27d690611f8\"\n      ],\n      \"explanation\": \"PlaceOrder reports errors across eight requests and returns gRPC INTERNAL; telemetry places the failure downstream at the payment charge.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.61,\n      \"evidence_ids\": [\n        \"ev_b979dbab728d16123079\",\n        \"ev_5479f6ce934c514ed7e1\",\n        \"ev_981c9b8dfb4731210dee\",\n        \"ev_6d651adb92931b8b5852\"\n      ],\n      \"explanation\": \"Checkout requests repeatedly return HTTP 500 with errors identifying the failed payment charge; this is consistent with a propagated downstream exception.\"\n    }\n  ]\n}",
+  "request_fingerprint": "320bf7019cc8de22d4ec536dc8dc6019c4ab84077f5875bd1d88b17f4bed6fb5",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a6f9154c192755a016b0cb4649b5487d2a66f02c76a87babc",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 255090,
+    "cache_write_tokens": 255090,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03244155",
+    "input_tokens": 255093,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1110,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 566,
+    "total_tokens": 256203
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

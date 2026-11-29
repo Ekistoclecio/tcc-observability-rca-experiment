@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:24:23.984Z",
+      "latency_ms": 5717.552,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:24:14.679Z"
+    }
+  ],
+  "created_at": 1795994658.0,
+  "estimated_cost_usd": "0.00986805",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 5720.54,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_56d3c8ddbabca2b8ee0e",
+          "ev_4e43a964969b77ffd9ee",
+          "ev_1b0b3b0f0c08f2084083"
+        ],
+        "explanation": "Cart requests repeatedly fail after Redis operations time out; the log reports UnableToConnect to redis-cart:6379, while traces show failed Redis GETs lasting about 5 seconds.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_062dee6dbf42baac4db3",
+          "ev_8c097480727a2b7fd1f0",
+          "ev_54538c1bd8f1e2e06577"
+        ],
+        "explanation": "CartService GetCart and AddItem repeatedly return errors that propagate to frontend requests; its observed CPU utilization is low, making saturation unlikely.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.66,
+        "evidence_ids": [
+          "ev_4e43a964969b77ffd9ee",
+          "ev_7b2daa7ca5ecd3c40c6c",
+          "ev_a2b942a4292bb93a3ac5"
+        ],
+        "explanation": "Failed Redis GET and GET/SET calls from CartService take roughly 5.2–5.7 seconds, consistent with severe delay or connection failure on this dependency path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_56d3c8ddbabca2b8ee0e\",\"ev_4e43a964969b77ffd9ee\",\"ev_1b0b3b0f0c08f2084083\"],\"explanation\":\"Cart requests repeatedly fail after Redis operations time out; the log reports UnableToConnect to redis-cart:6379, while traces show failed Redis GETs lasting about 5 seconds.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.82,\"evidence_ids\":[\"ev_062dee6dbf42baac4db3\",\"ev_8c097480727a2b7fd1f0\",\"ev_54538c1bd8f1e2e06577\"],\"explanation\":\"CartService GetCart and AddItem repeatedly return errors that propagate to frontend requests; its observed CPU utilization is low, making saturation unlikely.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.66,\"evidence_ids\":[\"ev_4e43a964969b77ffd9ee\",\"ev_7b2daa7ca5ecd3c40c6c\",\"ev_a2b942a4292bb93a3ac5\"],\"explanation\":\"Failed Redis GET and GET/SET calls from CartService take roughly 5.2–5.7 seconds, consistent with severe delay or connection failure on this dependency path.\"}]}",
+  "request_fingerprint": "2dfc13ea8cf3dfee7ce68a11f421d510909130f0ccfd238c4e586cc15181e252",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0ef3c3c6facc72c5016b0cb422065c87d2955c6496d54a8a8b",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 75902,
+    "cache_write_tokens": 75902,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.00986805",
+    "input_tokens": 75905,
+    "long_context_pricing_applied": false,
+    "output_tokens": 760,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 344,
+    "total_tokens": 76665
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

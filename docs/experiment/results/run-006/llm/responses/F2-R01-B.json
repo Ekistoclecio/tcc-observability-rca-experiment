@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:24:14.651Z",
+      "latency_ms": 18352.041,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:23:56.299Z"
+    }
+  ],
+  "created_at": 1795994637.0,
+  "estimated_cost_usd": "0.0736701",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 18353.751,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_3053f089de890cfded5e",
+          "ev_7d680de0d28e9cbe6571",
+          "ev_d7cc147e06b50649e435",
+          "ev_7ee999fc96674de42d0e"
+        ],
+        "explanation": "Checkout-to-payment client calls take about 103 ms, while payment server spans average about 1 ms; the corresponding request-duration metrics show the same large gap.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_216f9f8e222f9993d790",
+          "ev_9507c36360759014cfbf",
+          "ev_02ae7e9589df6d89e0b6"
+        ],
+        "explanation": "Convert server spans show intermittent latency spikes of roughly 36–65 ms, unlike the mostly sub-millisecond to few-millisecond calls.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CurrencyService/Convert",
+          "peer_service": null,
+          "service": "currencyservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.63,
+        "evidence_ids": [
+          "ev_8b895455d081987cd326",
+          "ev_6b8ec579075e60a1cfd9"
+        ],
+        "explanation": "Some frontend-to-currency Convert client spans take 35–48 ms, indicating intermittent delay on this call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.96,\"evidence_ids\":[\"ev_3053f089de890cfded5e\",\"ev_7d680de0d28e9cbe6571\",\"ev_d7cc147e06b50649e435\",\"ev_7ee999fc96674de42d0e\"],\"explanation\":\"Checkout-to-payment client calls take about 103 ms, while payment server spans average about 1 ms; the corresponding request-duration metrics show the same large gap.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"currencyservice\",\"peer_service\":null,\"operation\":\"hipstershop.CurrencyService/Convert\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.76,\"evidence_ids\":[\"ev_216f9f8e222f9993d790\",\"ev_9507c36360759014cfbf\",\"ev_02ae7e9589df6d89e0b6\"],\"explanation\":\"Convert server spans show intermittent latency spikes of roughly 36–65 ms, unlike the mostly sub-millisecond to few-millisecond calls.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.63,\"evidence_ids\":[\"ev_8b895455d081987cd326\",\"ev_6b8ec579075e60a1cfd9\"],\"explanation\":\"Some frontend-to-currency Convert client spans take 35–48 ms, indicating intermittent delay on this call path.\"}]}",
+  "request_fingerprint": "e9057926ded24252ac285306db1eaa2b408e8020eebf710862e83bc50c9c1426",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0cc225ac3f2b35b1016b0cb40dbdc887d287e77ce9589f61a9",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287190,
+    "cache_write_tokens": 287190,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0736701",
+    "input_tokens": 287193,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2496,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 2106,
+    "total_tokens": 289689
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

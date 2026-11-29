@@ -1,0 +1,137 @@
+{
+  "F1": {
+    "R01": {
+      "confirmed_end": "2026-11-29T23:05:29.113481Z",
+      "confirmed_start": "2026-11-29T23:04:20.785950Z",
+      "execution_eligible": true,
+      "fault_id": "F1-R01",
+      "fault_type": "cpu_saturation",
+      "ineligibility_reason": null,
+      "injection_confirmation": {
+        "control_plane_check": "Chaos Mesh Selected and AllInjected conditions",
+        "evidence": "{\"conditions\": {\"conditions\": [{\"status\": \"False\", \"type\": \"Paused\"}, {\"status\": \"True\", \"type\": \"Selected\"}, {\"status\": \"True\", \"type\": \"AllInjected\"}, {\"status\": \"False\", \"type\": \"AllRecovered\"}], \"experiment\": {\"containerRecords\": [{\"events\": [{\"operation\": \"Apply\", \"timestamp\": \"2026-11-29T23:04:22Z\", \"type\": \"Succeeded\"}], \"id\": \"online-boutique/checkoutservice-59b6688985-vlzfs/server\", \"injectedCount\": 1, \"phase\": \"Injected\", \"recoveredCount\": 0, \"selectorKey\": \".\"}], \"desiredPhase\": \"Run\"}, \"instances\": {\"online-boutique/checkoutservice-59b6688985-vlzfs/server\": {\"memoryStartTime\": \"1970-01-01T00:00:00Z\", \"startTime\": \"2026-11-29T23:04:21Z\", \"uid\": \"5776\"}}}, \"external_target\": null}",
+        "observed_at": "2026-11-29T23:04:20.785950Z"
+      },
+      "recovery_confirmation": {
+        "control_plane_check": "target restored and fault control absent",
+        "evidence": "{\"resource_absent\": true}",
+        "observed_at": "2026-11-29T23:05:29.113481Z"
+      },
+      "requested_start": "2026-11-29T23:04:18.596156Z",
+      "root_location": {
+        "kind": "service",
+        "value": "checkoutservice"
+      },
+      "schema_version": "1.0",
+      "status": "RECOVERED"
+    }
+  },
+  "F2": {
+    "R01": {
+      "confirmed_end": "2026-11-29T23:09:09.405127Z",
+      "confirmed_start": "2026-11-29T23:07:54.215822Z",
+      "execution_eligible": true,
+      "fault_id": "F2-R01",
+      "fault_type": "network_latency",
+      "ineligibility_reason": null,
+      "injection_confirmation": {
+        "control_plane_check": "F2 ClusterIP:port ipset classifier and netem packet counters increased",
+        "evidence": "{\"chaos_mesh\": {\"control_plane_check\": \"Chaos Mesh Selected and AllInjected conditions\", \"evidence\": \"{\\\"conditions\\\": {\\\"conditions\\\": [{\\\"status\\\": \\\"True\\\", \\\"type\\\": \\\"Selected\\\"}, {\\\"status\\\": \\\"True\\\", \\\"type\\\": \\\"AllInjected\\\"}, {\\\"status\\\": \\\"False\\\", \\\"type\\\": \\\"AllRecovered\\\"}, {\\\"status\\\": \\\"False\\\", \\\"type\\\": \\\"Paused\\\"}], \\\"experiment\\\": {\\\"containerRecords\\\": [{\\\"events\\\": [{\\\"operation\\\": \\\"Apply\\\", \\\"timestamp\\\": \\\"2026-11-29T23:07:22Z\\\", \\\"type\\\": \\\"Succeeded\\\"}], \\\"id\\\": \\\"online-boutique/checkoutservice-59b6688985-vlzfs\\\", \\\"injectedCount\\\": 1, \\\"phase\\\": \\\"Injected\\\", \\\"recoveredCount\\\": 0, \\\"selectorKey\\\": \\\".\\\"}], \\\"desiredPhase\\\": \\\"Run\\\"}, \\\"instances\\\": {\\\"online-boutique/checkoutservice-59b6688985-vlzfs\\\": 1}}, \\\"external_target\\\": \\\"10.116.72.14:50051\\\"}\"}, \"network_effect\": {\"after\": {\"chaos_output_packets\": 1610, \"classifier_packets\": 41, \"external_target\": \"10.116.72.14:50051\", \"ipset\": {\"classifier_parent\": \"tcc-f_6b27dbfbee7_set_netgt\", \"member\": \"10.116.72.14,tcp:50051\", \"name\": \"tcc-f_6b27dbf_netport_netgt\"}, \"netem\": {\"bytes\": 4309, \"packets\": 41}, \"network_context\": {\"chaos_daemon\": \"chaos-daemon-q9tv6\", \"container_id\": \"b02f4c1560b11a5c4aa52838a1d733a50fec77f3f4ce956eb8128731680560ac\", \"node\": \"application-36472j\", \"pid\": 3772, \"pod\": \"checkoutservice-59b6688985-vlzfs\"}, \"observed_at\": \"2026-11-29T23:07:54.215686Z\"}, \"before\": {\"chaos_output_packets\": 41, \"classifier_packets\": 0, \"external_target\": \"10.116.72.14:50051\", \"ipset\": {\"classifier_parent\": \"tcc-f_6b27dbfbee7_set_netgt\", \"member\": \"10.116.72.14,tcp:50051\", \"name\": \"tcc-f_6b27dbf_netport_netgt\"}, \"netem\": {\"bytes\": 0, \"packets\": 0}, \"network_context\": {\"chaos_daemon\": \"chaos-daemon-q9tv6\", \"container_id\": \"b02f4c1560b11a5c4aa52838a1d733a50fec77f3f4ce956eb8128731680560ac\", \"node\": \"application-36472j\", \"pid\": 3772, \"pod\": \"checkoutservice-59b6688985-vlzfs\"}, \"observed_at\": \"2026-11-29T23:07:27.599975Z\"}, \"confirmation_probe_excluded_from_measurement_window\": true, \"deltas\": {\"classifier_packets\": 41, \"netem_bytes\": 4309, \"netem_packets\": 41}, \"external_target\": \"10.116.72.14:50051\"}}",
+        "observed_at": "2026-11-29T23:07:54.215822Z"
+      },
+      "recovery_confirmation": {
+        "control_plane_check": "target restored and fault control absent",
+        "evidence": "{\"network_recovery\": {\"active_netem\": false, \"active_network_fault_state_removed\": true, \"chaos_output_hook_active\": false, \"classifier_chain_referenced\": false, \"network_context\": {\"chaos_daemon\": \"chaos-daemon-q9tv6\", \"container_id\": \"b02f4c1560b11a5c4aa52838a1d733a50fec77f3f4ce956eb8128731680560ac\", \"node\": \"application-36472j\", \"pid\": 3772, \"pod\": \"checkoutservice-59b6688985-vlzfs\"}, \"orphaned_inert_target_ipsets\": [\"tcc-f_6b27dbf_netport_netgt\"]}, \"resource_absent\": true}",
+        "observed_at": "2026-11-29T23:09:09.405127Z"
+      },
+      "requested_start": "2026-11-29T23:07:18.809989Z",
+      "root_location": {
+        "kind": "service_edge",
+        "value": "checkoutservice -> paymentservice"
+      },
+      "schema_version": "1.0",
+      "status": "RECOVERED"
+    }
+  },
+  "F3": {
+    "R01": {
+      "confirmed_end": "2026-11-29T23:12:32.079551Z",
+      "confirmed_start": "2026-11-29T23:11:08.853497Z",
+      "execution_eligible": true,
+      "fault_id": "F3-R01",
+      "fault_type": "service_unavailable",
+      "ineligibility_reason": null,
+      "injection_confirmation": {
+        "control_plane_check": "Deployment replicas and ready EndpointSlice addresses are zero",
+        "evidence": "{\"desired_replicas\": 0, \"pods\": 0, \"ready_endpoints\": 0, \"ready_replicas\": 0}",
+        "observed_at": "2026-11-29T23:11:08.853497Z"
+      },
+      "recovery_confirmation": {
+        "control_plane_check": "target restored and fault control absent",
+        "evidence": "{\"desired_replicas\": 1, \"ready_endpoints\": 1, \"ready_replicas\": 1}",
+        "observed_at": "2026-11-29T23:12:32.079551Z"
+      },
+      "requested_start": "2026-11-29T23:10:59.859757Z",
+      "root_location": {
+        "kind": "service",
+        "value": "paymentservice"
+      },
+      "schema_version": "1.0",
+      "status": "RECOVERED"
+    }
+  },
+  "F4": {
+    "R01": {
+      "confirmed_end": "2026-11-29T23:02:30.574986Z",
+      "confirmed_start": "2026-11-29T23:01:22.035154Z",
+      "execution_eligible": true,
+      "fault_id": "F4-R01",
+      "fault_type": "application_exception",
+      "ineligibility_reason": null,
+      "injection_confirmation": {
+        "control_plane_check": "F4 flag exists in each Ready paymentservice Pod",
+        "evidence": "{\"paymentservice-7d59b6d6d8-z54r5\": true}",
+        "observed_at": "2026-11-29T23:01:22.035154Z"
+      },
+      "recovery_confirmation": {
+        "control_plane_check": "target restored and fault control absent",
+        "evidence": "{\"flags_absent_by_pod\": {\"paymentservice-7d59b6d6d8-z54r5\": false}, \"pods_unchanged\": {\"paymentservice-7d59b6d6d8-z54r5\": {\"restarts\": 0, \"uid\": \"8250c16b-b342-429b-b218-780f271db25d\"}}}",
+        "observed_at": "2026-11-29T23:02:30.574986Z"
+      },
+      "requested_start": "2026-11-29T23:01:19.135103Z",
+      "root_location": {
+        "kind": "operation",
+        "value": "paymentservice/Charge"
+      },
+      "schema_version": "1.0",
+      "status": "RECOVERED"
+    }
+  },
+  "F5": {
+    "R01": {
+      "confirmed_end": "2026-11-29T22:59:29.249558Z",
+      "confirmed_start": "2026-11-29T22:58:19.126157Z",
+      "execution_eligible": true,
+      "fault_id": "F5-R01",
+      "fault_type": "datastore_unavailable",
+      "ineligibility_reason": null,
+      "injection_confirmation": {
+        "control_plane_check": "Deployment replicas and ready EndpointSlice addresses are zero",
+        "evidence": "{\"desired_replicas\": 0, \"pods\": 0, \"ready_endpoints\": 0, \"ready_replicas\": 0}",
+        "observed_at": "2026-11-29T22:58:19.126157Z"
+      },
+      "recovery_confirmation": {
+        "control_plane_check": "target restored and fault control absent",
+        "evidence": "{\"desired_replicas\": 1, \"ready_endpoints\": 1, \"ready_replicas\": 1}",
+        "observed_at": "2026-11-29T22:59:29.249558Z"
+      },
+      "requested_start": "2026-11-29T22:58:15.105019Z",
+      "root_location": {
+        "kind": "datastore",
+        "value": "redis-cart"
+      },
+      "schema_version": "1.0",
+      "status": "RECOVERED"
+    }
+  }
+}

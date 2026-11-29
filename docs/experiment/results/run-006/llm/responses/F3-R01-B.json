@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-29T23:25:21.586Z",
+      "latency_ms": 13148.8,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-29T23:25:08.437Z"
+    }
+  ],
+  "created_at": 1795994709.0,
+  "estimated_cost_usd": "0.03194155",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13150.454,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_0e03332bbc99b88551f7",
+          "ev_2a49652bf2a5b9781f73",
+          "ev_33623781d3da44a74de3",
+          "ev_0a1736ca9bbc3537c9df",
+          "ev_e887602172f7612bbbf4",
+          "ev_021d1864ff55f6ca3a1f"
+        ],
+        "explanation": "Checkout consistently reports PaymentService/Charge as UNAVAILABLE with connection refused; the payment service logs its gRPC server starting after those failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_955458fc7cb21a03f257",
+          "ev_af9d868fecbdaf7165e9",
+          "ev_7cd8ca1083447f2c3f23",
+          "ev_4cb047c082ce2948e9fd"
+        ],
+        "explanation": "Some frontend-to-currency conversion spans take about 70 ms while their corresponding currency server spans are under 1 ms, consistent with intermittent edge latency.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.32,
+        "evidence_ids": [
+          "ev_8255b2068f992aebffec",
+          "ev_d1002a3bbf5c91c2c9a5",
+          "ev_44c24209a362f3b4dfff",
+          "ev_2a49652bf2a5b9781f73"
+        ],
+        "explanation": "PlaceOrder errors on every observed checkout and returns INTERNAL; the traces show the failure occurs while charging the card, so this may be propagated handling rather than an independent application defect.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_0e03332bbc99b88551f7\",\"ev_2a49652bf2a5b9781f73\",\"ev_33623781d3da44a74de3\",\"ev_0a1736ca9bbc3537c9df\",\"ev_e887602172f7612bbbf4\",\"ev_021d1864ff55f6ca3a1f\"],\"explanation\":\"Checkout consistently reports PaymentService/Charge as UNAVAILABLE with connection refused; the payment service logs its gRPC server starting after those failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.58,\"evidence_ids\":[\"ev_955458fc7cb21a03f257\",\"ev_af9d868fecbdaf7165e9\",\"ev_7cd8ca1083447f2c3f23\",\"ev_4cb047c082ce2948e9fd\"],\"explanation\":\"Some frontend-to-currency conversion spans take about 70 ms while their corresponding currency server spans are under 1 ms, consistent with intermittent edge latency.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.32,\"evidence_ids\":[\"ev_8255b2068f992aebffec\",\"ev_d1002a3bbf5c91c2c9a5\",\"ev_44c24209a362f3b4dfff\",\"ev_2a49652bf2a5b9781f73\"],\"explanation\":\"PlaceOrder errors on every observed checkout and returns INTERNAL; the traces show the failure occurs while charging the card, so this may be propagated handling rather than an independent application defect.\"}]}",
+  "request_fingerprint": "dc795f2ea87ffccadb226cb2713cdea6e2e6918b85e75becab95119d18b429f5",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0997fe66ea7f3bda016b0cb455e23c87d28725b00abf762261",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248654,
+    "cache_write_tokens": 248654,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03194155",
+    "input_tokens": 248657,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1719,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1241,
+    "total_tokens": 250376
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}
