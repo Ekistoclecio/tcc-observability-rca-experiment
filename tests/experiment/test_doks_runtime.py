@@ -131,8 +131,63 @@ class DoksRuntimeTests(unittest.TestCase):
         terraform_environment = runtime._terraform_env()
 
         self.assertEqual(terraform_environment["DIGITALOCEAN_TOKEN"], "alias-secret")
+        self.assertEqual(terraform_environment["DIGITALOCEAN_ACCESS_TOKEN"], "alias-secret")
         self.assertEqual(terraform_environment["DO_API_TOKEN"], "alias-secret")
         self.assertNotIn("alias-secret", runtime._redact("alias-secret"))
+
+    @patch("scripts.experiment.doks_runtime.secrets.token_hex", return_value="a1b2c3d4")
+    @patch("scripts.experiment.doks_runtime.subprocess.run")
+    def test_plan_only_authenticates_plans_and_removes_temporary_state(self, run, _token):
+        runtime = DoksRuntime(
+            DoksOptions("nyc1", "1.35.10-do.0"),
+            terraform="terraform-test",
+            doctl="doctl-test",
+            environment={"PATH": "/bin", "DO_API_TOKEN": "test-token"},
+            module=self.module,
+            state_root=self.state_root,
+        )
+
+        def fake_run(argv, **kwargs):
+            if argv[:2] == ["terraform-test", "version"]:
+                return CompletedProcess(argv, 0, '{"terraform_version":"1.17.2"}', "")
+            if argv[:3] == ["doctl-test", "account", "get"]:
+                self.assertEqual(kwargs["env"]["DIGITALOCEAN_ACCESS_TOKEN"], "test-token")
+                return CompletedProcess(argv, 0, '{"account":{}}', "")
+            if argv[0] == "terraform-test":
+                if "plan" in argv:
+                    return CompletedProcess(
+                        argv, 0, "Plan: 5 to add, 0 to change, 0 to destroy.\n", ""
+                    )
+                return CompletedProcess(argv, 0, "", "")
+            self.fail(f"unexpected command: {argv}")
+
+        run.side_effect = fake_run
+        output = runtime.plan_only()
+
+        self.assertIn("5 to add", output)
+        self.assertFalse(runtime.state_dir.exists())
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertTrue(any("plan" in command for command in commands))
+        self.assertFalse(any("apply" in command for command in commands))
+        self.assertFalse(any("registries" in command for command in commands))
+
+    @patch("scripts.experiment.doks_runtime.subprocess.run")
+    def test_normal_preflight_requires_registry_but_plan_preflight_does_not(self, run):
+        runtime = DoksRuntime(
+            DoksOptions("nyc1", "1.35.10-do.0"),
+            terraform="terraform-test",
+            doctl="doctl-test",
+            environment={"PATH": "/bin", "DO_API_TOKEN": "test-token"},
+            module=self.module,
+            state_root=self.state_root,
+        )
+        run.side_effect = [
+            CompletedProcess([], 0, '{"terraform_version":"1.17.2"}', ""),
+            CompletedProcess([], 0, '{"account":{}}', ""),
+        ]
+        with self.assertRaisesRegex(DoksRuntimeError, "Container Registry"):
+            runtime.preflight()
+        self.assertEqual(run.call_count, 2)
 
     @patch("scripts.experiment.doks_runtime.subprocess.run")
     def test_cleanup_destroys_only_private_terraform_state(self, run):

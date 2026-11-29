@@ -251,3 +251,42 @@ def check_runtime_dependencies(
         raise DependencyPreflightError("Runtime dependency preflight failed:\n" +
                                        "\n".join(f"- {issue}" for issue in issues))
     return notes
+
+
+def check_doks_plan_dependencies(
+    environment: Mapping[str, str], pinned: Mapping[str, Any]
+) -> None:
+    """Check only the CLIs needed to authenticate and render a DOKS Terraform plan."""
+    issues: list[str] = []
+    expected = (
+        (environment.get("DOCTL_BIN", "doctl"), "doctl", str(pinned["DOCTL_VERSION"])),
+        (environment.get("TERRAFORM_BIN", "terraform"), "Terraform",
+         str(pinned["TERRAFORM_VERSION"])),
+    )
+    resolved: dict[str, str] = {}
+    for command, label, version in expected:
+        path = _resolve_command(command, environment.get("PATH"))
+        if path is None:
+            issues.append(f"{label}: executable {command!r} not found (expected {version}).")
+        else:
+            resolved[command] = path
+    for command, label, version in expected:
+        if command not in resolved:
+            continue
+        args = [command, "version", "-json"] if label == "Terraform" else [command, "version"]
+        output, error = _run_version(args, environment)
+        if error:
+            issues.append(f"{label}: version check failed ({error}); expected {version}.")
+        elif label == "Terraform":
+            try:
+                actual = json.loads(output or "")["terraform_version"]
+            except (json.JSONDecodeError, KeyError, TypeError):
+                actual = "unparseable version output"
+            if actual != version:
+                issues.append(f"Terraform: found {actual!r}; expected pinned {version}.")
+        elif f"doctl version {version}" not in (output or ""):
+            issues.append(f"doctl: found {output!r}; expected version {version}.")
+    if issues:
+        raise DependencyPreflightError(
+            "DOKS plan dependency preflight failed:\n" + "\n".join(f"- {item}" for item in issues)
+        )

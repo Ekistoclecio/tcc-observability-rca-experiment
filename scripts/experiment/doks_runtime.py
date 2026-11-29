@@ -36,7 +36,7 @@ class DoksRuntimeError(RuntimeError):
 class DoksOptions:
     region: str
     kubernetes_version: str
-    registry_name: str
+    registry_name: str | None = None
     node_count: int = 6
     node_size: str = "c-4"
 
@@ -45,11 +45,14 @@ class DoksOptions:
             ("region", self.region, r"[a-z0-9-]+"),
             ("Kubernetes version", self.kubernetes_version,
              r"[0-9]+\.[0-9]+\.[0-9]+-do\.[0-9]+"),
-            ("registry name", self.registry_name, r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]"),
             ("node size", self.node_size, r"[a-z0-9-]+"),
         ):
             if not re.fullmatch(pattern, value):
                 raise DoksRuntimeError(f"invalid DOKS {name}: {value!r}")
+        if self.registry_name is not None and not re.fullmatch(
+            r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", self.registry_name
+        ):
+            raise DoksRuntimeError(f"invalid DOKS registry name: {self.registry_name!r}")
         if self.node_size != "c-4":
             raise DoksRuntimeError(
                 "the validated DOKS resource plan currently supports only c-4 "
@@ -83,10 +86,12 @@ class DoksRuntime:
         self.doctl = doctl
         self.kubectl = kubectl
         self.environment = dict(os.environ if environment is None else environment)
-        if not self.environment.get("DIGITALOCEAN_TOKEN", "").strip():
-            alias_token = self.environment.get("DO_API_TOKEN", "").strip()
-            if alias_token:
-                self.environment["DIGITALOCEAN_TOKEN"] = alias_token
+        token = next((self.environment.get(key, "").strip() for key in (
+            "DIGITALOCEAN_TOKEN", "DO_API_TOKEN", "DIGITALOCEAN_ACCESS_TOKEN"
+        ) if self.environment.get(key, "").strip()), "")
+        if token:
+            self.environment.setdefault("DIGITALOCEAN_TOKEN", token)
+            self.environment.setdefault("DIGITALOCEAN_ACCESS_TOKEN", token)
         self.module = module
         self.state_root = state_root
         self.ready_timeout_seconds = ready_timeout_seconds
@@ -146,7 +151,7 @@ class DoksRuntime:
             env=self._terraform_env(),
         )
 
-    def preflight(self) -> None:
+    def preflight(self, *, require_registry: bool = True) -> None:
         token = self.environment.get("DIGITALOCEAN_TOKEN", "").strip()
         if not token:
             raise DoksRuntimeError(
@@ -166,15 +171,20 @@ class DoksRuntime:
                 f"Terraform: found {actual!r}; expected pinned {PINNED_TERRAFORM_VERSION}."
             )
         self._run([self.doctl, "account", "get", "--output", "json"])
-        registry = self._run(
-            [self.doctl, "registries", "get", self.options.registry_name, "--output", "json"]
-        )
-        try:
-            data = json.loads(registry.stdout)
-        except json.JSONDecodeError:
-            raise DoksRuntimeError("doctl returned invalid registry JSON") from None
-        if not data:
-            raise DoksRuntimeError(f"DigitalOcean registry not found: {self.options.registry_name}")
+        if self.options.registry_name:
+            registry = self._run(
+                [self.doctl, "registries", "get", self.options.registry_name, "--output", "json"]
+            )
+            try:
+                data = json.loads(registry.stdout)
+            except json.JSONDecodeError:
+                raise DoksRuntimeError("doctl returned invalid registry JSON") from None
+            if not data:
+                raise DoksRuntimeError(
+                    f"DigitalOcean registry not found: {self.options.registry_name}"
+                )
+        elif require_registry:
+            raise DoksRuntimeError("an existing DigitalOcean Container Registry is required")
         if self.state_dir.exists():
             raise DoksRuntimeError(
                 f"private Terraform state path already exists; refusing to reuse it: {self.state_dir}"
@@ -304,6 +314,25 @@ class DoksRuntime:
             "registry_name": self.options.registry_name,
             "node_roles": node_roles,
         }
+
+    def plan_only(self) -> str:
+        """Validate cloud access and show the Terraform plan without applying it."""
+        self.preflight(require_registry=bool(self.options.registry_name))
+        try:
+            self._terraform_init_and_validate()
+            print("[DOKS/Terraform] Gerando plano; nenhum recurso será criado...", flush=True)
+            result = self._tf(
+                "plan", "-input=false", "-no-color", f"-out={self.plan_file}",
+                *self._variables(), timeout=1800,
+            )
+            output = self._redact(result.stdout)
+            if output:
+                print(output, end="" if output.endswith("\n") else "\n", flush=True)
+            return output
+        finally:
+            # Plan-only owns no remote resources. Do not leave a private plan that
+            # could be mistaken for an applied run or block the next preflight.
+            shutil.rmtree(self.state_dir, ignore_errors=True)
 
     def cleanup(self) -> None:
         if not self.state_dir.exists():

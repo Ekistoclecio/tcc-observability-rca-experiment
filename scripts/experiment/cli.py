@@ -18,7 +18,8 @@ from scripts.experiment.configuration import (
 )
 from scripts.experiment.llm.credentials import verify_env_git_safety
 from scripts.experiment.prerequisites import (
-    DependencyPreflightError, check_git_available, check_runtime_dependencies,
+    DependencyPreflightError, check_doks_plan_dependencies, check_git_available,
+    check_runtime_dependencies,
 )
 from scripts.experiment.doks_runtime import DoksOptions, DoksRuntime, DoksRuntimeError
 
@@ -38,6 +39,7 @@ def _process_environment(environment: dict[str, str]):
         "EXPERIMENT_IMAGE_PREFIX_OVERRIDE", "DO_REGISTRY_NAME", "DO_NODE_COUNT",
         "DO_CLUSTER_NAME", "DO_REGION", "DO_KUBERNETES_VERSION", "DO_NODE_SIZE",
         "EXPERIMENT_KUBERNETES_VERSION", "DOCTL_BIN", "TERRAFORM_BIN",
+        "DIGITALOCEAN_ACCESS_TOKEN", "DO_API_TOKEN", "DIGITALOCEAN_TOKEN",
         "KUBECTL_BIN", "KIND_BIN",
     )
     previous = {key: os.environ.get(key) for key in keys}
@@ -90,7 +92,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                    backend: str = "kind", doks_region: str | None = None,
                    doks_kubernetes_version: str | None = None,
                    doks_registry: str | None = None, doks_node_count: int = 6,
-                   doks_node_size: str = "c-4") -> int:
+                   doks_node_size: str = "c-4", plan_only: bool = False) -> int:
     selected_env = (env_file or ROOT / ".env").resolve()
     if not selected_env.is_relative_to(ROOT):
         raise ConfigurationError("configuration file must be inside the repository root")
@@ -106,9 +108,11 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
     config = resolve_config(ROOT, selected_env, os.environ, active_seconds)
     doks_options = None
     if backend == "doks":
-        if not doks_region or not doks_kubernetes_version or not doks_registry:
+        if (not doks_region or not doks_kubernetes_version
+                or (not doks_registry and not plan_only)):
             raise ConfigurationError(
-                "DOKS requires --doks-region, --doks-kubernetes-version, and --doks-registry"
+                "DOKS requires --doks-region and --doks-kubernetes-version; a normal run also "
+                "requires an existing --doks-registry"
             )
         try:
             doks_options = DoksOptions(
@@ -121,6 +125,10 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             raise ConfigurationError(str(exc)) from None
     elif backend != "kind":
         raise ConfigurationError("--backend must be one of: kind, doks")
+    if plan_only and backend != "doks":
+        raise ConfigurationError("--plan-only requires --backend doks")
+    if plan_only and dry_run:
+        raise ConfigurationError("--plan-only and --dry-run cannot be used together")
     print(format_plan(config), flush=True)
     if dry_run:
         if backend == "doks":
@@ -128,18 +136,26 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             print(f"Region: {doks_options.region}")
             print(f"Kubernetes: {doks_options.kubernetes_version}")
             print(f"Node pool: {doks_options.node_count} × {doks_options.node_size} (autoscaling off)")
-            print(f"Registry: {doks_options.registry_name}")
+            print(f"Registry: {doks_options.registry_name or '(not required for dry-run)'}")
         print("\nDRY-RUN: no cluster, fault, OpenAI request, or result run created.")
         return 0
 
     env = os.environ.copy()
     env["EXPERIMENT_BACKEND"] = backend
+    if not env.get("DIGITALOCEAN_ACCESS_TOKEN", "").strip():
+        token = env.get("DO_API_TOKEN", "").strip() or env.get("DIGITALOCEAN_TOKEN", "").strip()
+        if token:
+            env["DIGITALOCEAN_ACCESS_TOKEN"] = token
     kind_bin = env.get("KIND_BIN", "kind")
     versions = ROOT / "config/experiment/environment/versions.env"
     pinned = dotenv_values(versions, encoding="utf-8")
     if not pinned.get("KIND_VERSION") or not pinned.get("KIND_CLUSTER_NAME"):
         raise ConfigurationError("experiment environment version manifest is missing Kind settings")
-    notes = check_runtime_dependencies(env, pinned, backend)
+    if plan_only:
+        check_doks_plan_dependencies(env, pinned)
+        notes = []
+    else:
+        notes = check_runtime_dependencies(env, pinned, backend)
     for note in notes:
         print(f"DEPENDENCY NOTE: {note}", flush=True)
     if backend == "kind":
@@ -152,6 +168,18 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
         print("\n[Preflight] Dependências válidas; runtime Kind exclusivo confirmado.", flush=True)
     else:
         print("\n[Preflight] Dependências válidas; provisionamento DOKS dedicado confirmado.", flush=True)
+
+    if plan_only:
+        runtime = DoksRuntime(
+            doks_options,
+            terraform=env.get("TERRAFORM_BIN", "terraform"),
+            doctl=env.get("DOCTL_BIN", "doctl"),
+            kubectl=env.get("KUBECTL_BIN", "kubectl"),
+            environment=env,
+        )
+        runtime.plan_only()
+        print("\n[Preflight] Plano validado; nenhum cluster ou recurso foi criado.", flush=True)
+        return 0
 
     _require_clean_working_tree()
 
@@ -264,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="validate and print configuration without side effects")
+    parser.add_argument("--plan-only", action="store_true",
+                        help="for DOKS, authenticate and show a Terraform plan without applying it")
     parser.add_argument("--active-seconds", type=float, default=DEFAULT_FAULT_ACTIVE_SECONDS,
                         help="fault active duration, applied uniformly to enabled faults")
     parser.add_argument("--env-file", type=Path, help=argparse.SUPPRESS)
@@ -282,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_experiment(
             args.env_file, args.dry_run, args.active_seconds, args.backend,
             args.doks_region, args.doks_kubernetes_version, args.doks_registry,
-            args.doks_node_count, args.doks_node_size,
+            args.doks_node_count, args.doks_node_size, args.plan_only,
         )
     except ConfigurationError as exc:
         print(f"CONFIGURATION ERROR: {exc}", file=sys.stderr)

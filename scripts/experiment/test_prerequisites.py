@@ -43,6 +43,25 @@ class RuntimeDependencyTests(TestCase):
             )
         self.assertTrue(any("Helm" in note for note in notes))
 
+    def test_doks_plan_checks_only_pinned_cloud_tools(self):
+        def resolve(command, _path):
+            return f"/bin/{command}"
+
+        def run_version(argv, _env, timeout=10):
+            if argv == ["doctl", "version"]:
+                return "doctl version 2.11.0-release", None
+            if argv == ["terraform", "version", "-json"]:
+                return '{"terraform_version":"1.17.2"}', None
+            raise AssertionError(argv)
+
+        pinned = {"DOCTL_VERSION": "2.11.0", "TERRAFORM_VERSION": "1.17.2"}
+        with patch.object(prerequisites, "_resolve_command", side_effect=resolve), \
+             patch.object(prerequisites, "_run_version", side_effect=run_version):
+            prerequisites.check_doks_plan_dependencies(
+                {"PATH": "/bin", "DOCTL_BIN": "doctl", "TERRAFORM_BIN": "terraform"},
+                pinned,
+            )
+
     def test_reports_all_missing_runtime_commands_at_once(self):
         with patch.object(prerequisites, "_resolve_command", return_value=None), \
              patch.object(prerequisites, "check_python_dependencies"):

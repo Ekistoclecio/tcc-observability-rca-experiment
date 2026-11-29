@@ -159,34 +159,29 @@ O processo lê a `.env` da raiz com `override=False`: variáveis já definidas n
 
 O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. O Terraform cria um cluster temporário e exclusivo, com a topologia configurada de seis nós em cinco pools; o runner publica as imagens da revisão atual em um DigitalOcean Container Registry existente e, no cleanup, destrói os recursos registrados no state privado daquela execução.
 
-Instale e fixe `doctl` `2.11.0` e Terraform `1.17.2`, conforme `config/experiment/environment/versions.env`. O provider `digitalocean/digitalocean` está fixado em `2.109.0` e seu lockfile é versionado em `terraform/experiment-v2-doks/.terraform.lock.hcl`; o runner executa `terraform init` e valida o módulo antes do provisionamento. Autentique o `doctl` localmente. O token do provider pode ser exportado como `DIGITALOCEAN_TOKEN` no shell; o runner também aceita `DO_API_TOKEN` no `.env` local, que é ignorado pelo Git. Não coloque o token em arquivos versionados, arquivos Terraform, state versionado ou nesta conversa:
+Instale e fixe `doctl` `2.11.0` e Terraform `1.17.2`, conforme `config/experiment/environment/versions.env`. O provider `digitalocean/digitalocean` está fixado em `2.109.0` e seu lockfile é versionado em `terraform/experiment-v2-doks/.terraform.lock.hcl`; o runner executa `terraform init` e valida o módulo antes do provisionamento. O runner autentica as chamadas do `doctl` e do Terraform com o token local, sem salvar uma credencial adicional no perfil do `doctl`. O token do provider pode ser exportado como `DIGITALOCEAN_TOKEN` no shell; o runner também aceita `DO_API_TOKEN` no `.env` local, que é ignorado pelo Git. Não coloque o token em arquivos versionados, arquivos Terraform, state versionado ou nesta conversa:
 
 ```bash
-doctl auth init
-export DIGITALOCEAN_TOKEN='<token>'
-doctl account get
-doctl kubernetes options regions
-doctl kubernetes options versions
-doctl kubernetes options sizes
-doctl registries list
-terraform version
+RCA_ENABLED=false EVALUATION_ENABLED=false ./run-experiment.sh \
+  --backend doks --doks-region 'nyc1' \
+  --doks-kubernetes-version '1.35.10-do.0' --plan-only
 ```
 
-O runner requer um registry já existente e recebe a região, versão exata do Kubernetes e nome do registry por flags. O plano implementado usa seis workers CPU-Optimized `c-4`: dois para a aplicação, um para cada Jaeger e um para cada backend de observabilidade A/B. Os Jaegers recebem PVCs independentes `do-block-storage`; os recursos e o posicionamento DOKS estão em `kustomize/experiment-v2-doks/`. O Terraform grava seu state, cache de providers e plano em `artifacts/experiment/doks-terraform/<cluster>/`, diretório ignorado pelo Git e restrito ao usuário local. Não apague esse diretório se um `apply` ou `destroy` falhar: ele pode ser necessário para recuperar ou destruir recursos. A execução real em DOKS ainda exige validar a versão de Kubernetes disponível na região, as permissões da conta, o pull do registry e os gates físicos do ambiente.
+O runner requer um registry já existente e recebe a região, versão exata do Kubernetes e nome do registry por flags. `--plan-only` autentica e consulta a conta, valida o módulo e mostra o plano sem executar `apply`; se um registry for informado, também verifica o registry. O registry não é necessário para planejar a infraestrutura, mas é obrigatório para uma execução completa; nenhum cluster é criado. O plano implementado usa seis workers CPU-Optimized `c-4`: dois para a aplicação, um para cada Jaeger e um para cada backend de observabilidade A/B. Os Jaegers recebem PVCs independentes `do-block-storage`; os recursos e o posicionamento DOKS estão em `kustomize/experiment-v2-doks/`. O Terraform grava seu state, cache de providers e plano temporariamente em `artifacts/experiment/doks-terraform/<cluster>/`, diretório ignorado pelo Git e restrito ao usuário local. Não apague esse diretório se um `apply` ou `destroy` falhar: ele pode ser necessário para recuperar ou destruir recursos. A execução real em DOKS ainda exige validar a versão de Kubernetes disponível na região, as permissões da conta, o pull do registry e os gates físicos do ambiente.
 
-Faça primeiro apenas a validação do plano, sem criar recursos:
+Faça primeiro apenas a validação do plano, sem criar recursos. Para o planejamento, região e versão precisam estar disponíveis na conta; a versão deve ser obtida da saída de `doctl kubernetes options versions`. O registry pode ser omitido nesta etapa:
+
+```bash
+RCA_ENABLED=false EVALUATION_ENABLED=false ./run-experiment.sh \
+  --backend doks --doks-region nyc1 \
+  --doks-kubernetes-version 1.35.10-do.0 --plan-only
+```
+
+Use região e versão disponíveis na conta. `--dry-run` apenas mostra a configuração local e não consulta a DigitalOcean; use `--plan-only` para consultar a conta e revisar o Terraform plan antes de qualquer criação. Um registry existente é exigido quando a execução completa for iniciada. Para iniciar uma execução configurada, remova `--plan-only` e mantenha os parâmetros aprovados:
 
 ```bash
 ./run-experiment.sh --backend doks --doks-region nyc1 \
-  --doks-kubernetes-version 1.35.1-do.0 --doks-registry NOME_DO_REGISTRY \
-  --doks-node-count 6 --doks-node-size c-4 --dry-run
-```
-
-Substitua a região, versão e registry por valores realmente disponíveis na conta. Para iniciar uma execução configurada, remova `--dry-run` e mantenha os parâmetros do ambiente aprovados:
-
-```bash
-./run-experiment.sh --backend doks --doks-region nyc1 \
-  --doks-kubernetes-version 1.35.1-do.0 --doks-registry NOME_DO_REGISTRY \
+  --doks-kubernetes-version 1.35.10-do.0 --doks-registry NOME_DO_REGISTRY \
   --doks-node-count 6 --doks-node-size c-4 --active-seconds 60
 ```
 
