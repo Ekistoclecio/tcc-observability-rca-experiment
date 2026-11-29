@@ -97,12 +97,25 @@ app_kustomize_root="${EXPERIMENT_APP_KUSTOMIZE_ROOT:-$REPO_ROOT/kustomize/experi
 manifest="$("$KUBECTL_BIN" kustomize --load-restrictor=LoadRestrictionsNone "$app_kustomize_root")"
 manifest="$(printf '%s\n' "$manifest" | sed "s/:EXPERIMENT_REVISION/:$revision/g")"
 if [[ "$backend" == "doks" ]]; then
-  manifest="$(printf '%s\n' "$manifest" | python3 "$DEPLOY_DIR/rewrite_image_prefix.py" "$image_prefix")"
+  manifest="$(printf '%s\n' "$manifest" | python3 "$DEPLOY_DIR/rewrite_image_prefix.py" \
+    "$image_prefix" --pull-secret-name "registry-${registry_name}")"
 fi
-if grep -q 'EXPERIMENT_REVISION' <<<"$manifest"; then
-  fail "manifesto ainda contém EXPERIMENT_REVISION não resolvido"
+if grep -Eq 'EXPERIMENT_REVISION|EXPERIMENT_REGISTRY_PULL_SECRET' <<<"$manifest"; then
+  fail "manifesto ainda contém placeholder experimental não resolvido"
 fi
 "$KUBECTL_BIN" --context "$KIND_CONTEXT" apply -f - <<<"$manifest"
+
+if [[ "$backend" == "doks" ]]; then
+  pull_secret="registry-${registry_name}"
+  for service in "${services[@]}"; do
+    actual_secret="$("$KUBECTL_BIN" --context "$KIND_CONTEXT" --namespace "$SUT_NAMESPACE" \
+      get serviceaccount "$service" \
+      -o 'jsonpath={.imagePullSecrets[0].name}')"
+    [[ "$actual_secret" == "$pull_secret" ]] || \
+      fail "ServiceAccount $service não está associada ao secret de pull $pull_secret"
+  done
+  printf '[Deploy] Registry pull secret associado às %s ServiceAccounts da aplicação.\n' "${#services[@]}"
+fi
 
 for service in "${services[@]}"; do
   "$KUBECTL_BIN" --context "$KIND_CONTEXT" --namespace "$SUT_NAMESPACE" \

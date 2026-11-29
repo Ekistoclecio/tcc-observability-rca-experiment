@@ -4,6 +4,13 @@ resources:
   - ../../experiment-v2
 patches:
   - target:
+      kind: ServiceAccount
+    patch: |-
+      - op: add
+        path: /imagePullSecrets
+        value:
+          - name: EXPERIMENT_REGISTRY_PULL_SECRET
+  - target:
       kind: Deployment
     patch: |-
       - op: add

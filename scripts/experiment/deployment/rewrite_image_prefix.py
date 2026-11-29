@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rewrite rendered experiment application images to a private registry prefix."""
+"""Rewrite rendered experiment images and registry pull-secret references."""
 
 from __future__ import annotations
 
@@ -10,19 +10,37 @@ import sys
 DEFAULT_PREFIX = "tcc-experiment-v2/"
 
 
-def rewrite_image_prefix(manifest: str, registry_prefix: str) -> str:
+PULL_SECRET_PLACEHOLDER = "EXPERIMENT_REGISTRY_PULL_SECRET"
+
+
+def rewrite_image_prefix(
+    manifest: str,
+    registry_prefix: str,
+    pull_secret_name: str | None = None,
+) -> str:
     prefix = registry_prefix.rstrip("/")
     if not prefix:
         raise ValueError("registry image prefix must not be empty")
-    return manifest.replace("image: " + DEFAULT_PREFIX, "image: " + prefix + "/")
+    rewritten = manifest.replace("image: " + DEFAULT_PREFIX, "image: " + prefix + "/")
+    if pull_secret_name is not None:
+        secret_name = pull_secret_name.strip()
+        if not secret_name:
+            raise ValueError("registry pull-secret name must not be empty")
+        if PULL_SECRET_PLACEHOLDER not in rewritten:
+            raise ValueError("registry pull-secret placeholder not found in manifest")
+        rewritten = rewritten.replace(PULL_SECRET_PLACEHOLDER, secret_name)
+    return rewritten
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("registry_prefix")
+    parser.add_argument("--pull-secret-name")
     args = parser.parse_args()
     try:
-        sys.stdout.write(rewrite_image_prefix(sys.stdin.read(), args.registry_prefix))
+        sys.stdout.write(rewrite_image_prefix(
+            sys.stdin.read(), args.registry_prefix, args.pull_secret_name
+        ))
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
