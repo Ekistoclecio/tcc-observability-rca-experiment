@@ -1,18 +1,35 @@
-"""Provision and clean up one owned DigitalOcean Kubernetes experiment cluster."""
+"""Provision and destroy the run-owned DOKS infrastructure with Terraform."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import json
 import os
+from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
+import time
 from typing import Any, Mapping
+
+from scripts.experiment.configuration import ROOT
+
+
+TERRAFORM_MODULE = ROOT / "terraform/experiment-v2-doks"
+STATE_ROOT = ROOT / "artifacts/experiment/doks-terraform"
+PINNED_TERRAFORM_VERSION = "1.17.2"
+NODE_ROLES = {
+    "application": 2,
+    "jaeger-a": 1,
+    "jaeger-b": 1,
+    "observability-a": 1,
+    "observability-b": 1,
+}
 
 
 class DoksRuntimeError(RuntimeError):
-    """A fail-closed DOKS lifecycle or preflight error."""
+    """A fail-closed DOKS/Terraform lifecycle or preflight error."""
 
 
 @dataclass(frozen=True)
@@ -26,7 +43,8 @@ class DoksOptions:
     def validate(self) -> None:
         for name, value, pattern in (
             ("region", self.region, r"[a-z0-9-]+"),
-            ("Kubernetes version", self.kubernetes_version, r"[0-9]+\.[0-9]+\.[0-9]+-do\.[0-9]+"),
+            ("Kubernetes version", self.kubernetes_version,
+             r"[0-9]+\.[0-9]+\.[0-9]+-do\.[0-9]+"),
             ("registry name", self.registry_name, r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]"),
             ("node size", self.node_size, r"[a-z0-9-]+"),
         ):
@@ -44,48 +62,105 @@ class DoksOptions:
 
 
 class DoksRuntime:
-    """Owns a unique DOKS cluster and never deletes a cluster it did not create."""
+    """Owns one private Terraform state and destroys only resources in that state."""
 
     def __init__(
         self,
         options: DoksOptions,
         *,
+        terraform: str = "terraform",
         doctl: str = "doctl",
         kubectl: str = "kubectl",
         environment: Mapping[str, str] | None = None,
+        module: Path = TERRAFORM_MODULE,
+        state_root: Path = STATE_ROOT,
+        ready_timeout_seconds: int = 1200,
+        poll_interval_seconds: float = 5.0,
     ) -> None:
         options.validate()
         self.options = options
+        self.terraform = terraform
         self.doctl = doctl
         self.kubectl = kubectl
         self.environment = dict(os.environ if environment is None else environment)
+        self.module = module
+        self.state_root = state_root
+        self.ready_timeout_seconds = ready_timeout_seconds
+        self.poll_interval_seconds = poll_interval_seconds
         suffix = secrets.token_hex(4)
         self.cluster_name = f"tcc-experiment-v2-{suffix}"
-        self.context = f"tcc-experiment-v2-{suffix}"
-        self.create_attempted = False
+        self.context = ""
+        self.state_dir = self.state_root / self.cluster_name
+        self.state_file = self.state_dir / "terraform.tfstate"
+        self.tf_data_dir = self.state_dir / "terraform-data"
+        self.plan_file = self.state_dir / "run.tfplan"
+        self.apply_attempted = False
         self.created = False
 
-    def _run(self, argv: list[str], *, check: bool = True, timeout: int = 60) -> subprocess.CompletedProcess[str]:
+    def _redact(self, value: str) -> str:
+        for key in ("DIGITALOCEAN_TOKEN", "DIGITALOCEAN_ACCESS_TOKEN"):
+            token = self.environment.get(key)
+            if token:
+                value = value.replace(token, "[REDACTED]")
+        return value
+
+    def _run(
+        self,
+        argv: list[str],
+        *,
+        check: bool = True,
+        timeout: int = 60,
+        env: Mapping[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         try:
             result = subprocess.run(
                 argv, text=True, capture_output=True, check=False,
-                timeout=timeout, env=self.environment,
+                timeout=timeout, env=dict(env or self.environment),
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise DoksRuntimeError(
-                f"DOKS command failed to run ({type(exc).__name__}): {argv[0]}"
+                f"command failed to run ({type(exc).__name__}): {Path(argv[0]).name}"
             ) from None
         if check and result.returncode:
-            detail = (result.stderr or result.stdout).strip()
-            token = self.environment.get("DIGITALOCEAN_ACCESS_TOKEN")
-            if token:
-                detail = detail.replace(token, "[REDACTED]")
+            detail = self._redact((result.stderr or result.stdout).strip())
+            command = " ".join(self._redact(item) for item in argv)
             raise DoksRuntimeError(
-                f"DOKS command failed ({result.returncode}): {' '.join(argv)}\n{detail}"
+                f"command failed ({result.returncode}): {command}\n{detail}"
             )
         return result
 
+    def _terraform_env(self) -> dict[str, str]:
+        env = self.environment.copy()
+        env["TF_DATA_DIR"] = str(self.tf_data_dir)
+        env["TF_IN_AUTOMATION"] = "1"
+        return env
+
+    def _tf(self, *args: str, timeout: int = 3600) -> subprocess.CompletedProcess[str]:
+        return self._run(
+            [self.terraform, f"-chdir={self.module}", *args],
+            timeout=timeout,
+            env=self._terraform_env(),
+        )
+
     def preflight(self) -> None:
+        token = self.environment.get("DIGITALOCEAN_TOKEN", "").strip()
+        if not token:
+            raise DoksRuntimeError(
+                "DIGITALOCEAN_TOKEN is required by the Terraform provider; export it in the shell "
+                "without placing it in .env or source files"
+            )
+        if not self.module.is_dir():
+            raise DoksRuntimeError(f"Terraform DOKS module is missing: {self.module}")
+        try:
+            actual = json.loads(self._run([self.terraform, "version", "-json"]).stdout)[
+                "terraform_version"
+            ]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            raise DoksRuntimeError("Terraform returned an unreadable version response") from None
+        if actual != PINNED_TERRAFORM_VERSION:
+            raise DoksRuntimeError(
+                f"Terraform: found {actual!r}; expected pinned {PINNED_TERRAFORM_VERSION}."
+            )
         self._run([self.doctl, "account", "get", "--output", "json"])
         registry = self._run(
             [self.doctl, "registries", "get", self.options.registry_name, "--output", "json"]
@@ -96,85 +171,126 @@ class DoksRuntime:
             raise DoksRuntimeError("doctl returned invalid registry JSON") from None
         if not data:
             raise DoksRuntimeError(f"DigitalOcean registry not found: {self.options.registry_name}")
-        clusters = self._run(
-            [self.doctl, "kubernetes", "cluster", "list", "--output", "json"]
+        if self.state_dir.exists():
+            raise DoksRuntimeError(
+                f"private Terraform state path already exists; refusing to reuse it: {self.state_dir}"
+            )
+        stale_states = sorted(
+            path for path in self.state_root.glob("tcc-experiment-v2-*")
+            if path.is_dir() and path != self.state_dir
+        ) if self.state_root.exists() else []
+        if stale_states:
+            raise DoksRuntimeError(
+                "previous Terraform state directories remain; refusing to provision another "
+                "cluster until they are inspected and cleaned: "
+                + ", ".join(str(path) for path in stale_states)
+            )
+
+    def _terraform_init_and_validate(self) -> None:
+        self.state_dir.mkdir(parents=True, mode=0o700)
+        os.chmod(self.state_dir, 0o700)
+        self.tf_data_dir.mkdir(mode=0o700)
+        self._tf(
+            "init", "-input=false", "-no-color", "-lockfile=readonly",
+            f"-backend-config=path={self.state_file}", timeout=1200,
         )
-        try:
-            items = json.loads(clusters.stdout)
-        except json.JSONDecodeError:
-            raise DoksRuntimeError("doctl returned invalid cluster-list JSON") from None
-        if any(item.get("name") == self.cluster_name for item in items):
-            raise DoksRuntimeError("generated DOKS cluster name unexpectedly already exists")
+        self._tf("validate", "-no-color", timeout=300)
+
+    def _variables(self) -> list[str]:
+        return [
+            f"-var=cluster_name={self.cluster_name}",
+            f"-var=region={self.options.region}",
+            f"-var=kubernetes_version={self.options.kubernetes_version}",
+            f"-var=node_size={self.options.node_size}",
+        ]
+
+    def _read_kubeconfig(self) -> None:
+        output = self._tf("output", "-raw", "kubeconfig", timeout=60)
+        kubeconfig = self.environment.get("KUBECONFIG")
+        if not kubeconfig:
+            raise DoksRuntimeError("private KUBECONFIG path was not configured by the runner")
+        path = Path(kubeconfig)
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(path.parent, 0o700)
+        path.write_text(output.stdout, encoding="utf-8")
+        os.chmod(path, 0o600)
+        contexts = self._run([
+            self.kubectl, "--kubeconfig", str(path), "config", "get-contexts", "-o", "name"
+        ])
+        found = [line.strip() for line in contexts.stdout.splitlines() if line.strip()]
+        if len(found) != 1:
+            raise DoksRuntimeError(
+                f"Terraform kubeconfig must contain exactly one context; found {len(found)}"
+            )
+        self.context = found[0]
+
+    def _wait_for_nodes(self) -> dict[str, str]:
+        deadline = time.monotonic() + self.ready_timeout_seconds
+        last_problem = "node list not available"
+        while time.monotonic() < deadline:
+            result = self._run([
+                self.kubectl, "--kubeconfig", self.environment["KUBECONFIG"],
+                "--context", self.context, "get", "nodes", "-o", "json",
+            ], check=False)
+            if result.returncode == 0:
+                try:
+                    nodes = json.loads(result.stdout).get("items", [])
+                except json.JSONDecodeError:
+                    nodes = []
+                if len(nodes) == self.options.node_count:
+                    roles: dict[str, str] = {}
+                    not_ready = []
+                    for node in nodes:
+                        metadata = node.get("metadata", {})
+                        name = metadata.get("name", "")
+                        role = (metadata.get("labels") or {}).get("tcc.experiment/role")
+                        conditions = node.get("status", {}).get("conditions", [])
+                        ready = any(
+                            condition.get("type") == "Ready"
+                            and condition.get("status") == "True"
+                            for condition in conditions
+                        )
+                        if not name or role not in NODE_ROLES:
+                            last_problem = f"node has missing name or unsupported role: {name!r}/{role!r}"
+                            break
+                        roles[name] = role
+                        if not ready:
+                            not_ready.append(name)
+                    else:
+                        role_counts = {role: list(roles.values()).count(role) for role in NODE_ROLES}
+                        if role_counts == NODE_ROLES and not not_ready:
+                            return roles
+                        last_problem = (
+                            f"roles={role_counts}; non_ready={not_ready}"
+                        )
+                else:
+                    last_problem = (
+                        f"expected {self.options.node_count} nodes, found {len(nodes)}"
+                    )
+            else:
+                last_problem = self._redact(result.stderr.strip()) or "kubectl get nodes failed"
+            time.sleep(self.poll_interval_seconds)
+        raise DoksRuntimeError(f"DOKS nodes did not become Ready before timeout: {last_problem}")
 
     def provision(self) -> dict[str, Any]:
         self.preflight()
-        pool = (
-            f"name=experiment-workers;size={self.options.node_size};"
-            f"count={self.options.node_count};label=tcc-experiment-v2=true"
+        self._terraform_init_and_validate()
+        print("[DOKS/Terraform] Planejando cluster e 5 pools fixos...", flush=True)
+        self._tf(
+            "plan", "-input=false", "-no-color", f"-out={self.plan_file}",
+            *self._variables(), timeout=1800,
         )
-        self.create_attempted = True
-        self._run(
-            [
-                self.doctl, "kubernetes", "cluster", "create", self.cluster_name,
-                "--region", self.options.region,
-                "--version", self.options.kubernetes_version,
-                "--node-pool", pool,
-                "--auto-upgrade=false",
-                "--ha=false",
-                "--set-current-context=false",
-                "--update-kubeconfig=false",
-                "--wait",
-                "--wait-timeout", "45m",
-                "--tag", "tcc-experiment-v2",
-            ],
-            timeout=2800,
-        )
+        self.apply_attempted = True
+        print("[DOKS/Terraform] Aplicando plano; recursos podem levar alguns minutos...", flush=True)
+        self._tf("apply", "-input=false", "-no-color", str(self.plan_file), timeout=3600)
         self.created = True
-        self._run(
-            [
-                self.doctl, "kubernetes", "cluster", "kubeconfig", "save",
-                self.cluster_name, "--alias", self.context, "--set-current-context=false",
-            ],
-        )
-        cluster_info = self._run(
-            [self.kubectl, "--context", self.context, "get", "nodes", "-o", "json"]
-        )
-        try:
-            nodes = json.loads(cluster_info.stdout).get("items", [])
-        except json.JSONDecodeError:
-            raise DoksRuntimeError("kubectl returned invalid node-list JSON") from None
-        if len(nodes) != self.options.node_count:
-            raise DoksRuntimeError(
-                f"DOKS node count mismatch: expected {self.options.node_count}, found {len(nodes)}"
-            )
-        for node in nodes:
-            conditions = node.get("status", {}).get("conditions", [])
-            if not any(item.get("type") == "Ready" and item.get("status") == "True"
-                       for item in conditions):
-                raise DoksRuntimeError(
-                    f"DOKS node is not Ready: {node.get('metadata', {}).get('name', '<unknown>')}"
-                )
-        node_names = sorted(
-            item.get("metadata", {}).get("name", "") for item in nodes
-        )
-        if any(not name for name in node_names):
-            raise DoksRuntimeError("DOKS returned a worker node without a name")
-        roles = (
-            "jaeger-a", "jaeger-b", "observability-a", "observability-b",
-            "application", "application",
-        )
-        if len(node_names) != len(roles):
-            raise DoksRuntimeError(
-                "the six-node DOKS placement plan requires exactly six worker nodes"
-            )
-        node_roles: dict[str, str] = {}
-        for node_name, role in zip(node_names, roles, strict=True):
-            self._run([
-                self.kubectl, "--context", self.context, "label", "node", node_name,
-                f"tcc.experiment/role={role}", "--overwrite",
-            ])
-            node_roles[node_name] = role
+        self._read_kubeconfig()
+        node_roles = self._wait_for_nodes()
         return {
+            "backend": "doks",
+            "iac": "terraform",
+            "terraform_version": PINNED_TERRAFORM_VERSION,
+            "digitalocean_provider_version": "2.109.0",
             "cluster_name": self.cluster_name,
             "context": self.context,
             "region": self.options.region,
@@ -186,32 +302,24 @@ class DoksRuntime:
         }
 
     def cleanup(self) -> None:
-        if not self.create_attempted:
+        if not self.state_dir.exists():
             return
-        listed = self._run(
-            [self.doctl, "kubernetes", "cluster", "list", "--output", "json"],
-            check=False,
-        )
-        if listed.returncode:
+        state_exists = self.state_file.is_file()
+        if self.apply_attempted and not state_exists:
             raise DoksRuntimeError(
-                "cannot verify ownership of the generated DOKS cluster; refusing deletion"
+                "Terraform apply was attempted but produced no local state; retaining the "
+                f"private directory for recovery: {self.state_dir}"
             )
-        try:
-            items: list[dict[str, Any]] = json.loads(listed.stdout)
-        except json.JSONDecodeError:
-            raise DoksRuntimeError(
-                "cannot parse DOKS cluster inventory; refusing deletion"
-            ) from None
-        owned = next((item for item in items if item.get("name") == self.cluster_name), None)
-        if owned is None:
-            return
-        tags = set(owned.get("tags") or [])
-        if "tcc-experiment-v2" not in tags:
-            raise DoksRuntimeError(
-                "generated cluster lacks experiment ownership tag; refusing deletion"
+        if state_exists:
+            print("[DOKS/Terraform] Destruindo somente recursos registrados no state privado...",
+                  flush=True)
+            self._tf(
+                "destroy", "-auto-approve", "-input=false", "-no-color",
+                *self._variables(), timeout=3600,
             )
-        self._run(
-            [self.doctl, "kubernetes", "cluster", "delete", self.cluster_name,
-             "--force", "--dangerous", "--update-kubeconfig=false"],
-            timeout=1800,
-        )
+            listed = self._tf("state", "list", timeout=120)
+            if listed.stdout.strip():
+                raise DoksRuntimeError(
+                    "Terraform destroy returned success but the private state still contains resources"
+                )
+        shutil.rmtree(self.state_dir)

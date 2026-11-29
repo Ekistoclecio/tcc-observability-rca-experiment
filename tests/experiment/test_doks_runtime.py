@@ -1,24 +1,32 @@
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from scripts.experiment.doks_runtime import DoksOptions, DoksRuntime, DoksRuntimeError
+from scripts.experiment.doks_runtime import (
+    DoksOptions,
+    DoksRuntime,
+    DoksRuntimeError,
+    NODE_ROLES,
+)
 
 
-def ready_nodes(count=6):
+def ready_nodes():
+    roles = ["application", "application", "jaeger-a", "jaeger-b",
+             "observability-a", "observability-b"]
     return {"items": [
-        {"metadata": {"name": f"worker-{index}"}, "status": {"conditions": [
-            {"type": "Ready", "status": "True"}
-        ]}}
-        for index in range(count)
+        {"metadata": {"name": f"worker-{index}", "labels": {
+            "tcc.experiment/role": role,
+        }}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+        for index, role in enumerate(roles)
     ]}
 
 
 class DoksOptionsTests(unittest.TestCase):
     def test_accepts_six_node_cpu_optimized_plan(self):
-        options = DoksOptions("nyc1", "1.35.1-do.0", "tcc-registry", 6, "c-4")
-        options.validate()
+        DoksOptions("nyc1", "1.35.1-do.0", "tcc-registry", 6, "c-4").validate()
 
     def test_rejects_invalid_option_values(self):
         invalid = [
@@ -36,93 +44,112 @@ class DoksOptionsTests(unittest.TestCase):
 
 class DoksRuntimeTests(unittest.TestCase):
     def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.module = self.root / "module"
+        self.module.mkdir()
+        self.state_root = self.root / "states"
+        self.kubeconfig = self.root / "kubeconfig"
         self.options = DoksOptions("nyc1", "1.35.1-do.0", "tcc-registry", 6, "c-4")
         self.runtime = DoksRuntime(
-            self.options, doctl="doctl-test", kubectl="kubectl-test",
-            environment={"PATH": "/bin"},
+            self.options, terraform="terraform-test", doctl="doctl-test",
+            kubectl="kubectl-test",
+            environment={"PATH": "/bin", "DIGITALOCEAN_TOKEN": "test-token",
+                         "KUBECONFIG": str(self.kubeconfig)},
+            module=self.module, state_root=self.state_root,
+            ready_timeout_seconds=1, poll_interval_seconds=0,
         )
+
+    def tearDown(self):
+        self.temp.cleanup()
 
     @patch("scripts.experiment.doks_runtime.secrets.token_hex", return_value="a1b2c3d4")
     @patch("scripts.experiment.doks_runtime.subprocess.run")
-    def test_provisions_pinned_cluster_without_switching_user_context(
+    def test_terraform_creates_pinned_six_node_topology_and_private_kubeconfig(
         self, run, _token
     ):
-        run.side_effect = [
-            CompletedProcess([], 0, '{"account":{}}', ""),
-            CompletedProcess([], 0, '{"name":"tcc-registry"}', ""),
-            CompletedProcess([], 0, "[]", ""),
-            CompletedProcess([], 0, "cluster created", ""),
-            CompletedProcess([], 0, "kubeconfig saved", ""),
-            CompletedProcess([], 0, json.dumps(ready_nodes()), ""),
-            *(CompletedProcess([], 0, "labeled", "") for _ in range(6)),
-        ]
+        self.runtime.state_root.mkdir()
 
+        def fake_run(argv, **kwargs):
+            if argv[:2] == ["terraform-test", "version"]:
+                return CompletedProcess(argv, 0, '{"terraform_version":"1.17.2"}', "")
+            if argv[:3] == ["doctl-test", "account", "get"]:
+                return CompletedProcess(argv, 0, '{"account":{}}', "")
+            if argv[:3] == ["doctl-test", "registries", "get"]:
+                return CompletedProcess(argv, 0, '{"name":"tcc-registry"}', "")
+            if argv[0] == "terraform-test":
+                subcommand = argv[2]
+                if subcommand == "apply":
+                    self.runtime.state_file.write_text("private test state", encoding="utf-8")
+                if subcommand == "output":
+                    return CompletedProcess(argv, 0, "apiVersion: v1\ncontexts:\n- name: do-test\n", "")
+                return CompletedProcess(argv, 0, "", "")
+            if argv[0] == "kubectl-test" and "get-contexts" in argv:
+                return CompletedProcess(argv, 0, "do-test\n", "")
+            if argv[0] == "kubectl-test" and "get" in argv and "nodes" in argv:
+                return CompletedProcess(argv, 0, json.dumps(ready_nodes()), "")
+            self.fail(f"unexpected command: {argv}")
+
+        run.side_effect = fake_run
         metadata = self.runtime.provision()
 
+        self.assertEqual(metadata["iac"], "terraform")
         self.assertEqual(metadata["node_count"], "6")
         self.assertEqual(metadata["node_size"], "c-4")
-        self.assertEqual(sorted(metadata["node_roles"].values()), sorted([
-            "jaeger-a", "jaeger-b", "observability-a", "observability-b",
-            "application", "application",
-        ]))
-        create = run.call_args_list[3].args[0]
-        self.assertIn("1.35.1-do.0", create)
-        self.assertIn("count=6", create[create.index("--node-pool") + 1])
-        self.assertIn("size=c-4", create[create.index("--node-pool") + 1])
-        self.assertIn("--set-current-context=false", create)
-        self.assertIn("--update-kubeconfig=false", create)
-        save = run.call_args_list[4].args[0]
-        self.assertIn("--set-current-context=false", save)
-        self.assertEqual(run.call_count, 12)
+        self.assertEqual(metadata["context"], "do-test")
+        self.assertEqual(len(metadata["node_roles"]), 6)
+        self.assertEqual({role: list(metadata["node_roles"].values()).count(role)
+                          for role in NODE_ROLES}, NODE_ROLES)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertTrue(any("-lockfile=readonly" in command for command in commands))
+        plan = next(command for command in commands if "plan" in command)
+        self.assertIn("-var=node_size=c-4", plan)
+        self.assertTrue(any("apply" in command for command in commands))
+        self.assertFalse(any(
+            command[:4] == ["doctl-test", "kubernetes", "cluster", "create"]
+            for command in commands
+        ))
+        self.assertTrue(self.kubeconfig.exists())
+        self.assertEqual(self.kubeconfig.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.runtime.state_dir.stat().st_mode & 0o777, 0o700)
+
+    def test_token_is_required_before_any_provider_operation(self):
+        self.runtime.environment.pop("DIGITALOCEAN_TOKEN")
+        with self.assertRaisesRegex(DoksRuntimeError, "DIGITALOCEAN_TOKEN"):
+            self.runtime.preflight()
 
     @patch("scripts.experiment.doks_runtime.subprocess.run")
-    def test_node_count_mismatch_fails_closed(self, run):
-        run.side_effect = [
-            CompletedProcess([], 0, "{}", ""),
-            CompletedProcess([], 0, '{"name":"tcc-registry"}', ""),
-            CompletedProcess([], 0, "[]", ""),
-            CompletedProcess([], 0, "cluster created", ""),
-            CompletedProcess([], 0, "kubeconfig saved", ""),
-            CompletedProcess([], 0, json.dumps(ready_nodes(5)), ""),
-        ]
-        with self.assertRaisesRegex(DoksRuntimeError, "node count mismatch"):
-            self.runtime.provision()
+    def test_cleanup_destroys_only_private_terraform_state(self, run):
+        self.runtime.state_dir.mkdir(parents=True)
+        self.runtime.state_file.write_text("private state", encoding="utf-8")
 
-    @patch("scripts.experiment.doks_runtime.subprocess.run")
-    def test_cleanup_refuses_to_delete_cluster_without_ownership_tag(self, run):
-        self.runtime.create_attempted = True
-        run.return_value = CompletedProcess([], 0, json.dumps([{
-            "name": self.runtime.cluster_name, "tags": ["unrelated"]
-        }]), "")
-        with self.assertRaisesRegex(DoksRuntimeError, "refusing deletion"):
-            self.runtime.cleanup()
-        self.assertEqual(run.call_count, 1)
+        def fake_run(argv, **kwargs):
+            if argv[0] == "terraform-test":
+                if "state" in argv and "list" in argv:
+                    return CompletedProcess(argv, 0, "", "")
+                return CompletedProcess(argv, 0, "destroy complete", "")
+            self.fail(f"unexpected command: {argv}")
 
-    @patch("scripts.experiment.doks_runtime.subprocess.run")
-    def test_cleanup_deletes_only_generated_tagged_cluster(self, run):
-        self.runtime.create_attempted = True
-        run.side_effect = [
-            CompletedProcess([], 0, json.dumps([
-                {"name": "another-cluster", "tags": ["tcc-experiment-v2"]},
-                {"name": self.runtime.cluster_name, "tags": ["tcc-experiment-v2"]},
-            ]), ""),
-            CompletedProcess([], 0, "deleted", ""),
-        ]
-
+        run.side_effect = fake_run
         self.runtime.cleanup()
 
-        delete = run.call_args_list[1].args[0]
-        self.assertIn(self.runtime.cluster_name, delete)
-        self.assertIn("--dangerous", delete)
-        self.assertNotIn("another-cluster", delete)
+        commands = [call.args[0] for call in run.call_args_list]
+        destroy_index = next(i for i, command in enumerate(commands) if "destroy" in command)
+        self.assertEqual(sum("destroy" in command for command in commands), 1)
+        self.assertFalse(any(command[0] == "kubectl-test" for command in commands))
+        self.assertLess(destroy_index, next(
+            i for i, command in enumerate(commands) if command[2:4] == ["state", "list"]
+        ))
+        self.assertFalse(self.runtime.state_dir.exists())
 
     @patch("scripts.experiment.doks_runtime.subprocess.run")
-    def test_cleanup_refuses_delete_when_cluster_inventory_unavailable(self, run):
-        self.runtime.create_attempted = True
-        run.return_value = CompletedProcess([], 1, "", "API unavailable")
-        with self.assertRaisesRegex(DoksRuntimeError, "refusing deletion"):
+    def test_failed_destroy_preserves_private_state_for_recovery(self, run):
+        self.runtime.state_dir.mkdir(parents=True)
+        self.runtime.state_file.write_text("private state", encoding="utf-8")
+        run.return_value = CompletedProcess([], 1, "", "provider error")
+        with self.assertRaisesRegex(DoksRuntimeError, "provider error"):
             self.runtime.cleanup()
-        self.assertEqual(run.call_count, 1)
+        self.assertTrue(self.runtime.state_file.exists())
 
 
 if __name__ == "__main__":

@@ -157,20 +157,22 @@ O processo lê a `.env` da raiz com `override=False`: variáveis já definidas n
 
 ## Execução em DigitalOcean Kubernetes (DOKS)
 
-O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. A implementação DOKS usa um cluster temporário e exclusivo, publica as imagens da revisão atual em um DigitalOcean Container Registry existente e remove somente o cluster criado para aquela execução.
+O backend local Kind continua sendo o padrão. Para execução em nuvem, o runner possui um backend DOKS separado, selecionado explicitamente por flags. O Terraform cria um cluster temporário e exclusivo, com a topologia configurada de seis nós em cinco pools; o runner publica as imagens da revisão atual em um DigitalOcean Container Registry existente e, no cleanup, destrói os recursos registrados no state privado daquela execução.
 
-Instale e fixe `doctl` na versão `2.11.0`, definida em `config/experiment/environment/versions.env`. Autentique o cliente localmente, sem colocar o token em `.env`, no código ou nesta conversa:
+Instale e fixe `doctl` `2.11.0` e Terraform `1.17.2`, conforme `config/experiment/environment/versions.env`. O provider `digitalocean/digitalocean` está fixado em `2.109.0` e seu lockfile é versionado em `terraform/experiment-v2-doks/.terraform.lock.hcl`; o runner executa `terraform init` e valida o módulo antes do provisionamento. Autentique o `doctl` e disponibilize o token do provider somente no ambiente do shell; não coloque o token em `.env`, arquivos Terraform, state versionado ou nesta conversa:
 
 ```bash
 doctl auth init
+export DIGITALOCEAN_TOKEN='<token>'
 doctl account get
 doctl kubernetes options regions
 doctl kubernetes options versions
 doctl kubernetes options sizes
 doctl registries list
+terraform version
 ```
 
-O runner requer um registry já existente e recebe a região, versão exata do Kubernetes e nome do registry por flags. A distribuição de seis workers CPU-Optimized `c-4` é a topologia implementada: um nó para cada Jaeger, um para cada backend de observabilidade A/B e dois para os serviços da aplicação. Os Jaegers recebem PVCs independentes `do-block-storage`; os recursos e o posicionamento DOKS estão em `kustomize/experiment-v2-doks/`. A execução real em DOKS ainda exige validar a versão de Kubernetes disponível na região, as permissões da conta, o pull do registry e os gates físicos do ambiente.
+O runner requer um registry já existente e recebe a região, versão exata do Kubernetes e nome do registry por flags. O plano implementado usa seis workers CPU-Optimized `c-4`: dois para a aplicação, um para cada Jaeger e um para cada backend de observabilidade A/B. Os Jaegers recebem PVCs independentes `do-block-storage`; os recursos e o posicionamento DOKS estão em `kustomize/experiment-v2-doks/`. O Terraform grava seu state, cache de providers e plano em `artifacts/experiment/doks-terraform/<cluster>/`, diretório ignorado pelo Git e restrito ao usuário local. Não apague esse diretório se um `apply` ou `destroy` falhar: ele pode ser necessário para recuperar ou destruir recursos. A execução real em DOKS ainda exige validar a versão de Kubernetes disponível na região, as permissões da conta, o pull do registry e os gates físicos do ambiente.
 
 Faça primeiro apenas a validação do plano, sem criar recursos:
 
@@ -188,7 +190,7 @@ Substitua a região, versão e registry por valores realmente disponíveis na co
   --doks-node-count 6 --doks-node-size c-4 --active-seconds 60
 ```
 
-O runner não pede nem imprime o token. Faça a autenticação pelo `doctl` antes da execução. Uma configuração com RCA habilitado ainda requer `OPENAI_API_KEY` local em `.env`; essa credencial é independente da autenticação DigitalOcean. Os workers dedicados e volumes geram cobrança enquanto existirem. O cleanup remove o cluster experimental criado pelo runner; revise no painel da conta se sobrar qualquer recurso após uma interrupção externa. Não execute DOKS em paralelo com outra run experimental que use os mesmos artifacts locais.
+O runner não pede nem imprime o token. Faça a autenticação pelo `doctl` antes da execução e exporte `DIGITALOCEAN_TOKEN` no shell. O token nunca deve ser colocado no `.env`: o Terraform precisa dele no processo e o runtime o mantém fora do manifest e dos logs. Uma configuração com RCA habilitado ainda requer `OPENAI_API_KEY` local em `.env`; essa credencial é independente da autenticação DigitalOcean. Os workers e volumes geram cobrança enquanto existirem. O cleanup executa `terraform destroy` contra o state privado da run; a configuração do cluster solicita ao provider remover os recursos associados ao cluster. Revise o painel da conta após interrupção abrupta do processo ou falha da API. Não execute DOKS em paralelo com outra run experimental que use os mesmos artifacts locais.
 
 O backend DOKS não transforma Kind em requisito da execução em nuvem: Kind permanece necessário apenas para o backend padrão local. O pipeline preserva os gates científicos; se um gate falhar, a execução não é publicada como `SUCCESS`.
 

@@ -14,6 +14,8 @@ class RuntimeDependencyTests(TestCase):
         def run_version(argv, _env, timeout=10):
             if argv == ["doctl", "version"]:
                 return "doctl version 2.11.0-release", None
+            if argv == ["terraform", "version", "-json"]:
+                return '{"terraform_version":"1.17.2"}', None
             if argv[:4] == ["kubectl", "version", "--client", "-o"]:
                 return '{"clientVersion":{"gitVersion":"v1.35.8"}}', None
             if argv[:3] == ["docker", "version", "--format"]:
@@ -29,13 +31,14 @@ class RuntimeDependencyTests(TestCase):
         pinned = {
             "KIND_VERSION": "v0.33.0", "DOCTL_VERSION": "2.11.0",
             "KUBECTL_VERSION": "v1.35.8", "DOCKER_SERVER_VERSION": "29.9.2",
-            "HELM_VERSION": "3.17.3",
+            "HELM_VERSION": "3.17.3", "TERRAFORM_VERSION": "1.17.2",
         }
         with patch.object(prerequisites, "_resolve_command", side_effect=resolve), \
              patch.object(prerequisites, "_run_version", side_effect=run_version), \
              patch.object(prerequisites, "check_python_dependencies"):
             notes = prerequisites.check_runtime_dependencies(
-                {"PATH": "/bin", "KUBECTL_BIN": "kubectl", "DOCTL_BIN": "doctl"},
+                {"PATH": "/bin", "KUBECTL_BIN": "kubectl", "DOCTL_BIN": "doctl",
+                 "TERRAFORM_BIN": "terraform"},
                 pinned, backend="doks",
             )
         self.assertTrue(any("Helm" in note for note in notes))

@@ -135,6 +135,9 @@ def check_runtime_dependencies(
         expected[environment.get("DOCTL_BIN", "doctl")] = (
             "doctl", str(pinned["DOCTL_VERSION"])
         )
+        expected[environment.get("TERRAFORM_BIN", "terraform")] = (
+            "Terraform", str(pinned["TERRAFORM_VERSION"])
+        )
     resolved: dict[str, str] = {}
     for command, (label, version) in expected.items():
         path = _resolve_command(command, search_path)
@@ -174,6 +177,23 @@ def check_runtime_dependencies(
             issues.append(f"doctl: could not run {doctl_bin!r} ({error}).")
         elif expected_doctl not in (output or ""):
             issues.append(f"doctl: found {output!r}; expected version {pinned['DOCTL_VERSION']}.")
+
+    terraform_bin = environment.get("TERRAFORM_BIN", "terraform")
+    if backend == "doks" and terraform_bin in resolved:
+        output, error = _run_version([terraform_bin, "version", "-json"], command_env)
+        try:
+            actual = json.loads(output or "")["terraform_version"] if not error else None
+        except (json.JSONDecodeError, KeyError, TypeError):
+            actual = None
+        if error or actual is None:
+            issues.append(
+                f"Terraform {pinned['TERRAFORM_VERSION']}: could not read version from "
+                f"{terraform_bin!r} ({error or 'invalid JSON response'})."
+            )
+        elif actual != pinned["TERRAFORM_VERSION"]:
+            issues.append(
+                f"Terraform: found {actual!r}; expected pinned {pinned['TERRAFORM_VERSION']}."
+            )
 
     kubectl_bin = environment.get("KUBECTL_BIN", "kubectl")
     if kubectl_bin in resolved:

@@ -37,7 +37,8 @@ def _process_environment(environment: dict[str, str]):
         "DOCKER_CONFIG", "EXPERIMENT_KUSTOMIZE_ROOT", "EXPERIMENT_APP_KUSTOMIZE_ROOT",
         "EXPERIMENT_IMAGE_PREFIX_OVERRIDE", "DO_REGISTRY_NAME", "DO_NODE_COUNT",
         "DO_CLUSTER_NAME", "DO_REGION", "DO_KUBERNETES_VERSION", "DO_NODE_SIZE",
-        "EXPERIMENT_KUBERNETES_VERSION", "DOCTL_BIN", "KUBECTL_BIN", "KIND_BIN",
+        "EXPERIMENT_KUBERNETES_VERSION", "DOCTL_BIN", "TERRAFORM_BIN",
+        "KUBECTL_BIN", "KIND_BIN",
     )
     previous = {key: os.environ.get(key) for key in keys}
     try:
@@ -170,12 +171,13 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             Path(env["DOCKER_CONFIG"]).mkdir(mode=0o700)
             runtime = DoksRuntime(
                 doks_options,
+                terraform=env.get("TERRAFORM_BIN", "terraform"),
                 doctl=env.get("DOCTL_BIN", "doctl"),
                 kubectl=env.get("KUBECTL_BIN", "kubectl"),
                 environment=env,
             )
             creation_started = True
-            print("\n[DOKS] Criando cluster efêmero com node pool fixo...", flush=True)
+            print("\n[DOKS] Criando cluster e pools efêmeros pelo Terraform...", flush=True)
             runtime_metadata = runtime.provision()
             runtime_metadata["backend"] = "doks"
             env.update({
