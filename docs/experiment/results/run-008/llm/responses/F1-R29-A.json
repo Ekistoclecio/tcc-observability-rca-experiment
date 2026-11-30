@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:30:54.034Z",
+      "latency_ms": 16512.868,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:30:37.521Z"
+    }
+  ],
+  "created_at": 1796059838.0,
+  "estimated_cost_usd": "0.025686425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 16514.898,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_39809c3cb159d57ad784",
+          "ev_d5a510a25c075bf3f1c3",
+          "ev_f1e4b493a79e5deb3b1b",
+          "ev_8b63b4d0b6262a905025",
+          "ev_5273776c191eba1b9a04"
+        ],
+        "explanation": "Multiple frontend server operations report ERROR across cart, checkout, and product routes, while their downstream service calls commonly succeed, localizing the recurring failures to frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.66,
+        "evidence_ids": [
+          "ev_cba6a4988bec3ec02b0a",
+          "ev_940403f2d6b120049718",
+          "ev_4d4125266fc777f484db",
+          "ev_bf5f4fb0fd696ffa89fe"
+        ],
+        "explanation": "Checkout-to-currency client spans reach roughly 36 ms while the corresponding currency server span is under 1 ms; checkout's Convert duration metric is also elevated, consistent with delay on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_9b0bc65b6b0d258504ce",
+          "ev_81b5f5cf90c2f8eff3fc",
+          "ev_c98ba11552a2b701b828",
+          "ev_eee04a959dda989fe8e4"
+        ],
+        "explanation": "Frontend-to-currency client spans show occasional 49–69 ms durations despite currency server spans near 0.1 ms, indicating intermittent latency on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.84,\"evidence_ids\":[\"ev_39809c3cb159d57ad784\",\"ev_d5a510a25c075bf3f1c3\",\"ev_f1e4b493a79e5deb3b1b\",\"ev_8b63b4d0b6262a905025\",\"ev_5273776c191eba1b9a04\"],\"explanation\":\"Multiple frontend server operations report ERROR across cart, checkout, and product routes, while their downstream service calls commonly succeed, localizing the recurring failures to frontend request handling.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.66,\"evidence_ids\":[\"ev_cba6a4988bec3ec02b0a\",\"ev_940403f2d6b120049718\",\"ev_4d4125266fc777f484db\",\"ev_bf5f4fb0fd696ffa89fe\"],\"explanation\":\"Checkout-to-currency client spans reach roughly 36 ms while the corresponding currency server span is under 1 ms; checkout's Convert duration metric is also elevated, consistent with delay on this service edge.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.61,\"evidence_ids\":[\"ev_9b0bc65b6b0d258504ce\",\"ev_81b5f5cf90c2f8eff3fc\",\"ev_c98ba11552a2b701b828\",\"ev_eee04a959dda989fe8e4\"],\"explanation\":\"Frontend-to-currency client spans show occasional 49–69 ms durations despite currency server spans near 0.1 ms, indicating intermittent latency on this edge.\"}]}",
+  "request_fingerprint": "a7a68c207fe7fbe41240ef8e6c29b1af5d7832f9766930e94664bb36f78de1ee",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_08c0c84d7cc643aa016b0db2be221c87d2b0499d9350cac1ec",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 197769,
+    "cache_write_tokens": 197769,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.025686425",
+    "input_tokens": 197772,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1930,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1463,
+    "total_tokens": 199702
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

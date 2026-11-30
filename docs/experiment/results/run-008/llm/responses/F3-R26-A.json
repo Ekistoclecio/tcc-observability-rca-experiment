@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:09:24.119Z",
+      "latency_ms": 13281.645,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:09:10.837Z"
+    }
+  ],
+  "created_at": 1796062151.0,
+  "estimated_cost_usd": "0.020258675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13283.61,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_e1e617272aae1e5629ea",
+          "ev_5d786ddf9178753f024a",
+          "ev_a54077dfc97654a13462",
+          "ev_71ad42803aa9c5cb64e6",
+          "ev_00874bcf97b968e60552",
+          "ev_8a398d699b67dd6222f0"
+        ],
+        "explanation": "Checkout's PaymentService/Charge calls repeatedly fail almost immediately, while payment-service charge telemetry has no observed baseline; its gRPC server startup is logged after the failed checkout requests.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.57,
+        "evidence_ids": [
+          "ev_a3b0bef0d145e4cfc71c",
+          "ev_580529904982e8c08e24",
+          "ev_f980ee7a59622219ad02",
+          "ev_7449e7acd30b42f9af4a",
+          "ev_35de3daacafe47f3b5e0"
+        ],
+        "explanation": "PlaceOrder consistently returns errors after cart, catalog, currency, and shipping calls succeed; the failed payment charge is the observed failure within the checkout flow.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.42,
+        "evidence_ids": [
+          "ev_2b90ef6297b46e272a0b",
+          "ev_fc9b66ca471ba13058d6",
+          "ev_bd3bf7e618b9b8bc25dd",
+          "ev_3255944644c1515ac8c8"
+        ],
+        "explanation": "GET /cart spans repeatedly end in errors although cart-service calls succeed, indicating a possible frontend-side failure distinct from datastore or cart-service unavailability.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.94,\"evidence_ids\":[\"ev_e1e617272aae1e5629ea\",\"ev_5d786ddf9178753f024a\",\"ev_a54077dfc97654a13462\",\"ev_71ad42803aa9c5cb64e6\",\"ev_00874bcf97b968e60552\",\"ev_8a398d699b67dd6222f0\"],\"explanation\":\"Checkout's PaymentService/Charge calls repeatedly fail almost immediately, while payment-service charge telemetry has no observed baseline; its gRPC server startup is logged after the failed checkout requests.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.57,\"evidence_ids\":[\"ev_a3b0bef0d145e4cfc71c\",\"ev_580529904982e8c08e24\",\"ev_f980ee7a59622219ad02\",\"ev_7449e7acd30b42f9af4a\",\"ev_35de3daacafe47f3b5e0\"],\"explanation\":\"PlaceOrder consistently returns errors after cart, catalog, currency, and shipping calls succeed; the failed payment charge is the observed failure within the checkout flow.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.42,\"evidence_ids\":[\"ev_2b90ef6297b46e272a0b\",\"ev_fc9b66ca471ba13058d6\",\"ev_bd3bf7e618b9b8bc25dd\",\"ev_3255944644c1515ac8c8\"],\"explanation\":\"GET /cart spans repeatedly end in errors although cart-service calls succeed, indicating a possible frontend-side failure distinct from datastore or cart-service unavailability.\"}]}",
+  "request_fingerprint": "8e02190ba62d3226eceba51a3ca255ca46a53da8436a8a31da83f010f9e455a1",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0df7342bdc3deb8c016b0dbbc7547887d296809d00f48c6a81",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 155983,
+    "cache_write_tokens": 155983,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020258675",
+    "input_tokens": 155986,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1521,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1034,
+    "total_tokens": 157507
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:51:23.728Z",
+      "latency_ms": 12049.772,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:51:08.654Z"
+    }
+  ],
+  "created_at": 1796061071.0,
+  "estimated_cost_usd": "0.0206588",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12051.702,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_ce2e1c4375002f638131",
+          "ev_0326da585ca47a1428f7",
+          "ev_566d22c359c2e0f315dc"
+        ],
+        "explanation": "Payment charge failures recur in logs and error traces; checkout metrics also record eight failed Charge calls.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.43,
+        "evidence_ids": [
+          "ev_6cba074bcad27a4b34e2",
+          "ev_f66aeb8b45d264194904",
+          "ev_1fd61aeca694665cbd70"
+        ],
+        "explanation": "A frontend GET /cart trace is marked ERROR although the cart-service call succeeds; aggregate frontend metrics report successful cart requests, so the evidence is mixed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.35,
+        "evidence_ids": [
+          "ev_a5d61989397771282768",
+          "ev_01c7b2a1f70d4365846c",
+          "ev_f891136b5a69227c5ef6"
+        ],
+        "explanation": "A product-page trace reports ERROR while its product-catalog call succeeds; frontend metrics record successful product-page requests, making this a lower-confidence possibility.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /product/{id}",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.94,\"evidence_ids\":[\"ev_ce2e1c4375002f638131\",\"ev_0326da585ca47a1428f7\",\"ev_566d22c359c2e0f315dc\"],\"explanation\":\"Payment charge failures recur in logs and error traces; checkout metrics also record eight failed Charge calls.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.43,\"evidence_ids\":[\"ev_6cba074bcad27a4b34e2\",\"ev_f66aeb8b45d264194904\",\"ev_1fd61aeca694665cbd70\"],\"explanation\":\"A frontend GET /cart trace is marked ERROR although the cart-service call succeeds; aggregate frontend metrics report successful cart requests, so the evidence is mixed.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /product/{id}\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.35,\"evidence_ids\":[\"ev_a5d61989397771282768\",\"ev_01c7b2a1f70d4365846c\",\"ev_f891136b5a69227c5ef6\"],\"explanation\":\"A product-page trace reports ERROR while its product-catalog call succeeds; frontend metrics record successful product-page requests, making this a lower-confidence possibility.\"}]}",
+  "request_fingerprint": "92c256bfb7da4041cbf629e036cc8d6591f0f149c2ebd304ad86bd8a8640c4b3",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0c465d8848827004016b0db78f2ac087d2b585863de6fc17a6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 159592,
+    "cache_write_tokens": 159592,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0206588",
+    "input_tokens": 159595,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1419,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1034,
+    "total_tokens": 161014
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

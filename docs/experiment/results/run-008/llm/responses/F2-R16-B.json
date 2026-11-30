@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:22:12.811Z",
+      "latency_ms": 11908.512,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:22:00.903Z"
+    }
+  ],
+  "created_at": 1796062921.0,
+  "estimated_cost_usd": "0.0732486",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11910.549,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_38c612e1cb8ec216355d",
+          "ev_7a5b583cb446163cb48f",
+          "ev_2e401e9076b75e5ca22f",
+          "ev_80f5028e9cb07ed4c2ac"
+        ],
+        "explanation": "Checkout’s PaymentService/Charge client span averages about 103 ms, while paymentservice’s server-side charge averages about 1.3 ms. The delay is concentrated on the checkoutservice-to-paymentservice call path, not payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.48,
+        "evidence_ids": [
+          "ev_def2f6239f5ac5b7c02c",
+          "ev_345ca5855fa3c4e510e0",
+          "ev_6a58450c1b81f8c9372c"
+        ],
+        "explanation": "In one home-page trace, the frontend’s GetAds client span takes about 42 ms while adservice handles the request in about 1.2 ms; the corresponding frontend request takes 104 ms. This is consistent with intermittent delay on the frontend-to-adservice path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "adservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.4,
+        "evidence_ids": [
+          "ev_85c2c7aed1f35779e8e6",
+          "ev_94e29f480349e219da43",
+          "ev_5cc01fee747d2683a6fc"
+        ],
+        "explanation": "A frontend CurrencyService/Convert client span takes about 38 ms, whereas the corresponding currencyservice server span takes under 1 ms. The same frontend request takes about 104 ms, suggesting an intermittent delay along this call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.82,\"evidence_ids\":[\"ev_38c612e1cb8ec216355d\",\"ev_7a5b583cb446163cb48f\",\"ev_2e401e9076b75e5ca22f\",\"ev_80f5028e9cb07ed4c2ac\"],\"explanation\":\"Checkout’s PaymentService/Charge client span averages about 103 ms, while paymentservice’s server-side charge averages about 1.3 ms. The delay is concentrated on the checkoutservice-to-paymentservice call path, not payment processing.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"adservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.48,\"evidence_ids\":[\"ev_def2f6239f5ac5b7c02c\",\"ev_345ca5855fa3c4e510e0\",\"ev_6a58450c1b81f8c9372c\"],\"explanation\":\"In one home-page trace, the frontend’s GetAds client span takes about 42 ms while adservice handles the request in about 1.2 ms; the corresponding frontend request takes 104 ms. This is consistent with intermittent delay on the frontend-to-adservice path.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.4,\"evidence_ids\":[\"ev_85c2c7aed1f35779e8e6\",\"ev_94e29f480349e219da43\",\"ev_5cc01fee747d2683a6fc\"],\"explanation\":\"A frontend CurrencyService/Convert client span takes about 38 ms, whereas the corresponding currencyservice server span takes under 1 ms. The same frontend request takes about 104 ms, suggesting an intermittent delay along this call path.\"}]}",
+  "request_fingerprint": "12c802f8f0f913965d0ac76659510ff576831df1c37802164938af11d2948b8f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_07136877ba1e1e84016b0dbec9442487d292da2cde03f37560",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288732,
+    "cache_write_tokens": 288732,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0732486",
+    "input_tokens": 288735,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1420,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 946,
+    "total_tokens": 290155
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

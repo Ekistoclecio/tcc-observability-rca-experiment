@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:58:46.445Z",
+      "latency_ms": 11059.36,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:58:35.385Z"
+    }
+  ],
+  "created_at": 1796061516.0,
+  "estimated_cost_usd": "0.031719925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11061.251,
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_d710c8d13423685c360c\",\n        \"ev_2eb586c58a21514c5c80\",\n        \"ev_0545353f6ee6014cbe29\",\n        \"ev_66dac5e06cdf9a8313a\",\n        \"ev_7b4aca89d1f1f02fbb0f\",\n        \"ev_7e19cea73b13e65919cd\",\n        \"ev_0e9ec744f218a33220da\",\n        \"ev_2911bb93c46bbca6274a\",\n        \"ev_50ca076da0576166ff22\",\n        \"ev_89f4bc74c24d3fa75039\"\n      ],\n      \"explanation\": \"Checkout errors repeatedly report connection refused when dialing the payment endpoint; paymentservice logs its gRPC server starting later. This supports paymentservice being unavailable during the failures.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.96,\n      \"evidence_ids\": [\n        \"ev_1bba17885d70dda2c33f\",\n        \"ev_1cc1e78c97960904eb38\",\n        \"ev_1d309e793308a48bd919\",\n        \"ev_4a78c260c515fbdfd11c\",\n        \"ev_6e56826b470121938c9c\",\n        \"ev_9faebe4525062193f64b\",\n        \"ev_e5dad5db35f5fd5c5858\",\n        \"ev_0b27347633b121d9af99\",\n        \"ev_67570eec68804471d859\"\n      ],\n      \"explanation\": \"The checkoutservice-to-paymentservice Charge calls return gRPC UNAVAILABLE across requests, and the aggregated Charge metric records eight errors.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.72,\n      \"evidence_ids\": [\n        \"ev_37dd91c986361e7a0f84\",\n        \"ev_aff9be9ae72b27747a31\",\n        \"ev_9ccb1c6b268fd7fd0baf\",\n        \"ev_50b1ed671b2444be8a33\",\n        \"ev_4642af3d63ecb65a188f\"\n      ],\n      \"explanation\": \"PlaceOrder consistently returns errors, corroborated by the error-duration and request-count metrics; traces show the operation fails after its PaymentService Charge call is unavailable.\"\n    }\n  ]\n}",
+  "request_fingerprint": "34b907a29b6431093cd9defada6233dcc647651f4886b2ccf4477febfd3da738",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0b74e7a14e4d73bc016b0db94cacd087d29f36a9118b0668e4",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248625,
+    "cache_write_tokens": 248625,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.031719925",
+    "input_tokens": 248628,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1283,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 509,
+    "total_tokens": 249911
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 1 references unknown IDs: ['ev_66dac5e06cdf9a8313a']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

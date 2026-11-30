@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:46:11.770Z",
+      "latency_ms": 9815.678,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:46:01.955Z"
+    }
+  ],
+  "created_at": 1796060762.0,
+  "estimated_cost_usd": "0.0325068",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9817.472,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_82fbc33340d6e77575b9",
+          "ev_95054a82fd27bab8d25e",
+          "ev_b7ac7047e10f5d77bdd2",
+          "ev_2b8f816ad1b656251d58"
+        ],
+        "explanation": "Charge repeatedly returns gRPC status 13 with “Payment charge failed”; metrics record eight errors and one success, matching the checkout failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_bd7d22be0025266f2d94",
+          "ev_7ef259b8a56a77d86d57",
+          "ev_c44acc78f5335fa93384",
+          "ev_25041138368f414c86a3"
+        ],
+        "explanation": "PlaceOrder records eight errors and gRPC INTERNAL responses; the traces show these failures coincide with failed downstream payment charges.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.65,
+        "evidence_ids": [
+          "ev_ef455b242a00daba1a1d",
+          "ev_b5440aaa09a2f95672eb",
+          "ev_3a0d1634f82585a23d29",
+          "ev_534c042b4989861fe8e1"
+        ],
+        "explanation": "Checkout requests repeatedly return HTTP 500, with eight frontend errors; the logged error propagates the payment charge failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_82fbc33340d6e77575b9\",\"ev_95054a82fd27bab8d25e\",\"ev_b7ac7047e10f5d77bdd2\",\"ev_2b8f816ad1b656251d58\"],\"explanation\":\"Charge repeatedly returns gRPC status 13 with “Payment charge failed”; metrics record eight errors and one success, matching the checkout failures.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.78,\"evidence_ids\":[\"ev_bd7d22be0025266f2d94\",\"ev_7ef259b8a56a77d86d57\",\"ev_c44acc78f5335fa93384\",\"ev_25041138368f414c86a3\"],\"explanation\":\"PlaceOrder records eight errors and gRPC INTERNAL responses; the traces show these failures coincide with failed downstream payment charges.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"POST /cart/checkout\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.65,\"evidence_ids\":[\"ev_ef455b242a00daba1a1d\",\"ev_b5440aaa09a2f95672eb\",\"ev_3a0d1634f82585a23d29\",\"ev_534c042b4989861fe8e1\"],\"explanation\":\"Checkout requests repeatedly return HTTP 500, with eight frontend errors; the logged error propagates the payment charge failure.\"}]}",
+  "request_fingerprint": "725f3a6bbd799dc2a239645b6b910347b81e20235c3719450086e584a0955384",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0e26ab3f068b0a70016b0db65a547887d2850b2b336dfe6045",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 256260,
+    "cache_write_tokens": 256260,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0325068",
+    "input_tokens": 256263,
+    "long_context_pricing_applied": false,
+    "output_tokens": 948,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 257211
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:10:22.776Z",
+      "latency_ms": 9741.626,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:10:10.563Z"
+    }
+  ],
+  "created_at": 1796062212.0,
+  "estimated_cost_usd": "0.023635425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9743.642,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_cfae19f39a1f78ebfbaf",
+          "ev_a759b30f972d4a5c9d29",
+          "ev_1064c94f88114feaecc7",
+          "ev_f0b54a157040c023b94f",
+          "ev_60743b40bb43f3a37a9e",
+          "ev_e9ba7cccc671571a9ac4"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across homepage, product, cart, and checkout requests, while their downstream spans report SUCCESS, pointing to an application-level failure within the frontend.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_f0b54a157040c023b94f",
+          "ev_bc6facb86a9f0ec237e8",
+          "ev_b787f6f74f7f733d89f9",
+          "ev_cc41062600df30b12cb1",
+          "ev_9fb109bcaaad6b7a9d74"
+        ],
+        "explanation": "Repeated GET /cart server spans are marked ERROR although the cart-service and Redis calls in the same traces succeed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_a759b30f972d4a5c9d29",
+          "ev_b89b125267a0530917fc",
+          "ev_535cbd9f471426b0ae0c",
+          "ev_c46f5e252d6d14675c6d"
+        ],
+        "explanation": "Product-page server spans repeatedly report ERROR while the product-catalog calls in those traces succeed, localizing the observed failures to frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /product/{id}",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.87,\"evidence_ids\":[\"ev_cfae19f39a1f78ebfbaf\",\"ev_a759b30f972d4a5c9d29\",\"ev_1064c94f88114feaecc7\",\"ev_f0b54a157040c023b94f\",\"ev_60743b40bb43f3a37a9e\",\"ev_e9ba7cccc671571a9ac4\"],\"explanation\":\"Frontend server spans repeatedly report ERROR across homepage, product, cart, and checkout requests, while their downstream spans report SUCCESS, pointing to an application-level failure within the frontend.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.78,\"evidence_ids\":[\"ev_f0b54a157040c023b94f\",\"ev_bc6facb86a9f0ec237e8\",\"ev_b787f6f74f7f733d89f9\",\"ev_cc41062600df30b12cb1\",\"ev_9fb109bcaaad6b7a9d74\"],\"explanation\":\"Repeated GET /cart server spans are marked ERROR although the cart-service and Redis calls in the same traces succeed.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /product/{id}\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_a759b30f972d4a5c9d29\",\"ev_b89b125267a0530917fc\",\"ev_535cbd9f471426b0ae0c\",\"ev_c46f5e252d6d14675c6d\"],\"explanation\":\"Product-page server spans repeatedly report ERROR while the product-catalog calls in those traces succeed, localizing the observed failures to frontend request handling.\"}]}",
+  "request_fingerprint": "cb89778e1764a29bc9daaa498cfbc8b627db7c595768acf21d2e3fc53ee19fbb",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0bb93c058491958b016b0dbc04cdb087d281bb11348994eca3",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184661,
+    "cache_write_tokens": 184661,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023635425",
+    "input_tokens": 184664,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1105,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 627,
+    "total_tokens": 185769
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

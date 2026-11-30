@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:27:31.926Z",
+      "latency_ms": 6749.228,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:27:25.177Z"
+    }
+  ],
+  "created_at": 1796059647.0,
+  "estimated_cost_usd": "0.009823425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 6750.755,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_6e8c409d70d6fa7888ee",
+          "ev_35da1a3358f91103d510",
+          "ev_6e8c409d70d6fa7888ee",
+          "ev_babed4eb59f11e343724",
+          "ev_750d412ce3be0fde90fc"
+        ],
+        "explanation": "CartService repeatedly reports Redis connection failures and 5-second backlog timeouts; traces show Redis GET errors propagating into failed cart requests.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_4e1216ab7cb177bf8e76",
+          "ev_a20b63ba6b102b83c9c2",
+          "ev_844e3bca2cdedbf02496",
+          "ev_6e8c409d70d6fa7888ee"
+        ],
+        "explanation": "CartService-to-Redis calls repeatedly take roughly 5–6 seconds before erroring, consistent with a failing or highly delayed connection on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_a5e45c304212f6ebcafc",
+          "ev_7fa0beab31a09f588853",
+          "ev_6e8c409d70d6fa7888ee"
+        ],
+        "explanation": "GetCart server spans fail and CartService returns FailedPrecondition when cart storage cannot be accessed; the evidence points to a storage-related operation failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.98,\"evidence_ids\":[\"ev_6e8c409d70d6fa7888ee\",\"ev_35da1a3358f91103d510\",\"ev_6e8c409d70d6fa7888ee\",\"ev_babed4eb59f11e343724\",\"ev_750d412ce3be0fde90fc\"],\"explanation\":\"CartService repeatedly reports Redis connection failures and 5-second backlog timeouts; traces show Redis GET errors propagating into failed cart requests.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_4e1216ab7cb177bf8e76\",\"ev_a20b63ba6b102b83c9c2\",\"ev_844e3bca2cdedbf02496\",\"ev_6e8c409d70d6fa7888ee\"],\"explanation\":\"CartService-to-Redis calls repeatedly take roughly 5–6 seconds before erroring, consistent with a failing or highly delayed connection on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_a5e45c304212f6ebcafc\",\"ev_7fa0beab31a09f588853\",\"ev_6e8c409d70d6fa7888ee\"],\"explanation\":\"GetCart server spans fail and CartService returns FailedPrecondition when cart storage cannot be accessed; the evidence points to a storage-related operation failure.\"}]}",
+  "request_fingerprint": "e86150089551fbbd80eb5a280ea19d0ebc7991c84a2a98bc5295ba78000da2b4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a821b89a758c99d016b0db1ff940887d2a0c049160e954263",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 75413,
+    "cache_write_tokens": 75413,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.009823425",
+    "input_tokens": 75416,
+    "long_context_pricing_applied": false,
+    "output_tokens": 793,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 348,
+    "total_tokens": 76209
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

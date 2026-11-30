@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:10:56.547Z",
+      "latency_ms": 17869.655,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:10:35.745Z"
+    }
+  ],
+  "created_at": 1796062237.0,
+  "estimated_cost_usd": "0.07683660",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17871.809,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_85faa535d5d5f354f621",
+          "ev_53d31311840a1cd691f9",
+          "ev_0a6dfb04ba3502b54580",
+          "ev_55c77882b26510f65454",
+          "ev_33b46e0a5c762706aa8c",
+          "ev_a810794e9ad165769310"
+        ],
+        "explanation": "Checkout-side Charge spans take 85–96 ms while the paymentservice server spans take about 1–2 ms; the caller-side Charge mean (33 ms) is also much higher than the server-side mean (2 ms), indicating latency on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_864be67e4e99e1801c04",
+          "ev_8bcee09fe59fc778bafc",
+          "ev_d54578a0ca8bb061bf54",
+          "ev_f9d70ef9e70d641b375b",
+          "ev_3966ebc7251db822c161",
+          "ev_06c821558e54095bb9fc"
+        ],
+        "explanation": "Checkout-side ShipOrder spans reach 84–91 ms while shippingservice server spans are under 1 ms. The checkout-side operation mean likewise exceeds the shippingservice mean, consistent with edge latency.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.69,
+        "evidence_ids": [
+          "ev_2e97b8d2f6ad6b5bd595",
+          "ev_5eaada2d5b489eaafbd3",
+          "ev_e1a3a1bf0262f89b42f6",
+          "ev_13c8f88bd72733d2a1c1"
+        ],
+        "explanation": "One checkout-side SendOrderConfirmation span takes about 94 ms, versus about 1 ms in the emailservice server span. Caller-side mean duration also exceeds the emailservice mean, suggesting latency on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.82,\"evidence_ids\":[\"ev_85faa535d5d5f354f621\",\"ev_53d31311840a1cd691f9\",\"ev_0a6dfb04ba3502b54580\",\"ev_55c77882b26510f65454\",\"ev_33b46e0a5c762706aa8c\",\"ev_a810794e9ad165769310\"],\"explanation\":\"Checkout-side Charge spans take 85–96 ms while the paymentservice server spans take about 1–2 ms; the caller-side Charge mean (33 ms) is also much higher than the server-side mean (2 ms), indicating latency on this service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.78,\"evidence_ids\":[\"ev_864be67e4e99e1801c04\",\"ev_8bcee09fe59fc778bafc\",\"ev_d54578a0ca8bb061bf54\",\"ev_f9d70ef9e70d641b375b\",\"ev_3966ebc7251db822c161\",\"ev_06c821558e54095bb9fc\"],\"explanation\":\"Checkout-side ShipOrder spans reach 84–91 ms while shippingservice server spans are under 1 ms. The checkout-side operation mean likewise exceeds the shippingservice mean, consistent with edge latency.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"emailservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.69,\"evidence_ids\":[\"ev_2e97b8d2f6ad6b5bd595\",\"ev_5eaada2d5b489eaafbd3\",\"ev_e1a3a1bf0262f89b42f6\",\"ev_13c8f88bd72733d2a1c1\"],\"explanation\":\"One checkout-side SendOrderConfirmation span takes about 94 ms, versus about 1 ms in the emailservice server span. Caller-side mean duration also exceeds the emailservice mean, suggesting latency on this edge.\"}]}",
+  "request_fingerprint": "08cad6906faab2a8ad13a73408a0d08f9752c719f47205db4c05ec4408c5e057",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_04249f109640890e016b0dbc1d675c87d2a4a47336d80c0b21",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 300891,
+    "cache_write_tokens": 300891,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07683660",
+    "input_tokens": 300894,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2151,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1608,
+    "total_tokens": 303045
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

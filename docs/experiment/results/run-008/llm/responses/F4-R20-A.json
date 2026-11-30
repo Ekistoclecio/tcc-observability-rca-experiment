@@ -1,0 +1,113 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:40:57.991Z",
+      "latency_ms": 12822.386,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:40:45.168Z"
+    }
+  ],
+  "created_at": 1796060446.0,
+  "estimated_cost_usd": "0.020970925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12824.203,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_b8b785633bfa85cf95ab",
+          "ev_97ba18d11fdbe6356c09",
+          "ev_9c0e26d1e8476c96fe25",
+          "ev_9bc8485995243bc095fa",
+          "ev_0f5ea4f208e91a113a81",
+          "ev_2ef2122958b6e97f132a",
+          "ev_54197d64b1794875dcea",
+          "ev_11009f41c7a3b41da9a4",
+          "ev_187af3b68487e05ff28e"
+        ],
+        "explanation": "Payment charge repeatedly returns ERROR and logs charge failures; checkout requests fail at this call while preceding dependencies succeed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.48,
+        "evidence_ids": [
+          "ev_f74e5610eecdf256b87e",
+          "ev_352b914832a5089ed1d3",
+          "ev_a51e333319d65498d83d",
+          "ev_3983ef06498384b9cffc"
+        ],
+        "explanation": "Several GET /cart server spans report errors even though their cart-service and Redis child calls succeed, suggesting frontend-side failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.35,
+        "evidence_ids": [
+          "ev_a423fa90e27b26bb476d",
+          "ev_7680376d120612319eaf",
+          "ev_eb885d965f7de60418f3",
+          "ev_ab8b53cc8e33c5a9d906"
+        ],
+        "explanation": "Repeated product-page spans end in ERROR while ProductCatalogService/GetProduct child calls succeed, consistent with an error in frontend handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /product/{id}",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.98,\"evidence_ids\":[\"ev_b8b785633bfa85cf95ab\",\"ev_97ba18d11fdbe6356c09\",\"ev_9c0e26d1e8476c96fe25\",\"ev_9bc8485995243bc095fa\",\"ev_0f5ea4f208e91a113a81\",\"ev_2ef2122958b6e97f132a\",\"ev_54197d64b1794875dcea\",\"ev_11009f41c7a3b41da9a4\",\"ev_187af3b68487e05ff28e\"],\"explanation\":\"Payment charge repeatedly returns ERROR and logs charge failures; checkout requests fail at this call while preceding dependencies succeed.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.48,\"evidence_ids\":[\"ev_f74e5610eecdf256b87e\",\"ev_352b914832a5089ed1d3\",\"ev_a51e333319d65498d83d\",\"ev_3983ef06498384b9cffc\"],\"explanation\":\"Several GET /cart server spans report errors even though their cart-service and Redis child calls succeed, suggesting frontend-side failures.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /product/{id}\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.35,\"evidence_ids\":[\"ev_a423fa90e27b26bb476d\",\"ev_7680376d120612319eaf\",\"ev_eb885d965f7de60418f3\",\"ev_ab8b53cc8e33c5a9d906\"],\"explanation\":\"Repeated product-page spans end in ERROR while ProductCatalogService/GetProduct child calls succeed, consistent with an error in frontend handling.\"}]}",
+  "request_fingerprint": "c3d1123c55baeaf4006d14d2714563e429921059683f36337876ea8b6b0232ad",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0b5bd4813d6b0164016b0db51e135487d28d956b22505f742f",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 162629,
+    "cache_write_tokens": 162629,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020970925",
+    "input_tokens": 162632,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1284,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 793,
+    "total_tokens": 163916
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

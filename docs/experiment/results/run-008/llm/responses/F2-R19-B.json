@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:23:04.125Z",
+      "latency_ms": 14649.135,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:22:46.160Z"
+    }
+  ],
+  "created_at": 1796059369.0,
+  "estimated_cost_usd": "0.07320910",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14650.949,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.9,
+        "evidence_ids": [
+          "ev_f7983cae7f4ca4c2d143",
+          "ev_ab33bb752f7c4682670a",
+          "ev_64f3c816c11baa5d6273",
+          "ev_955a196f5fa060960827"
+        ],
+        "explanation": "Checkout’s PaymentService/Charge client call averages about 104 ms while the payment service handles it in about 1 ms; the gap localizes the delay to the service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_bb7d10aabdbb07f03439",
+          "ev_64f3c816c11baa5d6273",
+          "ev_589742205bd19b793242"
+        ],
+        "explanation": "PlaceOrder averages about 124 ms, and the PaymentService call accounts for roughly 104 ms of the checkout duration; the other measured checkout calls are much shorter.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.35,
+        "evidence_ids": [
+          "ev_86e9949d952a2af7627f",
+          "ev_589742205bd19b793242",
+          "ev_f82602154fea89c1ffdc"
+        ],
+        "explanation": "Frontend’s PlaceOrder RPC takes about 125 ms, consistent with the checkout operation’s duration; this appears to reflect latency propagated from the slower payment dependency rather than an independent frontend delay.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "checkoutservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.9,\"evidence_ids\":[\"ev_f7983cae7f4ca4c2d143\",\"ev_ab33bb752f7c4682670a\",\"ev_64f3c816c11baa5d6273\",\"ev_955a196f5fa060960827\"],\"explanation\":\"Checkout’s PaymentService/Charge client call averages about 104 ms while the payment service handles it in about 1 ms; the gap localizes the delay to the service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.58,\"evidence_ids\":[\"ev_bb7d10aabdbb07f03439\",\"ev_64f3c816c11baa5d6273\",\"ev_589742205bd19b793242\"],\"explanation\":\"PlaceOrder averages about 124 ms, and the PaymentService call accounts for roughly 104 ms of the checkout duration; the other measured checkout calls are much shorter.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"checkoutservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.35,\"evidence_ids\":[\"ev_86e9949d952a2af7627f\",\"ev_589742205bd19b793242\",\"ev_f82602154fea89c1ffdc\"],\"explanation\":\"Frontend’s PlaceOrder RPC takes about 125 ms, consistent with the checkout operation’s duration; this appears to reflect latency propagated from the slower payment dependency rather than an independent frontend delay.\"}]}",
+  "request_fingerprint": "36a9c5677dc16a93585f2dcb74d89271ffe2b07988945b54becd509ab6bf1bab",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0cef3f068b2ee310016b0db0e96a2487d2ba2a555fc8b56b08",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287665,
+    "cache_write_tokens": 287665,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07320910",
+    "input_tokens": 287668,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1723,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1302,
+    "total_tokens": 289391
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

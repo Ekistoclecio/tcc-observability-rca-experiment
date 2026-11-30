@@ -1,0 +1,119 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:50:22.437Z",
+      "latency_ms": 15891.39,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:50:03.561Z"
+    }
+  ],
+  "created_at": 1796061006.0,
+  "estimated_cost_usd": "0.03213755",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15893.226,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_0f1a096d9ad99b2e4565",
+          "ev_6c868af01509d9c0e1f3",
+          "ev_2e8deb7598c98dec27f4",
+          "ev_390f9130d20eebf894b9",
+          "ev_06bba360b2dcecf65946",
+          "ev_0a86c4a9239f657258b7",
+          "ev_10c93dede04ade1d4078",
+          "ev_f775e4804f56bbd889f8",
+          "ev_8d53183e310ac7029286",
+          "ev_ac7faa3cd70c62d05f74",
+          "ev_190c6ea7c934e3a200fc",
+          "ev_df8353176dfeee3d028e"
+        ],
+        "explanation": "Checkout repeatedly fails with PaymentService Charge returning UNAVAILABLE and connection refused; paymentservice logs its gRPC server starting after these failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_0f1a096d9ad99b2e4565",
+          "ev_390f9130d20eebf894b9",
+          "ev_06bba360b2dcecf65946",
+          "ev_0a86c4a9239f657258b7",
+          "ev_10c93dede04ade1d4078",
+          "ev_f775e4804f56bbd889f8",
+          "ev_8d53183e310ac7029286",
+          "ev_ac7faa3cd70c62d05f74"
+        ],
+        "explanation": "The checkout-to-payment RPC edge consistently fails at Charge with UNAVAILABLE; the frontend error reports the attempted connection was refused.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_c5e882acb1399658b5fd",
+          "ev_923f0ce8274f3f94e97d",
+          "ev_de093122f60be671e0af"
+        ],
+        "explanation": "One cart trace shows a 112.967 ms frontend CurrencyService Convert call, with 99.085 ms in the currencyservice span, alongside a 214.481 ms GET /cart.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_0f1a096d9ad99b2e4565\",\n        \"ev_6c868af01509d9c0e1f3\",\n        \"ev_2e8deb7598c98dec27f4\",\n        \"ev_390f9130d20eebf894b9\",\n        \"ev_06bba360b2dcecf65946\",\n        \"ev_0a86c4a9239f657258b7\",\n        \"ev_10c93dede04ade1d4078\",\n        \"ev_f775e4804f56bbd889f8\",\n        \"ev_8d53183e310ac7029286\",\n        \"ev_ac7faa3cd70c62d05f74\",\n        \"ev_190c6ea7c934e3a200fc\",\n        \"ev_df8353176dfeee3d028e\"\n      ],\n      \"explanation\": \"Checkout repeatedly fails with PaymentService Charge returning UNAVAILABLE and connection refused; paymentservice logs its gRPC server starting after these failures.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.84,\n      \"evidence_ids\": [\n        \"ev_0f1a096d9ad99b2e4565\",\n        \"ev_390f9130d20eebf894b9\",\n        \"ev_06bba360b2dcecf65946\",\n        \"ev_0a86c4a9239f657258b7\",\n        \"ev_10c93dede04ade1d4078\",\n        \"ev_f775e4804f56bbd889f8\",\n        \"ev_8d53183e310ac7029286\",\n        \"ev_ac7faa3cd70c62d05f74\"\n      ],\n      \"explanation\": \"The checkout-to-payment RPC edge consistently fails at Charge with UNAVAILABLE; the frontend error reports the attempted connection was refused.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"frontend\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.58,\n      \"evidence_ids\": [\n        \"ev_c5e882acb1399658b5fd\",\n        \"ev_923f0ce8274f3f94e97d\",\n        \"ev_de093122f60be671e0af\"\n      ],\n      \"explanation\": \"One cart trace shows a 112.967 ms frontend CurrencyService Convert call, with 99.085 ms in the currencyservice span, alongside a 214.481 ms GET /cart.\"\n    }\n  ]\n}",
+  "request_fingerprint": "3b07d0a816e3f96fc5d5d963c8584c663987779281c349d3ad627a7860ae0ed7",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0265f475aa94865e016b0db74e9c8887d284bd2dc734d99143",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 249174,
+    "cache_write_tokens": 249174,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03213755",
+    "input_tokens": 249177,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1981,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1221,
+    "total_tokens": 251158
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

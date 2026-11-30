@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:29:08.816Z",
+      "latency_ms": 6440.629,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:29:02.375Z"
+    }
+  ],
+  "created_at": 1796059744.0,
+  "estimated_cost_usd": "0.01073305",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 6442.104,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_884573a00885c22b3e4a",
+          "ev_bb7204ba69357dc6e665",
+          "ev_c30db4caa21d19a7912a",
+          "ev_4a28f7f7da65afb38d6b"
+        ],
+        "explanation": "Cart requests repeatedly fail with Redis connection/backlog timeouts and SocketClosed errors; Redis GET errors take about 5.7 seconds while successful GETs are sub-millisecond.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_4a28f7f7da65afb38d6b",
+          "ev_90defcf0a22ac9679cf2",
+          "ev_6da8b2bd04c1a8c61d67",
+          "ev_bb7204ba69357dc6e665"
+        ],
+        "explanation": "The cartservice-to-Redis calls repeatedly time out at roughly five seconds, consistent with severe latency or connection disruption on this dependency edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_96c5d5ee7e246c940bed",
+          "ev_24cd07e07ef60ea7820f",
+          "ev_5a5c3908058a5ce6b893",
+          "ev_884573a00885c22b3e4a"
+        ],
+        "explanation": "GetCart has 33 errors with approximately 5.7-second mean duration, and its server traces and logs report FailedPrecondition when cart storage cannot be accessed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.98,\"evidence_ids\":[\"ev_884573a00885c22b3e4a\",\"ev_bb7204ba69357dc6e665\",\"ev_c30db4caa21d19a7912a\",\"ev_4a28f7f7da65afb38d6b\"],\"explanation\":\"Cart requests repeatedly fail with Redis connection/backlog timeouts and SocketClosed errors; Redis GET errors take about 5.7 seconds while successful GETs are sub-millisecond.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.82,\"evidence_ids\":[\"ev_4a28f7f7da65afb38d6b\",\"ev_90defcf0a22ac9679cf2\",\"ev_6da8b2bd04c1a8c61d67\",\"ev_bb7204ba69357dc6e665\"],\"explanation\":\"The cartservice-to-Redis calls repeatedly time out at roughly five seconds, consistent with severe latency or connection disruption on this dependency edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.68,\"evidence_ids\":[\"ev_96c5d5ee7e246c940bed\",\"ev_24cd07e07ef60ea7820f\",\"ev_5a5c3908058a5ce6b893\",\"ev_884573a00885c22b3e4a\"],\"explanation\":\"GetCart has 33 errors with approximately 5.7-second mean duration, and its server traces and logs report FailedPrecondition when cart storage cannot be accessed.\"}]}",
+  "request_fingerprint": "0af6d00050e8f02e6e25d3933fd1f26aab8dde3cf41626cb1a03aa779257ab77",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_012b3830e0323aed016b0db25fff1887d2b157fd18de559cb6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 82550,
+    "cache_write_tokens": 82550,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.01073305",
+    "input_tokens": 82553,
+    "long_context_pricing_applied": false,
+    "output_tokens": 828,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 371,
+    "total_tokens": 83381
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

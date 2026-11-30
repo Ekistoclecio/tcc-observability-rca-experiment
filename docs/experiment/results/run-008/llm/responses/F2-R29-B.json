@@ -1,0 +1,104 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:00:53.432Z",
+      "latency_ms": 16459.989,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:00:33.474Z"
+    }
+  ],
+  "created_at": 1796061636.0,
+  "estimated_cost_usd": "0.07348710",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 16461.942,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_713f6461259bf0813120",
+          "ev_e48082d278a2420082b8",
+          "ev_668fdb3fd928503296a1",
+          "ev_eef8913aa7176a5baa6a"
+        ],
+        "explanation": "Checkout's PaymentService/Charge client span takes about 103 ms, while the payment service records about 1–2 ms server-side processing. This gap points to latency on the checkoutservice-to-paymentservice call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.24,
+        "evidence_ids": [
+          "ev_6a91bafbfcf36533c467",
+          "ev_6163f19a1698d8ed4264"
+        ],
+        "explanation": "A CartService/GetCart server trace is marked ERROR despite an OK RPC status. The operation-duration metric reports successful requests, so evidence for an application fault is weak.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.18,
+        "evidence_ids": [
+          "ev_105425e83b52eb89e032",
+          "ev_13e532f6344feffa6300"
+        ],
+        "explanation": "The frontend GET /cart server trace is marked ERROR, while the matching duration metric records successful requests. This trace-level error is a weak indication of an application exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.87,\"evidence_ids\":[\"ev_713f6461259bf0813120\",\"ev_e48082d278a2420082b8\",\"ev_668fdb3fd928503296a1\",\"ev_eef8913aa7176a5baa6a\"],\"explanation\":\"Checkout's PaymentService/Charge client span takes about 103 ms, while the payment service records about 1–2 ms server-side processing. This gap points to latency on the checkoutservice-to-paymentservice call path.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.24,\"evidence_ids\":[\"ev_6a91bafbfcf36533c467\",\"ev_6163f19a1698d8ed4264\"],\"explanation\":\"A CartService/GetCart server trace is marked ERROR despite an OK RPC status. The operation-duration metric reports successful requests, so evidence for an application fault is weak.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.18,\"evidence_ids\":[\"ev_105425e83b52eb89e032\",\"ev_13e532f6344feffa6300\"],\"explanation\":\"The frontend GET /cart server trace is marked ERROR, while the matching duration metric records successful requests. This trace-level error is a weak indication of an application exception.\"}]}",
+  "request_fingerprint": "eab57727f6f8bedb2656c3286873e09b2df2ef1fe901bd4c017e9f0767ab5d65",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_096684c405c7685f016b0db9c4199c87d2875bb7575614968c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288603,
+    "cache_write_tokens": 288603,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07348710",
+    "input_tokens": 288606,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1781,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1385,
+    "total_tokens": 290387
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

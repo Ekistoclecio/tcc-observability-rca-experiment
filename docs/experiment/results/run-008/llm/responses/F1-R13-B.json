@@ -1,0 +1,114 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:28:24.962Z",
+      "latency_ms": 20511.0,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:28:01.354Z"
+    }
+  ],
+  "created_at": 1796059684.0,
+  "estimated_cost_usd": "0.07391235",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 20513.183,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_f20e4613f80caf281065",
+          "ev_eb04d80b42c36802ae43",
+          "ev_bd75791b61ed5343109a",
+          "ev_00b138c11c343aace273",
+          "ev_9dd49bdb1ca58c4ee333",
+          "ev_27b9b7af1a99ae690b56"
+        ],
+        "explanation": "Checkout-to-catalog client calls reach 70 ms while corresponding catalog server spans are under 0.11 ms; the checkout-side mean is 23.5 ms versus 0.08 ms at the catalog service.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_96ec80f180b64710749c",
+          "ev_68d53181d56855107413",
+          "ev_0fa03e946a1db417d948",
+          "ev_527518638c6926d55abd",
+          "ev_2257039d323286907e04",
+          "ev_aaeeec0eb8efd23b5a2d"
+        ],
+        "explanation": "Checkout currency-conversion client spans take up to 58 ms, while the corresponding currency-service handlers are below 1 ms; aggregate client latency also exceeds the server-side mean.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_72a45c58c7a267130128",
+          "ev_ce6760b572e13bab8deb",
+          "ev_de0d6c5b74a7aaf406ee",
+          "ev_db3f07c9e431fb6251d9",
+          "ev_f3589de9335593ea9ae0",
+          "ev_2e953c95376d489cc942"
+        ],
+        "explanation": "Checkout-to-cart client calls show intermittent 56–62 ms spans despite cart handlers completing in about 1 ms; the checkout-side GetCart mean is also higher than cartservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"productcatalogservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.87,\n      \"evidence_ids\": [\n        \"ev_f20e4613f80caf281065\",\n        \"ev_eb04d80b42c36802ae43\",\n        \"ev_bd75791b61ed5343109a\",\n        \"ev_00b138c11c343aace273\",\n        \"ev_9dd49bdb1ca58c4ee333\",\n        \"ev_27b9b7af1a99ae690b56\"\n      ],\n      \"explanation\": \"Checkout-to-catalog client calls reach 70 ms while corresponding catalog server spans are under 0.11 ms; the checkout-side mean is 23.5 ms versus 0.08 ms at the catalog service.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.82,\n      \"evidence_ids\": [\n        \"ev_96ec80f180b64710749c\",\n        \"ev_68d53181d56855107413\",\n        \"ev_0fa03e946a1db417d948\",\n        \"ev_527518638c6926d55abd\",\n        \"ev_2257039d323286907e04\",\n        \"ev_aaeeec0eb8efd23b5a2d\"\n      ],\n      \"explanation\": \"Checkout currency-conversion client spans take up to 58 ms, while the corresponding currency-service handlers are below 1 ms; aggregate client latency also exceeds the server-side mean.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"cartservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.76,\n      \"evidence_ids\": [\n        \"ev_72a45c58c7a267130128\",\n        \"ev_ce6760b572e13bab8deb\",\n        \"ev_de0d6c5b74a7aaf406ee\",\n        \"ev_db3f07c9e431fb6251d9\",\n        \"ev_f3589de9335593ea9ae0\",\n        \"ev_2e953c95376d489cc942\"\n      ],\n      \"explanation\": \"Checkout-to-cart client calls show intermittent 56–62 ms spans despite cart handlers completing in about 1 ms; the checkout-side GetCart mean is also higher than cartservice's.\"\n    }\n  ]\n}",
+  "request_fingerprint": "7701810641c5248d9bac2b06ac68c886e19f560871cb21b92b80c18179315bc4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_054485e090e51ba6016b0db22401fc87d2b14e1e6462d05e94",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287847,
+    "cache_write_tokens": 287847,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07391235",
+    "input_tokens": 287850,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2600,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1912,
+    "total_tokens": 290450
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

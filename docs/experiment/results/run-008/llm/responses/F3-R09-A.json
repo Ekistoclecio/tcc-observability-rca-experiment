@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:24:54.984Z",
+      "latency_ms": 9584.534,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:24:45.400Z"
+    }
+  ],
+  "created_at": 1796059486.0,
+  "estimated_cost_usd": "0.020071175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9586.304,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_1bcd051273b2d4924acf",
+          "ev_4504c2924c2629ef71da",
+          "ev_ddf462e8bbfadeae4b13",
+          "ev_1e7e2fa5a4e2f05bfd0f",
+          "ev_142e6153ae7c4631c9cc",
+          "ev_8b53dbb1be4a1edfc110",
+          "ev_cd2b4a3ddfcc6a52eac4"
+        ],
+        "explanation": "Every observed PlaceOrder fails at the PaymentService/Charge client call, which errors almost immediately; paymentservice logs its gRPC server starting only after the checkout failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.57,
+        "evidence_ids": [
+          "ev_1bcd051273b2d4924acf",
+          "ev_ddf462e8bbfadeae4b13",
+          "ev_1e7e2fa5a4e2f05bfd0f"
+        ],
+        "explanation": "The Charge operation consistently returns errors in checkout traces and metrics, while the other traced checkout dependencies succeed; an operation-level failure is an alternative to an unavailable payment endpoint.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.4,
+        "evidence_ids": [
+          "ev_62682cc8a2bf61f1821d",
+          "ev_3b389ce606a23f73f854",
+          "ev_7f3fd1626a497c6fcb48",
+          "ev_0a7eaf78b976b80ba723"
+        ],
+        "explanation": "PlaceOrder errors on all eight observed requests, but its traced cart, catalog, currency, and shipping calls succeed; the failure appears downstream at payment processing.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.88,\"evidence_ids\":[\"ev_1bcd051273b2d4924acf\",\"ev_4504c2924c2629ef71da\",\"ev_ddf462e8bbfadeae4b13\",\"ev_1e7e2fa5a4e2f05bfd0f\",\"ev_142e6153ae7c4631c9cc\",\"ev_8b53dbb1be4a1edfc110\",\"ev_cd2b4a3ddfcc6a52eac4\"],\"explanation\":\"Every observed PlaceOrder fails at the PaymentService/Charge client call, which errors almost immediately; paymentservice logs its gRPC server starting only after the checkout failures.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.57,\"evidence_ids\":[\"ev_1bcd051273b2d4924acf\",\"ev_ddf462e8bbfadeae4b13\",\"ev_1e7e2fa5a4e2f05bfd0f\"],\"explanation\":\"The Charge operation consistently returns errors in checkout traces and metrics, while the other traced checkout dependencies succeed; an operation-level failure is an alternative to an unavailable payment endpoint.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.4,\"evidence_ids\":[\"ev_62682cc8a2bf61f1821d\",\"ev_3b389ce606a23f73f854\",\"ev_7f3fd1626a497c6fcb48\",\"ev_0a7eaf78b976b80ba723\"],\"explanation\":\"PlaceOrder errors on all eight observed requests, but its traced cart, catalog, currency, and shipping calls succeed; the failure appears downstream at payment processing.\"}]}",
+  "request_fingerprint": "2e25a7c1b529f1dc1becb243a7a6e7b26b7a66156cff3a09ec1203abc93768a9",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0fb054150afb6513016b0db15e41a087d2a1eff8434b539a26",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 155839,
+    "cache_write_tokens": 155839,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020071175",
+    "input_tokens": 155842,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1182,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 685,
+    "total_tokens": 157024
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:54:35.892Z",
+      "latency_ms": 16632.986,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:54:19.259Z"
+    }
+  ],
+  "created_at": 1796061259.0,
+  "estimated_cost_usd": "0.07356785",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 16634.891,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_1bc484a28deaf6434e9d",
+          "ev_65bbf15cac6288c7d0b4",
+          "ev_a129ddedf2fac4b19e89",
+          "ev_51598a9d5123ccae9417",
+          "ev_391cc17b638f8d82258a",
+          "ev_5a498ff438f61e0264bc"
+        ],
+        "explanation": "Checkout’s Charge client span averages about 103 ms, while the payment server span and processing logs show roughly 1–2 ms. This gap, repeated in the request-duration metrics, points to latency on the checkoutservice-to-paymentservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.2,
+        "evidence_ids": [
+          "ev_dd883a850c2fd1b7e6fc",
+          "ev_ac3d9a0cdc1f88b1f788"
+        ],
+        "explanation": "The trace marks GET /cart as ERROR despite a matching frontend completion log reporting HTTP 200. This is weak, contradictory evidence of an operation-level exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.15,
+        "evidence_ids": [
+          "ev_441c411ae2d5a657469b",
+          "ev_0ebd36e432f2907d7c1d",
+          "ev_539563f4f69f652f5d61"
+        ],
+        "explanation": "The checkout trace span is marked ERROR, but logs report the order placed and the request completed with HTTP 200. The trace status is inconsistent with the successful request evidence.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.94,\"evidence_ids\":[\"ev_1bc484a28deaf6434e9d\",\"ev_65bbf15cac6288c7d0b4\",\"ev_a129ddedf2fac4b19e89\",\"ev_51598a9d5123ccae9417\",\"ev_391cc17b638f8d82258a\",\"ev_5a498ff438f61e0264bc\"],\"explanation\":\"Checkout’s Charge client span averages about 103 ms, while the payment server span and processing logs show roughly 1–2 ms. This gap, repeated in the request-duration metrics, points to latency on the checkoutservice-to-paymentservice edge.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.2,\"evidence_ids\":[\"ev_dd883a850c2fd1b7e6fc\",\"ev_ac3d9a0cdc1f88b1f788\"],\"explanation\":\"The trace marks GET /cart as ERROR despite a matching frontend completion log reporting HTTP 200. This is weak, contradictory evidence of an operation-level exception.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"POST /cart/checkout\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.15,\"evidence_ids\":[\"ev_441c411ae2d5a657469b\",\"ev_0ebd36e432f2907d7c1d\",\"ev_539563f4f69f652f5d61\"],\"explanation\":\"The checkout trace span is marked ERROR, but logs report the order placed and the request completed with HTTP 200. The trace status is inconsistent with the successful request evidence.\"}]}",
+  "request_fingerprint": "bf5b397ad70838d1d14c0a82f73155403076a10286b7800be1442380590ef013",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0aa2024c77cbdfa7016b0db84be2e087d2975ca6ad5049bf0b",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288731,
+    "cache_write_tokens": 288731,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07356785",
+    "input_tokens": 288734,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1846,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1393,
+    "total_tokens": 290580
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

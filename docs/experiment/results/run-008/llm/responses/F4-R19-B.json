@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:52:10.961Z",
+      "latency_ms": 12163.029,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:51:58.798Z"
+    }
+  ],
+  "created_at": 1796061119.0,
+  "estimated_cost_usd": "0.032641675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12164.813,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_589e813afee81369258d",
+          "ev_cd9405d9f50216e5e141",
+          "ev_8240fe3adff85aa56322",
+          "ev_0f1b1fae47349564cbb4"
+        ],
+        "explanation": "Charge repeatedly returns gRPC INTERNAL with “Payment charge failed”; checkout metrics record eight Charge errors, corresponding to repeated checkout HTTP 500s.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.63,
+        "evidence_ids": [
+          "ev_44b1dfed9d72f4562bf1",
+          "ev_7d21124565738d73de07",
+          "ev_730abcc21c9b77238b2d",
+          "ev_295deeeb3eed928db5f0"
+        ],
+        "explanation": "Some Convert spans reach roughly 58–87 ms, well above the typical millisecond-scale conversions, suggesting intermittent latency.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CurrencyService/Convert",
+          "peer_service": null,
+          "service": "currencyservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.42,
+        "evidence_ids": [
+          "ev_e924e4d359813ec37d36",
+          "ev_4afde74b7b09ade6e7a9",
+          "ev_7a1759a5b2556d0b84ff",
+          "ev_b87d1b8212c24d424ce5"
+        ],
+        "explanation": "PlaceOrder errors in eight requests and returns INTERNAL, while the frontend records matching checkout failures; these signals are consistent with propagated payment-charge errors.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_589e813afee81369258d\",\"ev_cd9405d9f50216e5e141\",\"ev_8240fe3adff85aa56322\",\"ev_0f1b1fae47349564cbb4\"],\"explanation\":\"Charge repeatedly returns gRPC INTERNAL with “Payment charge failed”; checkout metrics record eight Charge errors, corresponding to repeated checkout HTTP 500s.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"currencyservice\",\"peer_service\":null,\"operation\":\"hipstershop.CurrencyService/Convert\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.63,\"evidence_ids\":[\"ev_44b1dfed9d72f4562bf1\",\"ev_7d21124565738d73de07\",\"ev_730abcc21c9b77238b2d\",\"ev_295deeeb3eed928db5f0\"],\"explanation\":\"Some Convert spans reach roughly 58–87 ms, well above the typical millisecond-scale conversions, suggesting intermittent latency.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.42,\"evidence_ids\":[\"ev_e924e4d359813ec37d36\",\"ev_4afde74b7b09ade6e7a9\",\"ev_7a1759a5b2556d0b84ff\",\"ev_b87d1b8212c24d424ce5\"],\"explanation\":\"PlaceOrder errors in eight requests and returns INTERNAL, while the frontend records matching checkout failures; these signals are consistent with propagated payment-charge errors.\"}]}",
+  "request_fingerprint": "95bffd22783bc3b7ea4d1d1008e94e90efcae1c72a0b5d4e34bd861918bb5681",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_050a4d12a79cc1fc016b0db7bf737087d2a3334e6b63b2f308",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 255879,
+    "cache_write_tokens": 255879,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032641675",
+    "input_tokens": 255882,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1313,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 869,
+    "total_tokens": 257195
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

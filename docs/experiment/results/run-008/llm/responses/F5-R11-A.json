@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:12:57.373Z",
+      "latency_ms": 7126.093,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:12:50.247Z"
+    }
+  ],
+  "created_at": 1796062371.0,
+  "estimated_cost_usd": "0.010165425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7127.658,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_b54a0c600220b26339f8",
+          "ev_dd117d67f01371c59f8d",
+          "ev_4efa532c9d32a743a332",
+          "ev_ccbab284b495fe8f6b38"
+        ],
+        "explanation": "Cart storage requests repeatedly time out after about five seconds; the Redis client reports a closed socket and no available connection, matching widespread cart-operation failures.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_b54a0c600220b26339f8",
+          "ev_4b48721ea6393070a9e1",
+          "ev_c4b1a4e79f5b1e1a727f",
+          "ev_232481288e3e16255983"
+        ],
+        "explanation": "Cartservice-to-Redis calls show prolonged timeouts and a socket closure, while successful Redis calls are sub-millisecond, indicating an intermittent connectivity or response-delay issue on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.43,
+        "evidence_ids": [
+          "ev_aa15bb59e65f329d049d",
+          "ev_f5a4c9fb4dd5b9ab8500",
+          "ev_7e0c8be7231bbdbef51e",
+          "ev_b54a0c600220b26339f8"
+        ],
+        "explanation": "GetCart repeatedly returns errors and the handler reports FailedPrecondition when cart storage cannot be accessed; this appears to be the operation-level manifestation of the Redis failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_b54a0c600220b26339f8\",\"ev_dd117d67f01371c59f8d\",\"ev_4efa532c9d32a743a332\",\"ev_ccbab284b495fe8f6b38\"],\"explanation\":\"Cart storage requests repeatedly time out after about five seconds; the Redis client reports a closed socket and no available connection, matching widespread cart-operation failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_b54a0c600220b26339f8\",\"ev_4b48721ea6393070a9e1\",\"ev_c4b1a4e79f5b1e1a727f\",\"ev_232481288e3e16255983\"],\"explanation\":\"Cartservice-to-Redis calls show prolonged timeouts and a socket closure, while successful Redis calls are sub-millisecond, indicating an intermittent connectivity or response-delay issue on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.43,\"evidence_ids\":[\"ev_aa15bb59e65f329d049d\",\"ev_f5a4c9fb4dd5b9ab8500\",\"ev_7e0c8be7231bbdbef51e\",\"ev_b54a0c600220b26339f8\"],\"explanation\":\"GetCart repeatedly returns errors and the handler reports FailedPrecondition when cart storage cannot be accessed; this appears to be the operation-level manifestation of the Redis failure.\"}]}",
+  "request_fingerprint": "521c2ff965f32113605e89421218b4a6f6814de1001558c7de48706552cdd8e8",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01d8a43a3448044a016b0dbca3310487d2a0295aa79f97267d",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 77801,
+    "cache_write_tokens": 77801,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.010165425",
+    "input_tokens": 77804,
+    "long_context_pricing_applied": false,
+    "output_tokens": 880,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 425,
+    "total_tokens": 78684
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

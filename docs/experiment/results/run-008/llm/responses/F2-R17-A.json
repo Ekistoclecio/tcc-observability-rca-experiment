@@ -1,0 +1,113 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:53:50.329Z",
+      "latency_ms": 10636.285,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:53:36.651Z"
+    }
+  ],
+  "created_at": 1796061219.0,
+  "estimated_cost_usd": "0.0237318",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10638.58,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.92,
+        "evidence_ids": [
+          "ev_6bd2134675640d564bad",
+          "ev_535c3f774c7483e1ac51",
+          "ev_5df7b70d6916fa43eb39",
+          "ev_915f46f56be7e358dc36",
+          "ev_557e7f3fddde4c92090b",
+          "ev_0e7841e32fc813ae8d19"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across home, product, cart, and checkout routes even though their downstream calls often succeed and aggregate frontend request metrics report SUCCESS. This points to errors in frontend handling rather than a consistently failing dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_cc4c532a7e6db8200645",
+          "ev_03e7131a7bee10425a53",
+          "ev_f1ba6a98f15d6f61b746",
+          "ev_378fddd50cfa5139139f",
+          "ev_bb50e8595983a053432d",
+          "ev_c701889c0685c5d7b172"
+        ],
+        "explanation": "Checkout-to-payment client calls take about 103 ms, while corresponding payment server spans and service-side duration metrics are below 1 ms. The gap indicates substantial latency on the checkoutservice-to-paymentservice edge and contributes to checkout duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.77,
+        "evidence_ids": [
+          "ev_859691e695cdf7115493",
+          "ev_681d64db30033bc644b7",
+          "ev_04d794b334b15f1d348c",
+          "ev_5e42b8e1e3aec000f9f6",
+          "ev_a8975ca444463e6f5f63"
+        ],
+        "explanation": "GET /cart server traces repeatedly end in ERROR despite successful CartService and Redis calls; frontend cart requests are also aggregated as SUCCESS, suggesting an error in the frontend route handler rather than cart storage.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.92,\"evidence_ids\":[\"ev_6bd2134675640d564bad\",\"ev_535c3f774c7483e1ac51\",\"ev_5df7b70d6916fa43eb39\",\"ev_915f46f56be7e358dc36\",\"ev_557e7f3fddde4c92090b\",\"ev_0e7841e32fc813ae8d19\"],\"explanation\":\"Frontend server spans repeatedly report ERROR across home, product, cart, and checkout routes even though their downstream calls often succeed and aggregate frontend request metrics report SUCCESS. This points to errors in frontend handling rather than a consistently failing dependency.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_cc4c532a7e6db8200645\",\"ev_03e7131a7bee10425a53\",\"ev_f1ba6a98f15d6f61b746\",\"ev_378fddd50cfa5139139f\",\"ev_bb50e8595983a053432d\",\"ev_c701889c0685c5d7b172\"],\"explanation\":\"Checkout-to-payment client calls take about 103 ms, while corresponding payment server spans and service-side duration metrics are below 1 ms. The gap indicates substantial latency on the checkoutservice-to-paymentservice edge and contributes to checkout duration.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.77,\"evidence_ids\":[\"ev_859691e695cdf7115493\",\"ev_681d64db30033bc644b7\",\"ev_04d794b334b15f1d348c\",\"ev_5e42b8e1e3aec000f9f6\",\"ev_a8975ca444463e6f5f63\"],\"explanation\":\"GET /cart server traces repeatedly end in ERROR despite successful CartService and Redis calls; frontend cart requests are also aggregated as SUCCESS, suggesting an error in the frontend route handler rather than cart storage.\"}]}",
+  "request_fingerprint": "4b7ae47c8feab47ab3985e28df58c48dc12f72f16801575827dd3b45b739dadc",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_07a58cee0221ef24016b0db823d9d487d2a7f80b2a05b4f413",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 185052,
+    "cache_write_tokens": 185052,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0237318",
+    "input_tokens": 185055,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1200,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 657,
+    "total_tokens": 186255
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

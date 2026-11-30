@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:42:45.471Z",
+      "latency_ms": 11465.606,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:42:34.005Z"
+    }
+  ],
+  "created_at": 1796060554.0,
+  "estimated_cost_usd": "0.02007555",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11467.427,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.92,
+        "evidence_ids": [
+          "ev_3145367f04629cb561a9",
+          "ev_d17753736ef050e6f11d",
+          "ev_4b8e7ea45d825c249652",
+          "ev_4301d121d49655ad78d3",
+          "ev_64e99837e4c6040eda60",
+          "ev_f7a9c9006fbf65ffacc6",
+          "ev_b73574dd6c00291bab89"
+        ],
+        "explanation": "All eight PaymentService/Charge calls from checkout errored, with client spans failing quickly; the payment service's server-started message appears later in the telemetry.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_84ddc09ab66c94f894d9",
+          "ev_c5047ec093cd0e702c8b",
+          "ev_84ddda59736b2a6cf328",
+          "ev_562664ff60aae0fc8a12",
+          "ev_aa421870d758c47d6494"
+        ],
+        "explanation": "PlaceOrder consistently returns errors while cart, catalog, currency, and shipping calls in the traced requests succeed; payment charging is the failing downstream call.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.42,
+        "evidence_ids": [
+          "ev_32de379952d95b342631",
+          "ev_f1345c1df615f0f0ebe9",
+          "ev_546430c025b928347fa4",
+          "ev_489d776e6653b2e1ed48"
+        ],
+        "explanation": "Multiple GET /cart server spans are marked ERROR despite successful CartService and Redis spans, indicating a frontend-side failure not explained by cart storage.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.92,\"evidence_ids\":[\"ev_3145367f04629cb561a9\",\"ev_d17753736ef050e6f11d\",\"ev_4b8e7ea45d825c249652\",\"ev_4301d121d49655ad78d3\",\"ev_64e99837e4c6040eda60\",\"ev_f7a9c9006fbf65ffacc6\",\"ev_b73574dd6c00291bab89\"],\"explanation\":\"All eight PaymentService/Charge calls from checkout errored, with client spans failing quickly; the payment service's server-started message appears later in the telemetry.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.78,\"evidence_ids\":[\"ev_84ddc09ab66c94f894d9\",\"ev_c5047ec093cd0e702c8b\",\"ev_84ddda59736b2a6cf328\",\"ev_562664ff60aae0fc8a12\",\"ev_aa421870d758c47d6494\"],\"explanation\":\"PlaceOrder consistently returns errors while cart, catalog, currency, and shipping calls in the traced requests succeed; payment charging is the failing downstream call.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.42,\"evidence_ids\":[\"ev_32de379952d95b342631\",\"ev_f1345c1df615f0f0ebe9\",\"ev_546430c025b928347fa4\",\"ev_489d776e6653b2e1ed48\"],\"explanation\":\"Multiple GET /cart server spans are marked ERROR despite successful CartService and Redis spans, indicating a frontend-side failure not explained by cart storage.\"}]}",
+  "request_fingerprint": "f3721b48c45d6678997369359526afe6f20ebed17cb5875ffc37b79648a68c98",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_05185d86e5136dbe016b0db58ae2ec87d2bee95c49b4c48df8",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 155334,
+    "cache_write_tokens": 155334,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.02007555",
+    "input_tokens": 155337,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1317,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 827,
+    "total_tokens": 156654
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

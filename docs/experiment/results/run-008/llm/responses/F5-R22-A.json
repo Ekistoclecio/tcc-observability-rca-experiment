@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:23:42.343Z",
+      "latency_ms": 7843.247,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:23:31.963Z"
+    }
+  ],
+  "created_at": 1796063014.0,
+  "estimated_cost_usd": "0.010232175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7844.983,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_0fb50920e0982c8e3a3b",
+          "ev_51803159ea54852a91b1",
+          "ev_4f2f7ab6be3f367c7bec",
+          "ev_07a88f970bac7001712e"
+        ],
+        "explanation": "Cart storage calls repeatedly time out with Redis connection backlog and SocketClosed errors; Redis GET failures average about 5.7 seconds and align with the traced failures.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.65,
+        "evidence_ids": [
+          "ev_4f2f7ab6be3f367c7bec",
+          "ev_507dcdde4fb003fb9369",
+          "ev_51803159ea54852a91b1"
+        ],
+        "explanation": "Cartservice-to-Redis calls show repeated multi-second failures, consistent with severe latency or connectivity impairment on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.42,
+        "evidence_ids": [
+          "ev_61661cb6512040b2de5b",
+          "ev_c21c54f10a6922d36513",
+          "ev_0fb50920e0982c8e3a3b"
+        ],
+        "explanation": "GetCart repeatedly returns errors with roughly 5.7-second durations and FailedPrecondition storage-access errors; this appears downstream-related rather than an independent application defect.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_0fb50920e0982c8e3a3b\",\"ev_51803159ea54852a91b1\",\"ev_4f2f7ab6be3f367c7bec\",\"ev_07a88f970bac7001712e\"],\"explanation\":\"Cart storage calls repeatedly time out with Redis connection backlog and SocketClosed errors; Redis GET failures average about 5.7 seconds and align with the traced failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.65,\"evidence_ids\":[\"ev_4f2f7ab6be3f367c7bec\",\"ev_507dcdde4fb003fb9369\",\"ev_51803159ea54852a91b1\"],\"explanation\":\"Cartservice-to-Redis calls show repeated multi-second failures, consistent with severe latency or connectivity impairment on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.42,\"evidence_ids\":[\"ev_61661cb6512040b2de5b\",\"ev_c21c54f10a6922d36513\",\"ev_0fb50920e0982c8e3a3b\"],\"explanation\":\"GetCart repeatedly returns errors with roughly 5.7-second durations and FailedPrecondition storage-access errors; this appears downstream-related rather than an independent application defect.\"}]}",
+  "request_fingerprint": "301a4082b97ec31358b42210fa3c9d7e8903cc930082c7ee2f7687341843f352",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_03992cdbc857689f016b0dbf26520487d2b50310365b90bf88",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 78123,
+    "cache_write_tokens": 78123,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.010232175",
+    "input_tokens": 78126,
+    "long_context_pricing_applied": false,
+    "output_tokens": 933,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 79059
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

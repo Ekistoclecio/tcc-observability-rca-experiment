@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:23:05.788Z",
+      "latency_ms": 15571.214,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:22:47.840Z"
+    }
+  ],
+  "created_at": 1796062969.0,
+  "estimated_cost_usd": "0.07372660",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15573.212,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_8ccb14ccc50c3b7aa217",
+          "ev_9d42baf18bf668cacd32",
+          "ev_ec924e1afb4341ae62bb",
+          "ev_5fe2b002d8dfa3316e23",
+          "ev_3049017d5e6269c185d6",
+          "ev_04d84be0aede5738de5e"
+        ],
+        "explanation": "Checkout's PaymentService/Charge duration averages about 103 ms, while paymentservice's corresponding server duration averages under 1 ms; traces repeatedly show this client/server duration gap.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_8f6840499e1e55627034",
+          "ev_d3070a5b39f2f351043e",
+          "ev_2ddb06e1b41def52597d",
+          "ev_16b269683fdeef3e6890",
+          "ev_846ac4b5e5ebdee0bfb4"
+        ],
+        "explanation": "Some frontend CurrencyService/Convert client spans last 68–74 ms despite sub-millisecond currencyservice server spans; aggregate conversion durations are otherwise low.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.35,
+        "evidence_ids": [
+          "ev_16b269683fdeef3e6890",
+          "ev_897b7802e726effc8077",
+          "ev_d107622b77ab8f190c3b"
+        ],
+        "explanation": "GET / averages about 51 ms and has two observed requests around 100 ms; the available evidence does not isolate whether this is independent of the slow currency calls.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.96,\n      \"evidence_ids\": [\n        \"ev_8ccb14ccc50c3b7aa217\",\n        \"ev_9d42baf18bf668cacd32\",\n        \"ev_ec924e1afb4341ae62bb\",\n        \"ev_5fe2b002d8dfa3316e23\",\n        \"ev_3049017d5e6269c185d6\",\n        \"ev_04d84be0aede5738de5e\"\n      ],\n      \"explanation\": \"Checkout's PaymentService/Charge duration averages about 103 ms, while paymentservice's corresponding server duration averages under 1 ms; traces repeatedly show this client/server duration gap.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"frontend\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.79,\n      \"evidence_ids\": [\n        \"ev_8f6840499e1e55627034\",\n        \"ev_d3070a5b39f2f351043e\",\n        \"ev_2ddb06e1b41def52597d\",\n        \"ev_16b269683fdeef3e6890\",\n        \"ev_846ac4b5e5ebdee0bfb4\"\n      ],\n      \"explanation\": \"Some frontend CurrencyService/Convert client spans last 68–74 ms despite sub-millisecond currencyservice server spans; aggregate conversion durations are otherwise low.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"GET /\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.35,\n      \"evidence_ids\": [\n        \"ev_16b269683fdeef3e6890\",\n        \"ev_897b7802e726effc8077\",\n        \"ev_d107622b77ab8f190c3b\"\n      ],\n      \"explanation\": \"GET / averages about 51 ms and has two observed requests around 100 ms; the available evidence does not isolate whether this is independent of the slow currency calls.\"\n    }\n  ]\n}",
+  "request_fingerprint": "45e5b203c614ac4da97e31eb7384b12a3669225c058e7d101f7f1ef14e58d1c6",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0c035d9368018833016b0dbef92e2887d28158ce3b4c0e60d6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 289045,
+    "cache_write_tokens": 289045,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07372660",
+    "input_tokens": 289048,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1953,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1342,
+    "total_tokens": 291001
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:19:40.707Z",
+      "latency_ms": 12040.593,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:19:28.666Z"
+    }
+  ],
+  "created_at": 1796062769.0,
+  "estimated_cost_usd": "0.0730386",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12042.597,
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_411a2125483dc3dfc8af\",\"ev_97257f44273228b6cd95\",\"ev_aa048476fca1f7b9d8d6\",\"ev_6093bc41e9d961f787eb\",\"ev_f34164ec62084569ee06\"],\"explanation\":\"Checkout-to-payment client spans take about 94–96 ms while payment server spans take only 1–3 ms; the checkout payment-duration metric is also elevated, pointing to latency outside payment processing.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.75,\"evidence_ids\":[\"ev_2dc15319920a963a4fa0\",\"ev_394b31b975e945f0b08b\",\"ev_933d7863c0a597fe\",\"ev_7feeb015d3c9fdf0cffb\"],\"explanation\":\"A checkout-to-cart EmptyCart client span lasts about 91 ms although the cart server span is under 1 ms; cart operations and Redis activity are otherwise fast.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.67,\"evidence_ids\":[\"ev_844ee8fffcf3af9e0887\",\"ev_1960c04775e7ac0ed3d1\",\"ev_85ca744eb73cbbc90290\",\"ev_cd460b5a676568554526\"],\"explanation\":\"Checkout-to-catalog GetProduct client spans take roughly 38–56 ms while the catalog server spans are below 1 ms, consistent with delay on the service edge.\"}]}",
+  "request_fingerprint": "73ded23f6d3f736514628e261dee26e18a4e4a9b6e899f218693d193606e7d60",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0fdad06403c82bfb016b0dbe312fb887d2ab701852b4d1aad6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288336,
+    "cache_write_tokens": 288336,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0730386",
+    "input_tokens": 288339,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1272,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 808,
+    "total_tokens": 289611
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 2 references unknown IDs: ['ev_933d7863c0a597fe']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

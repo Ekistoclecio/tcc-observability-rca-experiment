@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:20:22.415Z",
+      "latency_ms": 14217.144,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:20:08.198Z"
+    }
+  ],
+  "created_at": 1796062809.0,
+  "estimated_cost_usd": "0.07298485",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14219.083,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.91,
+        "evidence_ids": [
+          "ev_37d618ec0029c28fdff5",
+          "ev_032f925c06d4e07e00bc",
+          "ev_7a157f933c6e090479dd",
+          "ev_bb29f6c0ba153a267e59",
+          "ev_369cd7d65f7649eb3ca9",
+          "ev_7b874fdff49b9f2e06a4"
+        ],
+        "explanation": "Checkout's PaymentService/Charge client spans take about 52–98 ms while server spans take about 2–4 ms; the checkout-side duration metric is also much higher than paymentservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.83,
+        "evidence_ids": [
+          "ev_3d07b45b7924771c0fea",
+          "ev_e83f0fd0744f26ceefbd",
+          "ev_4b9ecbcb29be979e0b3c",
+          "ev_37690ca0523c6ac4ca12",
+          "ev_a75cac0205b818b68c0e",
+          "ev_352cb87828c8c70eacef"
+        ],
+        "explanation": "ShipOrder client spans reach about 42–94 ms, whereas the shippingservice server spans are below 1 ms; checkout-side operation duration likewise exceeds the shippingservice metric.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.75,
+        "evidence_ids": [
+          "ev_93232edaf3f4d4f54ba5",
+          "ev_3abdf8789aebcbc6ef8f",
+          "ev_637baa9416ab4b2bf707",
+          "ev_2471a6fb84ee1824fdc0"
+        ],
+        "explanation": "The email confirmation client span takes about 88 ms while emailservice processes it in about 1 ms; checkout-side duration is also higher than the emailservice metric.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.91,\"evidence_ids\":[\"ev_37d618ec0029c28fdff5\",\"ev_032f925c06d4e07e00bc\",\"ev_7a157f933c6e090479dd\",\"ev_bb29f6c0ba153a267e59\",\"ev_369cd7d65f7649eb3ca9\",\"ev_7b874fdff49b9f2e06a4\"],\"explanation\":\"Checkout's PaymentService/Charge client spans take about 52–98 ms while server spans take about 2–4 ms; the checkout-side duration metric is also much higher than paymentservice's.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.83,\"evidence_ids\":[\"ev_3d07b45b7924771c0fea\",\"ev_e83f0fd0744f26ceefbd\",\"ev_4b9ecbcb29be979e0b3c\",\"ev_37690ca0523c6ac4ca12\",\"ev_a75cac0205b818b68c0e\",\"ev_352cb87828c8c70eacef\"],\"explanation\":\"ShipOrder client spans reach about 42–94 ms, whereas the shippingservice server spans are below 1 ms; checkout-side operation duration likewise exceeds the shippingservice metric.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"emailservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.75,\"evidence_ids\":[\"ev_93232edaf3f4d4f54ba5\",\"ev_3abdf8789aebcbc6ef8f\",\"ev_637baa9416ab4b2bf707\",\"ev_2471a6fb84ee1824fdc0\"],\"explanation\":\"The email confirmation client span takes about 88 ms while emailservice processes it in about 1 ms; checkout-side duration is also higher than the emailservice metric.\"}]}",
+  "request_fingerprint": "5d3d9a4824f0ffe4da0866e1f49effcb3a9e1bcd8e67fdbdb25693d4d3342cf6",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0fa32d3194869bef016b0dbe59817887d2ae831f019ed53bef",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 286795,
+    "cache_write_tokens": 286795,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07298485",
+    "input_tokens": 286798,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1714,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1194,
+    "total_tokens": 288512
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

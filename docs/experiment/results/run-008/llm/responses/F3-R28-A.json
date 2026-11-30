@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:25:13.382Z",
+      "latency_ms": 14265.224,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:24:59.117Z"
+    }
+  ],
+  "created_at": 1796063100.0,
+  "estimated_cost_usd": "0.0203218",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14267.25,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_987e13835f7f9ad6927d",
+          "ev_fa6848b5b4aed57dec7b",
+          "ev_b2ac81889f93996c5a38",
+          "ev_9d84620f450ba66ba4f3"
+        ],
+        "explanation": "All eight checkout payment-charge calls fail quickly, while the payment service reports its gRPC server started later in the telemetry window. This points to the checkout-to-payment edge being unavailable.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_668a49e616e53b0104fe",
+          "ev_5e032277d8eae1096275",
+          "ev_e7b1da102982af50b7cd",
+          "ev_f1536d79ebc3da5d3590"
+        ],
+        "explanation": "GET /cart returns an error despite successful cart-service and Redis spans; one traced request also takes about 215 ms, suggesting a frontend-side failure rather than a cart dependency failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.66,
+        "evidence_ids": [
+          "ev_0db482313fa50bed8085",
+          "ev_44d7578dc53c85bd1fac",
+          "ev_81e731958ea6a0dc95f5",
+          "ev_b7269499b7bd43a92552"
+        ],
+        "explanation": "Repeated GET / traces end in errors while currency and other downstream calls succeed, consistent with a frontend operation-level exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_987e13835f7f9ad6927d\",\"ev_fa6848b5b4aed57dec7b\",\"ev_b2ac81889f93996c5a38\",\"ev_9d84620f450ba66ba4f3\"],\"explanation\":\"All eight checkout payment-charge calls fail quickly, while the payment service reports its gRPC server started later in the telemetry window. This points to the checkout-to-payment edge being unavailable.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_668a49e616e53b0104fe\",\"ev_5e032277d8eae1096275\",\"ev_e7b1da102982af50b7cd\",\"ev_f1536d79ebc3da5d3590\"],\"explanation\":\"GET /cart returns an error despite successful cart-service and Redis spans; one traced request also takes about 215 ms, suggesting a frontend-side failure rather than a cart dependency failure.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.66,\"evidence_ids\":[\"ev_0db482313fa50bed8085\",\"ev_44d7578dc53c85bd1fac\",\"ev_81e731958ea6a0dc95f5\",\"ev_b7269499b7bd43a92552\"],\"explanation\":\"Repeated GET / traces end in errors while currency and other downstream calls succeed, consistent with a frontend operation-level exception.\"}]}",
+  "request_fingerprint": "d49ad124a56bc2bba0f63cb3647380e28eaf17f224e54a5d018f7189d98b7356",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0f0c70d381c8bcc9016b0dbf7c258c87d287abbec17f055ec4",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 155904,
+    "cache_write_tokens": 155904,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0203218",
+    "input_tokens": 155907,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1667,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1228,
+    "total_tokens": 157574
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

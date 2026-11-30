@@ -1,0 +1,118 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:09:37.152Z",
+      "latency_ms": 12215.038,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:09:24.937Z"
+    }
+  ],
+  "created_at": 1796062166.0,
+  "estimated_cost_usd": "0.03177905",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12217.157,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_411d8dabaefc8d8803d1",
+          "ev_20e97041a3418981b5a2",
+          "ev_63347a0b56d04e9c201e",
+          "ev_53691ce7bb0e70811cb8",
+          "ev_a3c50d9e19239bed7825",
+          "ev_e670d7649bc9483c3a0c",
+          "ev_af1c93c9aa393cb02e09",
+          "ev_611c44d051af6e011417",
+          "ev_1c248ba68f29b5a75133"
+        ],
+        "explanation": "Repeated PaymentService/Charge RPCs return UNAVAILABLE; paymentservice reports its gRPC server started after the checkout failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_fdf5e79907d8875d4e65",
+          "ev_e81984c537b8f5b94a7b",
+          "ev_c5d507dc8bafe4b26864",
+          "ev_ac459c403e8815b20956",
+          "ev_7595c94f7e450aa7efd0",
+          "ev_0acdb677c30baae7b612",
+          "ev_0bebe017618334c52304",
+          "ev_13bb4e8afb8399df8227"
+        ],
+        "explanation": "Checkout errors repeatedly report a refused TCP connection while charging the card, pointing to the checkoutservice-to-paymentservice call path.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.55,
+        "evidence_ids": [
+          "ev_9cda83162b17d6fd744d",
+          "ev_dde0b83f762dc9b5de51",
+          "ev_92a9b7d0c47acd1bd3fd",
+          "ev_323ec51eea27a9f12c71",
+          "ev_8f82385b5160f262068e"
+        ],
+        "explanation": "PlaceOrder consistently fails and returns INTERNAL, though the available evidence ties those failures to the unavailable payment charge.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_411d8dabaefc8d8803d1\",\n        \"ev_20e97041a3418981b5a2\",\n        \"ev_63347a0b56d04e9c201e\",\n        \"ev_53691ce7bb0e70811cb8\",\n        \"ev_a3c50d9e19239bed7825\",\n        \"ev_e670d7649bc9483c3a0c\",\n        \"ev_af1c93c9aa393cb02e09\",\n        \"ev_611c44d051af6e011417\",\n        \"ev_1c248ba68f29b5a75133\"\n      ],\n      \"explanation\": \"Repeated PaymentService/Charge RPCs return UNAVAILABLE; paymentservice reports its gRPC server started after the checkout failures.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.94,\n      \"evidence_ids\": [\n        \"ev_fdf5e79907d8875d4e65\",\n        \"ev_e81984c537b8f5b94a7b\",\n        \"ev_c5d507dc8bafe4b26864\",\n        \"ev_ac459c403e8815b20956\",\n        \"ev_7595c94f7e450aa7efd0\",\n        \"ev_0acdb677c30baae7b612\",\n        \"ev_0bebe017618334c52304\",\n        \"ev_13bb4e8afb8399df8227\"\n      ],\n      \"explanation\": \"Checkout errors repeatedly report a refused TCP connection while charging the card, pointing to the checkoutservice-to-paymentservice call path.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.55,\n      \"evidence_ids\": [\n        \"ev_9cda83162b17d6fd744d\",\n        \"ev_dde0b83f762dc9b5de51\",\n        \"ev_92a9b7d0c47acd1bd3fd\",\n        \"ev_323ec51eea27a9f12c71\",\n        \"ev_8f82385b5160f262068e\"\n      ],\n      \"explanation\": \"PlaceOrder consistently fails and returns INTERNAL, though the available evidence ties those failures to the unavailable payment charge.\"\n    }\n  ]\n}",
+  "request_fingerprint": "fff7de2f2c849dbdb7be3446d4a4306fdc7cfafae9a7bd9c17a4133a8bed3c9d",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_060a21523f2edd2c016b0dbbd6802487d2acf3aad59bad701f",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248270,
+    "cache_write_tokens": 248270,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03177905",
+    "input_tokens": 248273,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1490,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 761,
+    "total_tokens": 249763
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

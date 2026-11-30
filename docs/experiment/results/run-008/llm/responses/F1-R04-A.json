@@ -1,0 +1,115 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:14:56.417Z",
+      "latency_ms": 12485.119,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:14:43.932Z"
+    }
+  ],
+  "created_at": 1796062485.0,
+  "estimated_cost_usd": "0.023792425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12487.244,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_16f7064a38aa99575afe",
+          "ev_fd77cfa27bc351d92bf6",
+          "ev_691deda40c530deaf8ab",
+          "ev_a04033b744ed0ee89dc6",
+          "ev_0e9f7bbff8d0209ff923",
+          "ev_6a86defd06426dbcf08c",
+          "ev_5086e7f8ae3ffd6b20d6"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across page, cart, and checkout routes, while their downstream calls generally succeed; this points to errors in frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.73,
+        "evidence_ids": [
+          "ev_c3fb35b97ef68e416721",
+          "ev_452e9c0657057a68b87e",
+          "ev_fdc35ea28b685a14286e",
+          "ev_b179673d74999a43dcb5",
+          "ev_d25a0ccc12cd2891ea17",
+          "ev_b7f672dbd1844577d1a7"
+        ],
+        "explanation": "Some frontend-to-currency client spans take roughly 97–104 ms while corresponding currency server spans take under 1 ms; frontend Convert duration is also higher than currencyservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_a0ba15aafed489ed19ff",
+          "ev_1d0e2c5671e62a194c54",
+          "ev_97fd5a74697ebc37fad0",
+          "ev_b1d30cbd4e2c2d25d4a9",
+          "ev_13a7b08e7f704d2b3943",
+          "ev_bda449750da5c2756ed4"
+        ],
+        "explanation": "Checkout-to-cart EmptyCart client spans take about 84–90 ms in traces, versus sub-millisecond cartservice server spans; the checkout-side duration metric is likewise substantially higher than cartservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.87,\"evidence_ids\":[\"ev_16f7064a38aa99575afe\",\"ev_fd77cfa27bc351d92bf6\",\"ev_691deda40c530deaf8ab\",\"ev_a04033b744ed0ee89dc6\",\"ev_0e9f7bbff8d0209ff923\",\"ev_6a86defd06426dbcf08c\",\"ev_5086e7f8ae3ffd6b20d6\"],\"explanation\":\"Frontend server spans repeatedly report ERROR across page, cart, and checkout routes, while their downstream calls generally succeed; this points to errors in frontend request handling.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.73,\"evidence_ids\":[\"ev_c3fb35b97ef68e416721\",\"ev_452e9c0657057a68b87e\",\"ev_fdc35ea28b685a14286e\",\"ev_b179673d74999a43dcb5\",\"ev_d25a0ccc12cd2891ea17\",\"ev_b7f672dbd1844577d1a7\"],\"explanation\":\"Some frontend-to-currency client spans take roughly 97–104 ms while corresponding currency server spans take under 1 ms; frontend Convert duration is also higher than currencyservice's.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.58,\"evidence_ids\":[\"ev_a0ba15aafed489ed19ff\",\"ev_1d0e2c5671e62a194c54\",\"ev_97fd5a74697ebc37fad0\",\"ev_b1d30cbd4e2c2d25d4a9\",\"ev_13a7b08e7f704d2b3943\",\"ev_bda449750da5c2756ed4\"],\"explanation\":\"Checkout-to-cart EmptyCart client spans take about 84–90 ms in traces, versus sub-millisecond cartservice server spans; the checkout-side duration metric is likewise substantially higher than cartservice's.\"}]}",
+  "request_fingerprint": "4031b19dc23b899a58fa3cf2e02959aa8140a881fdfbbe661d537e22c3cb15c4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0eec0255c5343c3c016b0dbd15678887d2b43fa119c6fd3249",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184313,
+    "cache_write_tokens": 184313,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023792425",
+    "input_tokens": 184316,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1506,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 953,
+    "total_tokens": 185822
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

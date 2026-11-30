@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:47:26.031Z",
+      "latency_ms": 9954.772,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:47:16.076Z"
+    }
+  ],
+  "created_at": 1796060836.0,
+  "estimated_cost_usd": "0.032255175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9956.885,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_c135477e0fc01a511b88",
+          "ev_1be1e7b38a7edf7dd241",
+          "ev_1f9a06af0328b1dc8d4b",
+          "ev_d08e78ab16ed229bce51",
+          "ev_85191fc21bcd66a2805c",
+          "ev_a4201a13ae5bac2bc6d2",
+          "ev_fa0d2698d4d046bb01a6"
+        ],
+        "explanation": "Checkout repeatedly fails at PaymentService/Charge with gRPC UNAVAILABLE; the frontend error logs report connection refused while dialing the payment endpoint.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.86,
+        "evidence_ids": [
+          "ev_c135477e0fc01a511b88",
+          "ev_3ad63c226ddfff306abc",
+          "ev_ccf09f82e168e2958025",
+          "ev_76e7eb88e484c0065a3a"
+        ],
+        "explanation": "Connection-refused errors are consistent with the payment service not accepting connections; its server-start log appears later, followed by a successful health check.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_2883ec0e6d1020464ed4",
+          "ev_b01b2e0cc9f01315dc03",
+          "ev_1676961d2cd3c33ab37d",
+          "ev_8246b98ee558028b9db9"
+        ],
+        "explanation": "PlaceOrder has eight recorded errors and failing traces, but the available error details indicate these failures result from the unavailable payment call.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_c135477e0fc01a511b88\",\"ev_1be1e7b38a7edf7dd241\",\"ev_1f9a06af0328b1dc8d4b\",\"ev_d08e78ab16ed229bce51\",\"ev_85191fc21bcd66a2805c\",\"ev_a4201a13ae5bac2bc6d2\",\"ev_fa0d2698d4d046bb01a6\"],\"explanation\":\"Checkout repeatedly fails at PaymentService/Charge with gRPC UNAVAILABLE; the frontend error logs report connection refused while dialing the payment endpoint.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.86,\"evidence_ids\":[\"ev_c135477e0fc01a511b88\",\"ev_3ad63c226ddfff306abc\",\"ev_ccf09f82e168e2958025\",\"ev_76e7eb88e484c0065a3a\"],\"explanation\":\"Connection-refused errors are consistent with the payment service not accepting connections; its server-start log appears later, followed by a successful health check.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.68,\"evidence_ids\":[\"ev_2883ec0e6d1020464ed4\",\"ev_b01b2e0cc9f01315dc03\",\"ev_1676961d2cd3c33ab37d\",\"ev_8246b98ee558028b9db9\"],\"explanation\":\"PlaceOrder has eight recorded errors and failing traces, but the available error details indicate these failures result from the unavailable payment call.\"}]}",
+  "request_fingerprint": "d00f3289f618ea0bbd3c0f7fd638a1422af174c51318ea0c8a672cb4c8c18eee",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_06fb166d2ef3f4e3016b0db6a4b21487d2b5db0f0f7d21e1d9",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 253739,
+    "cache_write_tokens": 253739,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032255175",
+    "input_tokens": 253742,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1075,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 595,
+    "total_tokens": 254817
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

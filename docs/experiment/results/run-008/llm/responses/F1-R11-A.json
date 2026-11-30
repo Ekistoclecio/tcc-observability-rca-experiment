@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:16:21.709Z",
+      "latency_ms": 12894.719,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:16:05.380Z"
+    }
+  ],
+  "created_at": 1796058967.0,
+  "estimated_cost_usd": "0.0239653",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12896.481,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.93,
+        "evidence_ids": [
+          "ev_e4ccd56469e08db8faad",
+          "ev_077cbcb121080aa5ce01",
+          "ev_61cb2106c88ff17332a8",
+          "ev_42232b11a83d0de87125",
+          "ev_144be42974c93141d13e"
+        ],
+        "explanation": "Frontend server spans repeatedly report errors across home, product, cart, and checkout requests, while their downstream calls are generally successful, pointing to failures within frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_272758a9b17028ece0ba",
+          "ev_d508d5671b3effe444ad",
+          "ev_275fe9529075b6c94801",
+          "ev_2f545e538cf60aa06a91",
+          "ev_d75fc0290dabdcd47030"
+        ],
+        "explanation": "Checkout-to-currency client spans take about 83–91 ms while the corresponding currency server spans take under 1 ms; the checkout-side Convert metric is also much slower than currencyservice's Convert metric.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_cc4ed36af1f516a2fbf2",
+          "ev_baf2441c2deb60d0948b",
+          "ev_39a6a3e25446b7e39bad",
+          "ev_cc322d93de226eb3e579",
+          "ev_812c1c4b0cd8ec90f879",
+          "ev_b43f73b22d57cacb8823"
+        ],
+        "explanation": "Checkout's ShipOrder client spans take roughly 43–87 ms, but the shippingservice server spans are under 1 ms; aggregated checkout-side ShipOrder duration is likewise substantially higher than shippingservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.93,\n      \"evidence_ids\": [\n        \"ev_e4ccd56469e08db8faad\",\n        \"ev_077cbcb121080aa5ce01\",\n        \"ev_61cb2106c88ff17332a8\",\n        \"ev_42232b11a83d0de87125\",\n        \"ev_144be42974c93141d13e\"\n      ],\n      \"explanation\": \"Frontend server spans repeatedly report errors across home, product, cart, and checkout requests, while their downstream calls are generally successful, pointing to failures within frontend request handling.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.76,\n      \"evidence_ids\": [\n        \"ev_272758a9b17028ece0ba\",\n        \"ev_d508d5671b3effe444ad\",\n        \"ev_275fe9529075b6c94801\",\n        \"ev_2f545e538cf60aa06a91\",\n        \"ev_d75fc0290dabdcd47030\"\n      ],\n      \"explanation\": \"Checkout-to-currency client spans take about 83–91 ms while the corresponding currency server spans take under 1 ms; the checkout-side Convert metric is also much slower than currencyservice's Convert metric.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"shippingservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.68,\n      \"evidence_ids\": [\n        \"ev_cc4ed36af1f516a2fbf2\",\n        \"ev_baf2441c2deb60d0948b\",\n        \"ev_39a6a3e25446b7e39bad\",\n        \"ev_cc322d93de226eb3e579\",\n        \"ev_812c1c4b0cd8ec90f879\",\n        \"ev_b43f73b22d57cacb8823\"\n      ],\n      \"explanation\": \"Checkout's ShipOrder client spans take roughly 43–87 ms, but the shippingservice server spans are under 1 ms; aggregated checkout-side ShipOrder duration is likewise substantially higher than shippingservice's.\"\n    }\n  ]\n}",
+  "request_fingerprint": "493a16a8a39ad9f7109c479048bff0e04042ba12bd2298b176b43052dd51df72",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_02eec620df2d77e9016b0daf57c1ac87d2bba84372e4fc19dc",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184856,
+    "cache_write_tokens": 184856,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0239653",
+    "input_tokens": 184859,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1716,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1064,
+    "total_tokens": 186575
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

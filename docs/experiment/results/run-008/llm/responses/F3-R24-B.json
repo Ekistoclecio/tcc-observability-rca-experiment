@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:30:37.146Z",
+      "latency_ms": 9329.208,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:30:24.493Z"
+    }
+  ],
+  "created_at": 1796059827.0,
+  "estimated_cost_usd": "0.031546175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9331.032,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_79eb5ea08dca98172092",
+          "ev_74a2674e10a79831da9d",
+          "ev_d49c81cd04b53530dd47",
+          "ev_ecce2d57415b825f9915",
+          "ev_bc29a148d2c560fb7b04"
+        ],
+        "explanation": "Checkout charge RPCs repeatedly return UNAVAILABLE with connection refused, and the payment service reports starting its gRPC server only later. All eight charge attempts are errors.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.92,
+        "evidence_ids": [
+          "ev_b1bccc13bd15723da2d2",
+          "ev_cbff0eafeae6efecde6b",
+          "ev_e16423488a43351e157b",
+          "ev_cc42af040cc2c662d94b",
+          "ev_bc3da06e898e3433f26a"
+        ],
+        "explanation": "The checkoutservice-to-paymentservice Charge edge returns gRPC UNAVAILABLE across repeated checkout traces, while other checkout dependencies succeed.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.55,
+        "evidence_ids": [
+          "ev_41de30b7634d05e5afe1",
+          "ev_00fd67cd1223ba8210c5",
+          "ev_36fbb6d78cbc947e64c2"
+        ],
+        "explanation": "PlaceOrder records errors on every observed request, but the traces show the failure occurring at the unavailable payment charge, making this more likely a propagated error than an independent checkout fault.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_79eb5ea08dca98172092\",\"ev_74a2674e10a79831da9d\",\"ev_d49c81cd04b53530dd47\",\"ev_ecce2d57415b825f9915\",\"ev_bc29a148d2c560fb7b04\"],\"explanation\":\"Checkout charge RPCs repeatedly return UNAVAILABLE with connection refused, and the payment service reports starting its gRPC server only later. All eight charge attempts are errors.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.92,\"evidence_ids\":[\"ev_b1bccc13bd15723da2d2\",\"ev_cbff0eafeae6efecde6b\",\"ev_e16423488a43351e157b\",\"ev_cc42af040cc2c662d94b\",\"ev_bc3da06e898e3433f26a\"],\"explanation\":\"The checkoutservice-to-paymentservice Charge edge returns gRPC UNAVAILABLE across repeated checkout traces, while other checkout dependencies succeed.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.55,\"evidence_ids\":[\"ev_41de30b7634d05e5afe1\",\"ev_00fd67cd1223ba8210c5\",\"ev_36fbb6d78cbc947e64c2\"],\"explanation\":\"PlaceOrder records errors on every observed request, but the traces show the failure occurring at the unavailable payment charge, making this more likely a propagated error than an independent checkout fault.\"}]}",
+  "request_fingerprint": "bee04af0715cf298110afdae4d9ea23318e9e883bf2a592bd0d2b99aa234dc01",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_031f5075e56e035c016b0db2b37f8c87d2a029f2d416aee20c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248623,
+    "cache_write_tokens": 248623,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.031546175",
+    "input_tokens": 248626,
+    "long_context_pricing_applied": false,
+    "output_tokens": 936,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 484,
+    "total_tokens": 249562
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

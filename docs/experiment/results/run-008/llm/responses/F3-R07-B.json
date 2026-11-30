@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:31:30.712Z",
+      "latency_ms": 11638.132,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:31:19.074Z"
+    }
+  ],
+  "created_at": 1796059880.0,
+  "estimated_cost_usd": "0.03179005",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11639.867,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_ada7e53fe0e4c22e7d62",
+          "ev_6a66451e675ff5fabf95",
+          "ev_c11b5e865f49a639a14a",
+          "ev_ae00791fa778888ee62d",
+          "ev_6733c1966871e9564d04"
+        ],
+        "explanation": "Checkout calls to PaymentService/Charge repeatedly return gRPC UNAVAILABLE; frontend logs report connection refused, and paymentservice reports its server started only later.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_ae00791fa778888ee62d",
+          "ev_b009c6a3c8d5e5673b5b",
+          "ev_b31f2a59d61c730331b4",
+          "ev_6733c1966871e9564d04"
+        ],
+        "explanation": "Multiple checkout attempts fail to connect to the payment endpoint, while paymentservice's server-start log appears after those failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.91,
+        "evidence_ids": [
+          "ev_04f5cd71a1e9d139738b",
+          "ev_b4503365c97f32e6246d",
+          "ev_ada7e53fe0e4c22e7d62"
+        ],
+        "explanation": "All eight observed charge attempts are errors, and the trace records the charge RPC as UNAVAILABLE; other checkout dependencies succeed.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_ada7e53fe0e4c22e7d62\",\n        \"ev_6a66451e675ff5fabf95\",\n        \"ev_c11b5e865f49a639a14a\",\n        \"ev_ae00791fa778888ee62d\",\n        \"ev_6733c1966871e9564d04\"\n      ],\n      \"explanation\": \"Checkout calls to PaymentService/Charge repeatedly return gRPC UNAVAILABLE; frontend logs report connection refused, and paymentservice reports its server started only later.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.96,\n      \"evidence_ids\": [\n        \"ev_ae00791fa778888ee62d\",\n        \"ev_b009c6a3c8d5e5673b5b\",\n        \"ev_b31f2a59d61c730331b4\",\n        \"ev_6733c1966871e9564d04\"\n      ],\n      \"explanation\": \"Multiple checkout attempts fail to connect to the payment endpoint, while paymentservice's server-start log appears after those failures.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.91,\n      \"evidence_ids\": [\n        \"ev_04f5cd71a1e9d139738b\",\n        \"ev_b4503365c97f32e6246d\",\n        \"ev_ada7e53fe0e4c22e7d62\"\n      ],\n      \"explanation\": \"All eight observed charge attempts are errors, and the trace records the charge RPC as UNAVAILABLE; other checkout dependencies succeed.\"\n    }\n  ]\n}",
+  "request_fingerprint": "db4ceecdb3ff82c61f6c2e4c7c7fb1a4883b3da9914b3291760b6329b60650e4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0457b78b04fe2d7e016b0db2e8496087d2b641788e3aaffb9a",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248458,
+    "cache_write_tokens": 248458,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03179005",
+    "input_tokens": 248461,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1465,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 891,
+    "total_tokens": 249926
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

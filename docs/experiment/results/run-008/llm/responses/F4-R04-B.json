@@ -1,0 +1,120 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:42:14.382Z",
+      "latency_ms": 12765.646,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:42:01.616Z"
+    }
+  ],
+  "created_at": 1796060522.0,
+  "estimated_cost_usd": "0.033621925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12767.67,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_e614e50ce9a6c195123a",
+          "ev_4cb2fc6f2729460034fd",
+          "ev_68bcb3f0943562e9108f",
+          "ev_972af0defa7f6c66aabf",
+          "ev_625dce81b66103ee0cc0",
+          "ev_551d8673b95342d329ec",
+          "ev_7018807caff7cfed6839",
+          "ev_d026da35192d353b73ec",
+          "ev_dea04e35838bcf9bb2e4",
+          "ev_b3e89dcadb08e8b53c16"
+        ],
+        "explanation": "PaymentService/Charge repeatedly returns an Internal error with “Payment charge failed”; metrics show 8 errors and 1 success, and traces record server-side RPC errors.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.91,
+        "evidence_ids": [
+          "ev_447ff4dd49c78794edde",
+          "ev_9f33b0a6a7d075cce052",
+          "ev_8610dc11ac7a2e66a4e5",
+          "ev_76a0dc80c7b3ee52a499",
+          "ev_ebe3b9ac816de82caccc",
+          "ev_0216fa565a40745d1443"
+        ],
+        "explanation": "PlaceOrder returns errors in 8 of 9 observed requests; traces show INTERNAL status after its payment charge fails, consistent with a propagated downstream exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_224a771e5d0c73ddba5e",
+          "ev_8b80ce8d09bcbb35c17a",
+          "ev_c46dd669bed9d15d148f",
+          "ev_90d98e2d49362286d320",
+          "ev_8b678b1e26cfd91de545",
+          "ev_5946d7c24c14c40aa1f4",
+          "ev_11eae97b05d7962c9cd5",
+          "ev_6f46df734fbd82fe9e84"
+        ],
+        "explanation": "Checkout HTTP requests return 500 with errors naming the failed payment charge; metrics show 8 checkout errors and 1 success, indicating the frontend failure is downstream-propagated.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.98,\n      \"evidence_ids\": [\n        \"ev_e614e50ce9a6c195123a\",\n        \"ev_4cb2fc6f2729460034fd\",\n        \"ev_68bcb3f0943562e9108f\",\n        \"ev_972af0defa7f6c66aabf\",\n        \"ev_625dce81b66103ee0cc0\",\n        \"ev_551d8673b95342d329ec\",\n        \"ev_7018807caff7cfed6839\",\n        \"ev_d026da35192d353b73ec\",\n        \"ev_dea04e35838bcf9bb2e4\",\n        \"ev_b3e89dcadb08e8b53c16\"\n      ],\n      \"explanation\": \"PaymentService/Charge repeatedly returns an Internal error with “Payment charge failed”; metrics show 8 errors and 1 success, and traces record server-side RPC errors.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.91,\n      \"evidence_ids\": [\n        \"ev_447ff4dd49c78794edde\",\n        \"ev_9f33b0a6a7d075cce052\",\n        \"ev_8610dc11ac7a2e66a4e5\",\n        \"ev_76a0dc80c7b3ee52a499\",\n        \"ev_ebe3b9ac816de82caccc\",\n        \"ev_0216fa565a40745d1443\"\n      ],\n      \"explanation\": \"PlaceOrder returns errors in 8 of 9 observed requests; traces show INTERNAL status after its payment charge fails, consistent with a propagated downstream exception.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.84,\n      \"evidence_ids\": [\n        \"ev_224a771e5d0c73ddba5e\",\n        \"ev_8b80ce8d09bcbb35c17a\",\n        \"ev_c46dd669bed9d15d148f\",\n        \"ev_90d98e2d49362286d320\",\n        \"ev_8b678b1e26cfd91de545\",\n        \"ev_5946d7c24c14c40aa1f4\",\n        \"ev_11eae97b05d7962c9cd5\",\n        \"ev_6f46df734fbd82fe9e84\"\n      ],\n      \"explanation\": \"Checkout HTTP requests return 500 with errors naming the failed payment charge; metrics show 8 checkout errors and 1 success, indicating the frontend failure is downstream-propagated.\"\n    }\n  ]\n}",
+  "request_fingerprint": "d033b34d166a68722b6b4029a698bd0a0d536e996dfa3aaec354f98ad4472334",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_003237ab0792e014016b0db56ad6bc87d280c9f04ca79ea37d",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 263713,
+    "cache_write_tokens": 263713,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.033621925",
+    "input_tokens": 263716,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1315,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 265031
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

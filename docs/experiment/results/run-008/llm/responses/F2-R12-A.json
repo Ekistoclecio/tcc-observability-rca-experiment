@@ -1,0 +1,118 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:25:28.670Z",
+      "latency_ms": 12592.95,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:25:16.077Z"
+    }
+  ],
+  "created_at": 1796059516.0,
+  "estimated_cost_usd": "0.0237568",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12594.955,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.89,
+        "evidence_ids": [
+          "ev_a6d0a97adb2ed19dd339",
+          "ev_a04e1d758fb999b5a5d9",
+          "ev_67c226ade331008b7821",
+          "ev_68dadc907e12fbb1887a",
+          "ev_2444f76be0bd7921144d",
+          "ev_ce54345b83185c0337eb",
+          "ev_9093f50d2da226e557da"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across home, product, cart, and cart-add requests, while downstream currency, product-catalog, and cart calls in the same traces succeed. This points to failures in frontend request handling rather than those dependencies.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_410664a9e88657f7cd7b",
+          "ev_b5a622f8ee8cf1b9d193",
+          "ev_03f8f7364316506b13cd",
+          "ev_82721d9a7222b72b9331",
+          "ev_93c6596e23460dc099eb",
+          "ev_6719bd204597b9b0f7e6"
+        ],
+        "explanation": "Checkout-to-payment client spans take about 103–104 ms, while corresponding payment server spans take under 0.5 ms. This edge accounts for much of the roughly 121 ms PlaceOrder duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.67,
+        "evidence_ids": [
+          "ev_c92a1d5ada05289e504e",
+          "ev_05d8593809bb23a77f65",
+          "ev_a417ad71c4c9f929fd0d",
+          "ev_c20efb9f1152024da1dd",
+          "ev_6b7d600a225388722f5a",
+          "ev_131ebb375bcc909fe049",
+          "ev_247a66aed1097af371c5",
+          "ev_0b23cbf24fe3eb840ea3",
+          "ev_c7fd7954938b2e57a505"
+        ],
+        "explanation": "POST /cart/checkout repeatedly ends with ERROR although the frontend's PlaceOrder call and checkout server operation succeed. The error therefore appears to arise in frontend endpoint handling after the checkout response.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.89,\"evidence_ids\":[\"ev_a6d0a97adb2ed19dd339\",\"ev_a04e1d758fb999b5a5d9\",\"ev_67c226ade331008b7821\",\"ev_68dadc907e12fbb1887a\",\"ev_2444f76be0bd7921144d\",\"ev_ce54345b83185c0337eb\",\"ev_9093f50d2da226e557da\"],\"explanation\":\"Frontend server spans repeatedly report ERROR across home, product, cart, and cart-add requests, while downstream currency, product-catalog, and cart calls in the same traces succeed. This points to failures in frontend request handling rather than those dependencies.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.76,\"evidence_ids\":[\"ev_410664a9e88657f7cd7b\",\"ev_b5a622f8ee8cf1b9d193\",\"ev_03f8f7364316506b13cd\",\"ev_82721d9a7222b72b9331\",\"ev_93c6596e23460dc099eb\",\"ev_6719bd204597b9b0f7e6\"],\"explanation\":\"Checkout-to-payment client spans take about 103–104 ms, while corresponding payment server spans take under 0.5 ms. This edge accounts for much of the roughly 121 ms PlaceOrder duration.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"POST /cart/checkout\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.67,\"evidence_ids\":[\"ev_c92a1d5ada05289e504e\",\"ev_05d8593809bb23a77f65\",\"ev_a417ad71c4c9f929fd0d\",\"ev_c20efb9f1152024da1dd\",\"ev_6b7d600a225388722f5a\",\"ev_131ebb375bcc909fe049\",\"ev_247a66aed1097af371c5\",\"ev_0b23cbf24fe3eb840ea3\",\"ev_c7fd7954938b2e57a505\"],\"explanation\":\"POST /cart/checkout repeatedly ends with ERROR although the frontend's PlaceOrder call and checkout server operation succeed. The error therefore appears to arise in frontend endpoint handling after the checkout response.\"}]}",
+  "request_fingerprint": "1c5248cfccddb33b9a01d9cfd0ab20af6dd39b87a4656cc999dafa0c65290e6a",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0eca5171727e573e016b0db17c70cc87d2bf30fd314fe37122",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184132,
+    "cache_write_tokens": 184132,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0237568",
+    "input_tokens": 184135,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1480,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 871,
+    "total_tokens": 185615
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

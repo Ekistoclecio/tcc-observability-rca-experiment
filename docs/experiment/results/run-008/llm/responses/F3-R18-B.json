@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:21:38.931Z",
+      "latency_ms": 11604.73,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:21:27.326Z"
+    }
+  ],
+  "created_at": 1796062889.0,
+  "estimated_cost_usd": "0.032854425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11607.046,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_c2e15acb44cbd049e32a",
+          "ev_79126452a92056567585",
+          "ev_2b6e84bef5aac706f6b3"
+        ],
+        "explanation": "Checkout repeatedly reports connection refused and PaymentService/Charge returns gRPC UNAVAILABLE; the payment server startup is logged after these failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_79126452a92056567585",
+          "ev_271da0106933d97dd063",
+          "ev_26f8c9f7244e99e3adca"
+        ],
+        "explanation": "Checkout's Charge calls consistently fail with UNAVAILABLE, indicating the checkoutservice-to-paymentservice call path cannot reach an accepting payment endpoint.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.92,
+        "evidence_ids": [
+          "ev_2784afdf676c7ce2762f",
+          "ev_2ca186b720600a1718e1",
+          "ev_79126452a92056567585"
+        ],
+        "explanation": "All observed Charge attempts fail rapidly with UNAVAILABLE, while other checkout dependencies succeed; the payment charge operation is the failing operation.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_c2e15acb44cbd049e32a\",\"ev_79126452a92056567585\",\"ev_2b6e84bef5aac706f6b3\"],\"explanation\":\"Checkout repeatedly reports connection refused and PaymentService/Charge returns gRPC UNAVAILABLE; the payment server startup is logged after these failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.96,\"evidence_ids\":[\"ev_79126452a92056567585\",\"ev_271da0106933d97dd063\",\"ev_26f8c9f7244e99e3adca\"],\"explanation\":\"Checkout's Charge calls consistently fail with UNAVAILABLE, indicating the checkoutservice-to-paymentservice call path cannot reach an accepting payment endpoint.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.92,\"evidence_ids\":[\"ev_2784afdf676c7ce2762f\",\"ev_2ca186b720600a1718e1\",\"ev_79126452a92056567585\"],\"explanation\":\"All observed Charge attempts fail rapidly with UNAVAILABLE, while other checkout dependencies succeed; the payment charge operation is the failing operation.\"}]}",
+  "request_fingerprint": "726b3cfdc9a3dad08eb7fb9dc6d2070c34e8857eb506504e2bbdc29ba7e9e60f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_023fe04fd740df2b016b0dbea9427c87d2ab579b9ffb5e5769",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 257541,
+    "cache_write_tokens": 257541,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032854425",
+    "input_tokens": 257544,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1323,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 944,
+    "total_tokens": 258867
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

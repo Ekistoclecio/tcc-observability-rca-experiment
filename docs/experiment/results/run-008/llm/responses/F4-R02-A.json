@@ -1,0 +1,123 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:03:02.718Z",
+      "latency_ms": 13954.179,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:02:48.764Z"
+    }
+  ],
+  "created_at": 1796061770.0,
+  "estimated_cost_usd": "0.0207793",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13956.018,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_55ab6c07153fa95e1076",
+          "ev_6fc3d980fa9a252d7b7d",
+          "ev_38b799bbb0a8f4883ef6",
+          "ev_7b8b0313f73d4a2981c7",
+          "ev_54485ef03903a70b64eb",
+          "ev_f248109aa38ab240d6f7",
+          "ev_7a79673df12fe1c2b956",
+          "ev_c2a041d93f2224596122",
+          "ev_1b66f22642c91c92adcd",
+          "ev_16c12789077b5a5e1afd",
+          "ev_a720b8c9d639f4d1994d",
+          "ev_3089f68307bde190d50b"
+        ],
+        "explanation": "Payment charge failures recur in logs; the Charge operation records eight errors, and server traces confirm the errors originate in paymentservice rather than in a slow or failed upstream dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.74,
+        "evidence_ids": [
+          "ev_b0ef0205539ba6ca8681",
+          "ev_226e1fe39f8b7ac7e164",
+          "ev_0c8f8e5ca8058af70fd0",
+          "ev_8613b324e6504e5d1c52",
+          "ev_709c63de3b8d686ae0dc",
+          "ev_aa89ce7c9885e75fcf31",
+          "ev_cf4bfb136a6350b8ed8b",
+          "ev_e43abeb4f4b3a90c8937",
+          "ev_55ab6c07153fa95e1076"
+        ],
+        "explanation": "PlaceOrder has eight errors across both duration and request-count metrics, with failed server spans and corresponding frontend request errors. Other checkout dependencies shown succeed, while payment charging fails.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.39,
+        "evidence_ids": [
+          "ev_47755a6666c9bf8d4b21",
+          "ev_80166a2031a67a50363a",
+          "ev_1992d2e74a682dc61165",
+          "ev_47dc16de8ae6e50d861d",
+          "ev_960451bfaf312741a53b",
+          "ev_8128372ab701e4115dda"
+        ],
+        "explanation": "Several frontend server spans and route metrics report errors even though their traced downstream calls commonly succeed. This suggests possible frontend-side failures, although the frontend route metrics also show successes.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.98,\"evidence_ids\":[\"ev_55ab6c07153fa95e1076\",\"ev_6fc3d980fa9a252d7b7d\",\"ev_38b799bbb0a8f4883ef6\",\"ev_7b8b0313f73d4a2981c7\",\"ev_54485ef03903a70b64eb\",\"ev_f248109aa38ab240d6f7\",\"ev_7a79673df12fe1c2b956\",\"ev_c2a041d93f2224596122\",\"ev_1b66f22642c91c92adcd\",\"ev_16c12789077b5a5e1afd\",\"ev_a720b8c9d639f4d1994d\",\"ev_3089f68307bde190d50b\"] ,\"explanation\":\"Payment charge failures recur in logs; the Charge operation records eight errors, and server traces confirm the errors originate in paymentservice rather than in a slow or failed upstream dependency.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.74,\"evidence_ids\":[\"ev_b0ef0205539ba6ca8681\",\"ev_226e1fe39f8b7ac7e164\",\"ev_0c8f8e5ca8058af70fd0\",\"ev_8613b324e6504e5d1c52\",\"ev_709c63de3b8d686ae0dc\",\"ev_aa89ce7c9885e75fcf31\",\"ev_cf4bfb136a6350b8ed8b\",\"ev_e43abeb4f4b3a90c8937\",\"ev_55ab6c07153fa95e1076\"] ,\"explanation\":\"PlaceOrder has eight errors across both duration and request-count metrics, with failed server spans and corresponding frontend request errors. Other checkout dependencies shown succeed, while payment charging fails.\"},{\"rank\":3,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.39,\"evidence_ids\":[\"ev_47755a6666c9bf8d4b21\",\"ev_80166a2031a67a50363a\",\"ev_1992d2e74a682dc61165\",\"ev_47dc16de8ae6e50d861d\",\"ev_960451bfaf312741a53b\",\"ev_8128372ab701e4115dda\"],\"explanation\":\"Several frontend server spans and route metrics report errors even though their traced downstream calls commonly succeed. This suggests possible frontend-side failures, although the frontend route metrics also show successes.\"}]}",
+  "request_fingerprint": "fdb5b10e5159f338296b26b87c847714eaeded9a3953d79366688774f288b808",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_091933e80b88f4f5016b0dba4a4cd087d29148fd6d436f0367",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 160104,
+    "cache_write_tokens": 160104,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0207793",
+    "input_tokens": 160107,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1532,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 849,
+    "total_tokens": 161639
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

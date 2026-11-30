@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:36:51.468Z",
+      "latency_ms": 7690.382,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:36:43.778Z"
+    }
+  ],
+  "created_at": 1796060205.0,
+  "estimated_cost_usd": "0.016878925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7691.893,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_dee9bc7ff541fdb7206a",
+          "ev_9115f04d146fb742fef1",
+          "ev_3db483c9f3725b13cf62",
+          "ev_63125abd3efb564ebc3f"
+        ],
+        "explanation": "CartService repeatedly reports Redis connection timeouts and a closed socket; Redis GET spans fail after about 5.7 seconds, matching widespread cart-operation errors.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_dee9bc7ff541fdb7206a",
+          "ev_9115f04d146fb742fef1",
+          "ev_4eda359b922e1299c4b3"
+        ],
+        "explanation": "CartService-to-Redis operations time out after roughly five seconds, with connection backlog and socket-closed errors indicating a possible connectivity or latency problem on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.52,
+        "evidence_ids": [
+          "ev_ae05911a291a386c35cc",
+          "ev_d76d04d3187a6100fa24",
+          "ev_c4daabdaab377d88b774",
+          "ev_0276eabe0b1151b4bd49"
+        ],
+        "explanation": "GetCart repeatedly returns FAILED_PRECONDITION and has slow error outcomes, causing frontend requests and checkout to fail; the telemetry associates these errors with Redis access failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_dee9bc7ff541fdb7206a\",\"ev_9115f04d146fb742fef1\",\"ev_3db483c9f3725b13cf62\",\"ev_63125abd3efb564ebc3f\"],\"explanation\":\"CartService repeatedly reports Redis connection timeouts and a closed socket; Redis GET spans fail after about 5.7 seconds, matching widespread cart-operation errors.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.68,\"evidence_ids\":[\"ev_dee9bc7ff541fdb7206a\",\"ev_9115f04d146fb742fef1\",\"ev_4eda359b922e1299c4b3\"],\"explanation\":\"CartService-to-Redis operations time out after roughly five seconds, with connection backlog and socket-closed errors indicating a possible connectivity or latency problem on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.52,\"evidence_ids\":[\"ev_ae05911a291a386c35cc\",\"ev_d76d04d3187a6100fa24\",\"ev_c4daabdaab377d88b774\",\"ev_0276eabe0b1151b4bd49\"],\"explanation\":\"GetCart repeatedly returns FAILED_PRECONDITION and has slow error outcomes, causing frontend requests and checkout to fail; the telemetry associates these errors with Redis access failures.\"}]}",
+  "request_fingerprint": "b86cbac664a8f96437c4b8c53fceed93f539478d43dab33b11a98497b0ee576b",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_093bc4ccf26f40af016b0db42d6dec87d2b361cedc294099f0",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 131573,
+    "cache_write_tokens": 131573,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.016878925",
+    "input_tokens": 131576,
+    "long_context_pricing_applied": false,
+    "output_tokens": 864,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 432,
+    "total_tokens": 132440
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

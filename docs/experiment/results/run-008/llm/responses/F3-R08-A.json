@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:20:44.006Z",
+      "latency_ms": 17105.629,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:20:23.578Z"
+    }
+  ],
+  "created_at": 1796059226.0,
+  "estimated_cost_usd": "0.020581925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17107.324,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.91,
+        "evidence_ids": [
+          "ev_55fe8e96f19debad495c",
+          "ev_49e32505fd910d27a6d9",
+          "ev_a8bc0994fa4890a647b6",
+          "ev_f998b2e4804b503fe0b4"
+        ],
+        "explanation": "Checkout records errors for all PaymentService/Charge requests; traces show the charge calls fail almost immediately, while checkout’s other dependencies succeed.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_2dd7a3adab95158b0b3d",
+          "ev_55fe8e96f19debad495c",
+          "ev_49e32505fd910d27a6d9"
+        ],
+        "explanation": "PaymentService’s server-start log appears after the observed charge failures, consistent with the service not being available when checkout attempted calls.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.42,
+        "evidence_ids": [
+          "ev_79bda36ad4687597b812",
+          "ev_690bd5e1cab2268dcbb6",
+          "ev_282977935667bec2fb14",
+          "ev_3bd22c2e41e2de36fd1e"
+        ],
+        "explanation": "PlaceOrder consistently returns errors, but its cart, catalog, currency, and shipping calls succeed; the repeated PaymentService charge errors point to a downstream failure rather than a confirmed checkout-local exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.91,\n      \"evidence_ids\": [\n        \"ev_55fe8e96f19debad495c\",\n        \"ev_49e32505fd910d27a6d9\",\n        \"ev_a8bc0994fa4890a647b6\",\n        \"ev_f998b2e4804b503fe0b4\"\n      ],\n      \"explanation\": \"Checkout records errors for all PaymentService/Charge requests; traces show the charge calls fail almost immediately, while checkout’s other dependencies succeed.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_2dd7a3adab95158b0b3d\",\n        \"ev_55fe8e96f19debad495c\",\n        \"ev_49e32505fd910d27a6d9\"\n      ],\n      \"explanation\": \"PaymentService’s server-start log appears after the observed charge failures, consistent with the service not being available when checkout attempted calls.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.42,\n      \"evidence_ids\": [\n        \"ev_79bda36ad4687597b812\",\n        \"ev_690bd5e1cab2268dcbb6\",\n        \"ev_282977935667bec2fb14\",\n        \"ev_3bd22c2e41e2de36fd1e\"\n      ],\n      \"explanation\": \"PlaceOrder consistently returns errors, but its cart, catalog, currency, and shipping calls succeed; the repeated PaymentService charge errors point to a downstream failure rather than a confirmed checkout-local exception.\"\n    }\n  ]\n}",
+  "request_fingerprint": "f36c215a56dbcafb32de8e4289e0ea1491267f79a885c71d7be27b4a452dbb4b",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0395c3095d7f0c76016b0db05ac50887d2957397ef73450268",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 156453,
+    "cache_write_tokens": 156453,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020581925",
+    "input_tokens": 156456,
+    "long_context_pricing_applied": false,
+    "output_tokens": 2050,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1483,
+    "total_tokens": 158506
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

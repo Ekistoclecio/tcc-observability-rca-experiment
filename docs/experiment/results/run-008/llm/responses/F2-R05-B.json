@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:08:40.241Z",
+      "latency_ms": 28066.349,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:08:09.356Z"
+    }
+  ],
+  "created_at": 1796062090.0,
+  "estimated_cost_usd": "0.0765071",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 28068.459,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_3e78ca8accdca908761c",
+          "ev_69fc03c579c6813141fc",
+          "ev_bed0bcaa7dee58fa3d04",
+          "ev_8fe7ffa3821e98eb4824",
+          "ev_f1daca50f6a57dcdd21b",
+          "ev_34c362489722b2bccba8"
+        ],
+        "explanation": "Checkout-to-payment calls take about 103–105 ms in traces and the checkout-side metric averages 104 ms, while paymentservice server spans and its own duration metric are about 1–2 ms. This points to latency on the checkoutservice→paymentservice path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.67,
+        "evidence_ids": [
+          "ev_9523f42d4d93b7debb20",
+          "ev_e73d70b7fbb57a9850bd",
+          "ev_07037c2277a5efa6ceb5",
+          "ev_e960269119c2929444cd"
+        ],
+        "explanation": "A frontend CurrencyService/Convert client span lasts about 90 ms while a nearby currencyservice server span is under 1 ms; aggregate client duration also exceeds server duration. This supports intermittent latency on the frontend→currencyservice path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_3688460c45f51311a91b",
+          "ev_e505d0eca6deb3313f8e",
+          "ev_437852c8868374baf1f3",
+          "ev_26851efbb26ef774334c"
+        ],
+        "explanation": "GetAds calls include 63 ms and 79 ms client spans, substantially above the usual millisecond-scale calls. The corresponding server spans are similarly long, so the evidence shows elevated end-to-end latency but does not isolate the network from adservice processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "adservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.94,\"evidence_ids\":[\"ev_3e78ca8accdca908761c\",\"ev_69fc03c579c6813141fc\",\"ev_bed0bcaa7dee58fa3d04\",\"ev_8fe7ffa3821e98eb4824\",\"ev_f1daca50f6a57dcdd21b\",\"ev_34c362489722b2bccba8\"],\"explanation\":\"Checkout-to-payment calls take about 103–105 ms in traces and the checkout-side metric averages 104 ms, while paymentservice server spans and its own duration metric are about 1–2 ms. This points to latency on the checkoutservice→paymentservice path.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.67,\"evidence_ids\":[\"ev_9523f42d4d93b7debb20\",\"ev_e73d70b7fbb57a9850bd\",\"ev_07037c2277a5efa6ceb5\",\"ev_e960269119c2929444cd\"],\"explanation\":\"A frontend CurrencyService/Convert client span lasts about 90 ms while a nearby currencyservice server span is under 1 ms; aggregate client duration also exceeds server duration. This supports intermittent latency on the frontend→currencyservice path.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"adservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.58,\"evidence_ids\":[\"ev_3688460c45f51311a91b\",\"ev_e505d0eca6deb3313f8e\",\"ev_437852c8868374baf1f3\",\"ev_26851efbb26ef774334c\"],\"explanation\":\"GetAds calls include 63 ms and 79 ms client spans, substantially above the usual millisecond-scale calls. The corresponding server spans are similarly long, so the evidence shows elevated end-to-end latency but does not isolate the network from adservice processing.\"}]}",
+  "request_fingerprint": "88859249d58dbc66029b79a854f8ad33ec0599a0de945ebea53122471a4ae30f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_03b703c248a298a9016b0dbb8a906487d2b5a87dce14945bae",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 296018,
+    "cache_write_tokens": 296018,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0765071",
+    "input_tokens": 296021,
+    "long_context_pricing_applied": true,
+    "output_tokens": 3336,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 2818,
+    "total_tokens": 299357
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

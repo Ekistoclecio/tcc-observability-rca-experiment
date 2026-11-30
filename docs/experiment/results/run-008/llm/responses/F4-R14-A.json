@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:08:08.570Z",
+      "latency_ms": 9880.374,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:07:55.955Z"
+    }
+  ],
+  "created_at": 1796062078.0,
+  "estimated_cost_usd": "0.0207643",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9882.614,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_ad1faba1073b2cf26713",
+          "ev_531d2056dd0f4125ccf1",
+          "ev_126e8705dd55f32b90c5"
+        ],
+        "explanation": "Payment charges repeatedly fail in the service logs, error metrics, and server traces; checkout errors follow these failed calls.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.73,
+        "evidence_ids": [
+          "ev_39d4bf02f43f80c9e3b4",
+          "ev_63530205b9fc9d5c7524",
+          "ev_b36a6f13f32ddcbdc399"
+        ],
+        "explanation": "Frontend server requests show errors across home, product, and cart routes, while the recorded downstream calls succeed, suggesting frontend-side failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.66,
+        "evidence_ids": [
+          "ev_276bf634a9d0d5d0fc97",
+          "ev_042b560adcee68405f8b",
+          "ev_d6634c30a163704a5f8f"
+        ],
+        "explanation": "PlaceOrder consistently returns errors in metrics and traces; payment calls also fail, so this may reflect checkout's error handling or an additional operation-level fault.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.97,\"evidence_ids\":[\"ev_ad1faba1073b2cf26713\",\"ev_531d2056dd0f4125ccf1\",\"ev_126e8705dd55f32b90c5\"],\"explanation\":\"Payment charges repeatedly fail in the service logs, error metrics, and server traces; checkout errors follow these failed calls.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.73,\"evidence_ids\":[\"ev_39d4bf02f43f80c9e3b4\",\"ev_63530205b9fc9d5c7524\",\"ev_b36a6f13f32ddcbdc399\"],\"explanation\":\"Frontend server requests show errors across home, product, and cart routes, while the recorded downstream calls succeed, suggesting frontend-side failures.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.66,\"evidence_ids\":[\"ev_276bf634a9d0d5d0fc97\",\"ev_042b560adcee68405f8b\",\"ev_d6634c30a163704a5f8f\"],\"explanation\":\"PlaceOrder consistently returns errors in metrics and traces; payment calls also fail, so this may reflect checkout's error handling or an additional operation-level fault.\"}]}",
+  "request_fingerprint": "8a7e0bb1adbed33cdb003dbd22a0d5fcf3a87c5917ffc17fcaff5929566ac75c",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0794bee5370037d0016b0dbb7eb3e887d283456d518784688d",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 161588,
+    "cache_write_tokens": 161588,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0207643",
+    "input_tokens": 161591,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1131,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 734,
+    "total_tokens": 162722
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

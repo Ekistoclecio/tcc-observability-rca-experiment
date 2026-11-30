@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:17:17.400Z",
+      "latency_ms": 15719.462,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:17:01.680Z"
+    }
+  ],
+  "created_at": 1796059022.0,
+  "estimated_cost_usd": "0.025257425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15721.114,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_e7f6e5b035387238a5b6",
+          "ev_ce9156b99162f41ece4f",
+          "ev_53c41428db526d4ac59f",
+          "ev_e2a16947a76315cbee92"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across cart, checkout, product, and cart-add requests, while their downstream calls complete successfully, localizing the observed errors to frontend handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_efce2005cb2622bcc048",
+          "ev_407a616f51ae64d4a973",
+          "ev_195fc9a4e372398d9c26",
+          "ev_e0a3c3fca445fce41a95",
+          "ev_f7cab86d5fb9fe611477"
+        ],
+        "explanation": "Checkout-to-payment client spans take about 56 ms while the payment service spans take under 2 ms; the checkout metric also reports a 45 ms mean for Charge, indicating time spent outside the remote handler.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_6dd35e3549efbdc938d2",
+          "ev_7cb2eb3420ac857dae23",
+          "ev_567a1d8326e1b82b7f73",
+          "ev_70f3286046d6296c9daa",
+          "ev_174d56bab8a4aa9b3a88"
+        ],
+        "explanation": "Some checkout-to-currency client spans last 46–57 ms despite corresponding currency server spans near 0.1–0.2 ms, supporting latency on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_e7f6e5b035387238a5b6\",\n        \"ev_ce9156b99162f41ece4f\",\n        \"ev_53c41428db526d4ac59f\",\n        \"ev_e2a16947a76315cbee92\"\n      ],\n      \"explanation\": \"Frontend server spans repeatedly report ERROR across cart, checkout, product, and cart-add requests, while their downstream calls complete successfully, localizing the observed errors to frontend handling.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.68,\n      \"evidence_ids\": [\n        \"ev_efce2005cb2622bcc048\",\n        \"ev_407a616f51ae64d4a973\",\n        \"ev_195fc9a4e372398d9c26\",\n        \"ev_e0a3c3fca445fce41a95\",\n        \"ev_f7cab86d5fb9fe611477\"\n      ],\n      \"explanation\": \"Checkout-to-payment client spans take about 56 ms while the payment service spans take under 2 ms; the checkout metric also reports a 45 ms mean for Charge, indicating time spent outside the remote handler.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.61,\n      \"evidence_ids\": [\n        \"ev_6dd35e3549efbdc938d2\",\n        \"ev_7cb2eb3420ac857dae23\",\n        \"ev_567a1d8326e1b82b7f73\",\n        \"ev_70f3286046d6296c9daa\",\n        \"ev_174d56bab8a4aa9b3a88\"\n      ],\n      \"explanation\": \"Some checkout-to-currency client spans last 46–57 ms despite corresponding currency server spans near 0.1–0.2 ms, supporting latency on this service edge.\"\n    }\n  ]\n}",
+  "request_fingerprint": "998bfec9ad66c98886240dbb1fffdf87ff10cf6e93ff9e65aa5eeeef2811335c",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0d4498ca255176ad016b0daf8e749c87d2848efb382f296db6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 193925,
+    "cache_write_tokens": 193925,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.025257425",
+    "input_tokens": 193928,
+    "long_context_pricing_applied": false,
+    "output_tokens": 2033,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1405,
+    "total_tokens": 195961
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

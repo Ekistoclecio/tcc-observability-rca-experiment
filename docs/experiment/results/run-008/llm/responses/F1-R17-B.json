@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:56:26.030Z",
+      "latency_ms": 14706.546,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:56:11.323Z"
+    }
+  ],
+  "created_at": 1796061372.0,
+  "estimated_cost_usd": "0.07320485",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14708.7,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.86,
+        "evidence_ids": [
+          "ev_b80adbc99e0c8135c51e",
+          "ev_3c642bb7e46e0fa764f3",
+          "ev_8d3bd25b5268d704bdf5",
+          "ev_fba314f5352a16af7568"
+        ],
+        "explanation": "Checkout-to-currency client spans take about 83–94 ms while the corresponding currency server spans take about 1 ms, indicating latency on the service edge rather than slow currency processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_dcd7d3482cd623e436f8",
+          "ev_77e572d92ef37e5a9e01",
+          "ev_30827797b25770881450",
+          "ev_eaa88ce145048a0c7939"
+        ],
+        "explanation": "Checkout's Charge client span is about 96 ms, but paymentservice processes it in about 4 ms; the checkout-side duration metric is also much higher than paymentservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.7,
+        "evidence_ids": [
+          "ev_13bc17d302bf40634eb4",
+          "ev_c5fbeb5ecabeaa5ca913",
+          "ev_3889b1c34422d3fb1665",
+          "ev_66da6f9cd84dc2088b48"
+        ],
+        "explanation": "A checkout-to-email client span lasts about 91 ms while emailservice handles the request in under 1 ms; the aggregate checkout-side duration likewise exceeds emailservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.86,\n      \"evidence_ids\": [\n        \"ev_b80adbc99e0c8135c51e\",\n        \"ev_3c642bb7e46e0fa764f3\",\n        \"ev_8d3bd25b5268d704bdf5\",\n        \"ev_fba314f5352a16af7568\"\n      ],\n      \"explanation\": \"Checkout-to-currency client spans take about 83–94 ms while the corresponding currency server spans take about 1 ms, indicating latency on the service edge rather than slow currency processing.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_dcd7d3482cd623e436f8\",\n        \"ev_77e572d92ef37e5a9e01\",\n        \"ev_30827797b25770881450\",\n        \"ev_eaa88ce145048a0c7939\"\n      ],\n      \"explanation\": \"Checkout's Charge client span is about 96 ms, but paymentservice processes it in about 4 ms; the checkout-side duration metric is also much higher than paymentservice's.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"emailservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.7,\n      \"evidence_ids\": [\n        \"ev_13bc17d302bf40634eb4\",\n        \"ev_c5fbeb5ecabeaa5ca913\",\n        \"ev_3889b1c34422d3fb1665\",\n        \"ev_66da6f9cd84dc2088b48\"\n      ],\n      \"explanation\": \"A checkout-to-email client span lasts about 91 ms while emailservice handles the request in under 1 ms; the aggregate checkout-side duration likewise exceeds emailservice's.\"\n    }\n  ]\n}",
+  "request_fingerprint": "9aa855827b1b6d1ed82c1c49fa4a6a367e61a61c0ebe0da55a9f39fa1c35cd4d",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0081bcd5a5fb2e4f016b0db8bc76e487d2b97d89468fa2af56",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287759,
+    "cache_write_tokens": 287759,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07320485",
+    "input_tokens": 287762,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1686,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1094,
+    "total_tokens": 289448
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

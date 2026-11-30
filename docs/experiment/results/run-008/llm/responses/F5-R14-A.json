@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:27:12.880Z",
+      "latency_ms": 7439.321,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:27:05.441Z"
+    }
+  ],
+  "created_at": 1796059626.0,
+  "estimated_cost_usd": "0.010383425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7440.989,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_bc7fc1b97ed1b2f267a3",
+          "ev_be51b0b89a7aa24e360e",
+          "ev_5542dc54308829d90f79",
+          "ev_5fea44ecce1e656ba706"
+        ],
+        "explanation": "Cart storage requests repeatedly time out because no Redis connection becomes available; Redis GET errors take about 5.7 seconds and traces record the same failure.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.71,
+        "evidence_ids": [
+          "ev_67f8d6bac60e67cf37f1",
+          "ev_5fea44ecce1e656ba706",
+          "ev_4408edb6e0d2f0043376"
+        ],
+        "explanation": "The cartservice-to-redis-cart calls show connection backlog timeouts and socket closure, with Redis request durations near the five-second timeout.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.48,
+        "evidence_ids": [
+          "ev_b7a1629bde5acdd124f1",
+          "ev_d48b20867332a55cae1b",
+          "ev_35ba4bb398ac612203d6",
+          "ev_67f8d6bac60e67cf37f1"
+        ],
+        "explanation": "GetCart repeatedly returns errors with FailedPrecondition while attempting to access cart storage; its error count and latency align with the Redis timeouts.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.96,\"evidence_ids\":[\"ev_bc7fc1b97ed1b2f267a3\",\"ev_be51b0b89a7aa24e360e\",\"ev_5542dc54308829d90f79\",\"ev_5fea44ecce1e656ba706\"],\"explanation\":\"Cart storage requests repeatedly time out because no Redis connection becomes available; Redis GET errors take about 5.7 seconds and traces record the same failure.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.71,\"evidence_ids\":[\"ev_67f8d6bac60e67cf37f1\",\"ev_5fea44ecce1e656ba706\",\"ev_4408edb6e0d2f0043376\"],\"explanation\":\"The cartservice-to-redis-cart calls show connection backlog timeouts and socket closure, with Redis request durations near the five-second timeout.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.48,\"evidence_ids\":[\"ev_b7a1629bde5acdd124f1\",\"ev_d48b20867332a55cae1b\",\"ev_35ba4bb398ac612203d6\",\"ev_67f8d6bac60e67cf37f1\"],\"explanation\":\"GetCart repeatedly returns errors with FailedPrecondition while attempting to access cart storage; its error count and latency align with the Redis timeouts.\"}]}",
+  "request_fingerprint": "ebbc0ec576da945cd83e2ddbc9f7e08428b614e81f85afd2e3058bc4944871d5",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0c10eb1fe49de5a4016b0db1ea04b487d2bb6021e136881a35",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 79293,
+    "cache_write_tokens": 79293,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.010383425",
+    "input_tokens": 79296,
+    "long_context_pricing_applied": false,
+    "output_tokens": 943,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 80239
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

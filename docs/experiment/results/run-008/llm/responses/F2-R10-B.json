@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:59:20.549Z",
+      "latency_ms": 13835.138,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:59:06.714Z"
+    }
+  ],
+  "created_at": 1796061547.0,
+  "estimated_cost_usd": "0.07363835",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13837.106,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_cb2b9253dedce57fdd12",
+          "ev_0162872578bb0bca3df2",
+          "ev_5f6e61103c81ee4c7180",
+          "ev_7810b1dfcdf6afed53d4",
+          "ev_a6a72b3e493ff26152c4",
+          "ev_6ede2435e0217c98ba3e"
+        ],
+        "explanation": "Checkout’s PaymentService/Charge calls average about 103 ms, while paymentservice’s server-side metric and traces show about 1 ms, indicating most of the delay is on the checkoutservice-to-paymentservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.58,
+        "evidence_ids": [
+          "ev_e9eeaaa3082329dc7e4c",
+          "ev_1873b4fe9b073527dc03"
+        ],
+        "explanation": "A frontend GetAds client span lasts about 29 ms, while the corresponding adservice server span is about 1 ms, suggesting an isolated delay across this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "adservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.46,
+        "evidence_ids": [
+          "ev_ffc2be4283aef0672385",
+          "ev_140d8ad62cb9f93b3e5f"
+        ],
+        "explanation": "One frontend CurrencyService/Convert client span lasts about 44 ms despite a sub-millisecond currencyservice server span in the same trace, consistent with an isolated edge delay.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.99,\"evidence_ids\":[\"ev_cb2b9253dedce57fdd12\",\"ev_0162872578bb0bca3df2\",\"ev_5f6e61103c81ee4c7180\",\"ev_7810b1dfcdf6afed53d4\",\"ev_a6a72b3e493ff26152c4\",\"ev_6ede2435e0217c98ba3e\"],\"explanation\":\"Checkout’s PaymentService/Charge calls average about 103 ms, while paymentservice’s server-side metric and traces show about 1 ms, indicating most of the delay is on the checkoutservice-to-paymentservice edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"adservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.58,\"evidence_ids\":[\"ev_e9eeaaa3082329dc7e4c\",\"ev_1873b4fe9b073527dc03\"],\"explanation\":\"A frontend GetAds client span lasts about 29 ms, while the corresponding adservice server span is about 1 ms, suggesting an isolated delay across this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.46,\"evidence_ids\":[\"ev_ffc2be4283aef0672385\",\"ev_140d8ad62cb9f93b3e5f\"],\"explanation\":\"One frontend CurrencyService/Convert client span lasts about 44 ms despite a sub-millisecond currencyservice server span in the same trace, consistent with an isolated edge delay.\"}]}",
+  "request_fingerprint": "94b17037a7fd521e51d6d78b9286a06674277437706fe3cd8adb126513733e28",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0055926b15e1eb16016b0db96b9cd487d29a4b2b41717092f9",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 289835,
+    "cache_write_tokens": 289835,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07363835",
+    "input_tokens": 289838,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1572,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1142,
+    "total_tokens": 291410
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

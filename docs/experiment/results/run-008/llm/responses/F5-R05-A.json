@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:18:31.718Z",
+      "latency_ms": 9086.965,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:18:22.631Z"
+    }
+  ],
+  "created_at": 1796062702.0,
+  "estimated_cost_usd": "0.0108888",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9091.232,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_0462c7902e25db3b786c",
+          "ev_003e11d3f0414ed6d75c",
+          "ev_6571fa7cc387be7c90fa",
+          "ev_67978f9fdc4c810695c5"
+        ],
+        "explanation": "Cart requests repeatedly time out waiting for Redis; the log reports a closed socket and no available connection, while Redis GET errors average about 5.7 seconds.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_003e11d3f0414ed6d75c",
+          "ev_71ea48ee2d447031c57d",
+          "ev_67978f9fdc4c810695c5",
+          "ev_475e44aad0da1bb225dd"
+        ],
+        "explanation": "Redis-bound GET and GET/SET calls consistently take roughly 5–6 seconds and fail, consistent with severe latency or connection disruption on the cartservice-to-Redis path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.39,
+        "evidence_ids": [
+          "ev_0462c7902e25db3b786c",
+          "ev_6571fa7cc387be7c90fa",
+          "ev_38a2736892f9084666b3"
+        ],
+        "explanation": "GetCart repeatedly returns errors with FailedPrecondition after Redis access fails; this supports an operation-level failure, although the telemetry points more strongly to the Redis dependency as the cause.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.98,\"evidence_ids\":[\"ev_0462c7902e25db3b786c\",\"ev_003e11d3f0414ed6d75c\",\"ev_6571fa7cc387be7c90fa\",\"ev_67978f9fdc4c810695c5\"],\"explanation\":\"Cart requests repeatedly time out waiting for Redis; the log reports a closed socket and no available connection, while Redis GET errors average about 5.7 seconds.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_003e11d3f0414ed6d75c\",\"ev_71ea48ee2d447031c57d\",\"ev_67978f9fdc4c810695c5\",\"ev_475e44aad0da1bb225dd\"],\"explanation\":\"Redis-bound GET and GET/SET calls consistently take roughly 5–6 seconds and fail, consistent with severe latency or connection disruption on the cartservice-to-Redis path.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.39,\"evidence_ids\":[\"ev_0462c7902e25db3b786c\",\"ev_6571fa7cc387be7c90fa\",\"ev_38a2736892f9084666b3\"],\"explanation\":\"GetCart repeatedly returns errors with FailedPrecondition after Redis access fails; this supports an operation-level failure, although the telemetry points more strongly to the Redis dependency as the cause.\"}]}",
+  "request_fingerprint": "56f499e15ae1ec9911271bb8577130e3c6df87f7496246b274275869f8ba43bf",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_045b9a499edb55f1016b0dbdeeb9c887d28607e459e8d69257",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 83348,
+    "cache_write_tokens": 83348,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0108888",
+    "input_tokens": 83351,
+    "long_context_pricing_applied": false,
+    "output_tokens": 940,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 495,
+    "total_tokens": 84291
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

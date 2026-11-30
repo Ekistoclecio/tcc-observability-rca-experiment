@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:22:26.289Z",
+      "latency_ms": 12550.363,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:22:13.739Z"
+    }
+  ],
+  "created_at": 1796062935.0,
+  "estimated_cost_usd": "0.023742925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12552.237,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.86,
+        "evidence_ids": [
+          "ev_a602c36cc88af53cd5d5",
+          "ev_3f7ae349671c172b63b6",
+          "ev_4cd3665d868bb7b81515",
+          "ev_0e210224e9d906468dfb",
+          "ev_cead703ba549af79739d"
+        ],
+        "explanation": "Frontend root spans report errors across home, product, cart, and checkout requests, while their traced downstream calls succeed, pointing to failures in frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.47,
+        "evidence_ids": [
+          "ev_538509ea4ef786d447e3",
+          "ev_ed1b100dc0cba830ce67"
+        ],
+        "explanation": "The checkout-to-email client span lasts 89.781 ms while the email server span is 0.291 ms, indicating substantial delay outside server-side processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.38,
+        "evidence_ids": [
+          "ev_d33f3a8df00e66f8c834",
+          "ev_f4ea1f21667c27e5ee52"
+        ],
+        "explanation": "A checkout-to-shipping client span lasts 89.144 ms, compared with 0.085 ms for the server span, consistent with delay on the call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.86,\"evidence_ids\":[\"ev_a602c36cc88af53cd5d5\",\"ev_3f7ae349671c172b63b6\",\"ev_4cd3665d868bb7b81515\",\"ev_0e210224e9d906468dfb\",\"ev_cead703ba549af79739d\"],\"explanation\":\"Frontend root spans report errors across home, product, cart, and checkout requests, while their traced downstream calls succeed, pointing to failures in frontend request handling.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"emailservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.47,\"evidence_ids\":[\"ev_538509ea4ef786d447e3\",\"ev_ed1b100dc0cba830ce67\"],\"explanation\":\"The checkout-to-email client span lasts 89.781 ms while the email server span is 0.291 ms, indicating substantial delay outside server-side processing.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.38,\"evidence_ids\":[\"ev_d33f3a8df00e66f8c834\",\"ev_f4ea1f21667c27e5ee52\"],\"explanation\":\"A checkout-to-shipping client span lasts 89.144 ms, compared with 0.085 ms for the server span, consistent with delay on the call path.\"}]}",
+  "request_fingerprint": "7596db3d65609618a207019dc1728d6349e0937b27e8ffebfdf352c78f8d1039",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0d17653b0afd8651016b0dbed7345c87d2806430ad3c23d31a",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 183917,
+    "cache_write_tokens": 183917,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023742925",
+    "input_tokens": 183920,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1506,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1111,
+    "total_tokens": 185426
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

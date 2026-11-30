@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:55:09.255Z",
+      "latency_ms": 11752.285,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:54:57.503Z"
+    }
+  ],
+  "created_at": 1796061298.0,
+  "estimated_cost_usd": "0.032601425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11754.172,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_15cf15e76ee6d88be7b3",
+          "ev_946f2a6326441d974e99",
+          "ev_bf03bf8069771d39398d",
+          "ev_5fccb17c17df9d3affeb"
+        ],
+        "explanation": "Charge repeatedly returns gRPC INTERNAL with “Payment charge failed”; telemetry records eight failed calls and one successful call, consistent with an application-level failure in this operation.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_15cf15e76ee6d88be7b3",
+          "ev_3df1c7afd8897c03d08d",
+          "ev_2f9de0692b07ccfe4973",
+          "ev_7895dae7a6a19e127cb1"
+        ],
+        "explanation": "Payment service logs the same charge exception across multiple requests, indicating a recurring service-level application failure rather than an isolated checkout error.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.48,
+        "evidence_ids": [
+          "ev_d52b623987b3d0fb2465",
+          "ev_8f0b13a4d4f26bc6a15a",
+          "ev_04ddb20fe9a92e8eaca5"
+        ],
+        "explanation": "PlaceOrder has eight errors and its trace shows INTERNAL failures; the payment-service Charge exception is the directly evidenced downstream failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_15cf15e76ee6d88be7b3\",\"ev_946f2a6326441d974e99\",\"ev_bf03bf8069771d39398d\",\"ev_5fccb17c17df9d3affeb\"],\"explanation\":\"Charge repeatedly returns gRPC INTERNAL with “Payment charge failed”; telemetry records eight failed calls and one successful call, consistent with an application-level failure in this operation.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.76,\"evidence_ids\":[\"ev_15cf15e76ee6d88be7b3\",\"ev_3df1c7afd8897c03d08d\",\"ev_2f9de0692b07ccfe4973\",\"ev_7895dae7a6a19e127cb1\"],\"explanation\":\"Payment service logs the same charge exception across multiple requests, indicating a recurring service-level application failure rather than an isolated checkout error.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.48,\"evidence_ids\":[\"ev_d52b623987b3d0fb2465\",\"ev_8f0b13a4d4f26bc6a15a\",\"ev_04ddb20fe9a92e8eaca5\"],\"explanation\":\"PlaceOrder has eight errors and its trace shows INTERNAL failures; the payment-service Charge exception is the directly evidenced downstream failure.\"}]}",
+  "request_fingerprint": "eb2fb5e92db55d5b0717654d9aee0f01c4a231e190ce623893f6782264ab6f3f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_04d556ed2029610b016b0db87252c887d282f1be3d6f434708",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 255509,
+    "cache_write_tokens": 255509,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032601425",
+    "input_tokens": 255512,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1325,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 892,
+    "total_tokens": 256837
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:15:33.288Z",
+      "latency_ms": 16927.801,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:15:16.360Z"
+    }
+  ],
+  "created_at": 1796058917.0,
+  "estimated_cost_usd": "0.07551485",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 16929.534,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.92,
+        "evidence_ids": [
+          "ev_efd8f2a1441a0c43aa2f",
+          "ev_0aa44e1d3c2bca9be800",
+          "ev_b8922fbf9ad201bdad37",
+          "ev_88b16d2d77733b50d36f",
+          "ev_d2070899abe839d0a6fa",
+          "ev_4c8007070dbe0af489d2"
+        ],
+        "explanation": "Checkout-side Charge calls take about 103 ms, while paymentservice server spans and its aggregate duration metric are around 1 ms; this dependency accounts for much of the roughly 120 ms PlaceOrder duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_3cf4542f77f77c07ee85",
+          "ev_ffb88eb268cb69474b36",
+          "ev_70db29d0ff91b5f4cec2",
+          "ev_72af83058f221a62e95b"
+        ],
+        "explanation": "Several frontend Convert client spans show latency spikes of about 52–72 ms, coinciding with slow home-page requests; most other conversions complete much faster.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.56,
+        "evidence_ids": [
+          "ev_72af83058f221a62e95b",
+          "ev_ce269c35844c28a0830c",
+          "ev_094598cd8754c50cff06"
+        ],
+        "explanation": "A currencyservice Convert server span reaches about 70 ms, far above the operation’s 0.75 ms aggregate mean, indicating an isolated latency outlier.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CurrencyService/Convert",
+          "peer_service": null,
+          "service": "currencyservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.92,\"evidence_ids\":[\"ev_efd8f2a1441a0c43aa2f\",\"ev_0aa44e1d3c2bca9be800\",\"ev_b8922fbf9ad201bdad37\",\"ev_88b16d2d77733b50d36f\",\"ev_d2070899abe839d0a6fa\",\"ev_4c8007070dbe0af489d2\"],\"explanation\":\"Checkout-side Charge calls take about 103 ms, while paymentservice server spans and its aggregate duration metric are around 1 ms; this dependency accounts for much of the roughly 120 ms PlaceOrder duration.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.82,\"evidence_ids\":[\"ev_3cf4542f77f77c07ee85\",\"ev_ffb88eb268cb69474b36\",\"ev_70db29d0ff91b5f4cec2\",\"ev_72af83058f221a62e95b\"],\"explanation\":\"Several frontend Convert client spans show latency spikes of about 52–72 ms, coinciding with slow home-page requests; most other conversions complete much faster.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"currencyservice\",\"peer_service\":null,\"operation\":\"hipstershop.CurrencyService/Convert\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.56,\"evidence_ids\":[\"ev_72af83058f221a62e95b\",\"ev_ce269c35844c28a0830c\",\"ev_094598cd8754c50cff06\"],\"explanation\":\"A currencyservice Convert server span reaches about 70 ms, far above the operation’s 0.75 ms aggregate mean, indicating an isolated latency outlier.\"}]}",
+  "request_fingerprint": "35d1f5999c1343370ffa0aa4316047e85822f5725b9801a2e6e08f9b8e8119ba",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0ffe47c9832d7cc5016b0daf2574a087d2a9218dd6d6c3d0d3",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 296267,
+    "cache_write_tokens": 296267,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07551485",
+    "input_tokens": 296270,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1930,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1460,
+    "total_tokens": 298200
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

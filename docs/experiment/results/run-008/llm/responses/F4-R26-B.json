@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:11:18.522Z",
+      "latency_ms": 13082.061,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:11:05.440Z"
+    }
+  ],
+  "created_at": 1796062266.0,
+  "estimated_cost_usd": "0.0326608",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13084.188,
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.98,\n      \"evidence_ids\": [\n        \"ev_a1edefd293df87aa89fb\",\n        \"ev_474dcee1d868c10fbdb0\",\n        \"ev_8b7e80004645a8bcdc2c\",\n        \"ev_f423b6970f6385204353\",\n        \"ev_4593d166d19aa91ca97e\",\n        \"ev_084c8f38202657e88aa4\",\n        \"ev_f9c55986cf9a16f105d3\",\n        \"ev_5fedbeaed46f77618567\",\n        \"ev_249e847c7a7c49aa8b52\",\n        \"ev_e883523d9392e3441bca\"\n      ],\n      \"explanation\": \"Charge repeatedly returns gRPC INTERNAL with “Payment charge failed”; payment-service error logs and checkout-side Charge error metrics align with the failed checkouts.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.72,\n      \"evidence_ids\": [\n        \"ev_423556ed618f55067f3f\",\n        \"ev_85471e6d6a1d73f46c4e\",\n        \"ev_0778b28a8921c5751e00\",\n        \"ev_3445fe924540c3011ba6\",\n        \"ev_3bbe2164e3920245bf96\",\n        \"ev_8b337da8eeb754e302df\",\n        \"ev_2302772e8b9244978633\",\n        \"ev_136100095ca1499b7c1f\",\n        \"ev_71c0d534ff5b8cb3358f\"\n      ],\n      \"explanation\": \"PlaceOrder has eight errors and returns INTERNAL in traces, while its cart, currency, and shipping calls succeed; the repeated Charge failures are the likely trigger.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.55,\n      \"evidence_ids\": [\n        \"ev_b0deb86846f75eaa7370\",\n        \"ev_69f0f82934689b7629d4\",\n        \"ev_76610cb60a2794ba8042\",\n        \"ev_677125b6c3134ac6939e\",\n        \"ev_8cdf6223d308b4bec8eb\",\n        \"ev_a12ebe85319783d35e42\",\n        \"ev_84071c828ff1e7c8bb0b\",\n        \"ev_7e5dece1edfdb1da2817\",\n        \"ev_839c2ee38de17e5e0312\"\n      ],\n      \"explanation\": \"The checkout endpoint repeatedly returns HTTP 500 with errors explicitly reporting failure to charge the card; this appears to propagate the payment-service exception.\"\n    }\n  ]\n}",
+  "request_fingerprint": "49ffecbae6450ea9c56a534619c97da6e6e447a7d0fa0012e498ab24136a355f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_02f2d2ca14dbb1af016b0dbc3a609c87d2a0666080d7609347",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 255132,
+    "cache_write_tokens": 255132,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0326608",
+    "input_tokens": 255135,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1538,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 699,
+    "total_tokens": 256673
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 1 references unknown IDs: ['ev_4593d166d19aa91ca97e']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

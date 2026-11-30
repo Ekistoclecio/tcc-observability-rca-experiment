@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:03:52.876Z",
+      "latency_ms": 11370.106,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:03:38.028Z"
+    }
+  ],
+  "created_at": 1796061821.0,
+  "estimated_cost_usd": "0.07279435",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 11371.998,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_9b63dfa035fd9ee40cfd",
+          "ev_e04c7d661282afee746b",
+          "ev_5c87ddb084debb1028e1",
+          "ev_2c0c02052325967f6035",
+          "ev_792ff2cb3592004f2928"
+        ],
+        "explanation": "Checkout's payment RPC takes about 103–104 ms in client traces, while the payment service handles the corresponding calls in about 1 ms; the payment-service duration metric is also about 1 ms. The delay is concentrated on the checkoutservice-to-paymentservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_71702a31d2739603a4ba",
+          "ev_6e1f4864abae065c220f",
+          "ev_8bf5e976b58141c80cff",
+          "ev_db61cbaa9ca9e2f13eed"
+        ],
+        "explanation": "Two frontend Convert client spans take about 48 ms and 98 ms, while their corresponding currency-service server spans take about 0.5 ms, indicating intermittent delay on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_95808ecb12023df7402f",
+          "ev_e826ca3507c91c6c9b36"
+        ],
+        "explanation": "A frontend ListRecommendations client span lasts about 46 ms, substantially longer than the corresponding recommendation-service server span of about 6.5 ms, suggesting delay on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "recommendationservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.88,\"evidence_ids\":[\"ev_9b63dfa035fd9ee40cfd\",\"ev_e04c7d661282afee746b\",\"ev_5c87ddb084debb1028e1\",\"ev_2c0c02052325967f6035\",\"ev_792ff2cb3592004f2928\"],\"explanation\":\"Checkout's payment RPC takes about 103–104 ms in client traces, while the payment service handles the corresponding calls in about 1 ms; the payment-service duration metric is also about 1 ms. The delay is concentrated on the checkoutservice-to-paymentservice edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_71702a31d2739603a4ba\",\"ev_6e1f4864abae065c220f\",\"ev_8bf5e976b58141c80cff\",\"ev_db61cbaa9ca9e2f13eed\"],\"explanation\":\"Two frontend Convert client spans take about 48 ms and 98 ms, while their corresponding currency-service server spans take about 0.5 ms, indicating intermittent delay on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"recommendationservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.61,\"evidence_ids\":[\"ev_95808ecb12023df7402f\",\"ev_e826ca3507c91c6c9b36\"],\"explanation\":\"A frontend ListRecommendations client span lasts about 46 ms, substantially longer than the corresponding recommendation-service server span of about 6.5 ms, suggesting delay on this edge.\"}]}",
+  "request_fingerprint": "932f46df143171fe16d53153e02719d2705ad8827396e25bbfc140fc90e28a7e",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_02c89221de9b1275016b0dba7d5e0887d28b33e0bec6c207bf",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287770,
+    "cache_write_tokens": 287770,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07279435",
+    "input_tokens": 287773,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1135,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 681,
+    "total_tokens": 288908
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

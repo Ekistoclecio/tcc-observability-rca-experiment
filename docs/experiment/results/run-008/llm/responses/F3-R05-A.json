@@ -1,0 +1,116 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:03:37.334Z",
+      "latency_ms": 13636.425,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:03:23.698Z"
+    }
+  ],
+  "created_at": 1796061805.0,
+  "estimated_cost_usd": "0.020273175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13638.339,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_10017dd50c665acedc9d",
+          "ev_4b595b567fee29e7a081",
+          "ev_8eef8e97e3d36dcdab73",
+          "ev_c15be9a8d35176ceecbb",
+          "ev_f9dac39c256985305902",
+          "ev_d3be2eb07df9c00db3e9",
+          "ev_dfb84ef7d1ae12676fa1"
+        ],
+        "explanation": "Every observed checkout PlaceOrder fails, while PaymentService/Charge calls fail almost immediately and have no corresponding payment server spans. The payment server is logged as starting only after these failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.56,
+        "evidence_ids": [
+          "ev_a5bfd78b99067c908fa5",
+          "ev_6ed9ebb081416228b9c6",
+          "ev_d84d2c3e4cc6b2af57cc",
+          "ev_36e3cce62cf874a410c8",
+          "ev_9efcec37fde37b490aca",
+          "ev_2a5edb51b2e72280337d",
+          "ev_e6a644c46e12df8340a6"
+        ],
+        "explanation": "Some frontend currency client spans take roughly 50–102 ms although the corresponding currency server spans are sub-millisecond; aggregate frontend conversion latency is also higher than currencyservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.34,
+        "evidence_ids": [
+          "ev_f01455811c18a4722c3c",
+          "ev_9771757a4545a489f685",
+          "ev_2953e643fed1ff47e88f",
+          "ev_a0b4f4420d041e5e0267",
+          "ev_c524f95beae65a88b00c",
+          "ev_10b6e769e11a76a1f80f"
+        ],
+        "explanation": "Frontend server spans report errors across home, cart, and product requests even though their downstream calls generally complete successfully, suggesting an error within frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_10017dd50c665acedc9d\",\"ev_4b595b567fee29e7a081\",\"ev_8eef8e97e3d36dcdab73\",\"ev_c15be9a8d35176ceecbb\",\"ev_f9dac39c256985305902\",\"ev_d3be2eb07df9c00db3e9\",\"ev_dfb84ef7d1ae12676fa1\"],\"explanation\":\"Every observed checkout PlaceOrder fails, while PaymentService/Charge calls fail almost immediately and have no corresponding payment server spans. The payment server is logged as starting only after these failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.56,\"evidence_ids\":[\"ev_a5bfd78b99067c908fa5\",\"ev_6ed9ebb081416228b9c6\",\"ev_d84d2c3e4cc6b2af57cc\",\"ev_36e3cce62cf874a410c8\",\"ev_9efcec37fde37b490aca\",\"ev_2a5edb51b2e72280337d\",\"ev_e6a644c46e12df8340a6\"],\"explanation\":\"Some frontend currency client spans take roughly 50–102 ms although the corresponding currency server spans are sub-millisecond; aggregate frontend conversion latency is also higher than currencyservice's.\"},{\"rank\":3,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.34,\"evidence_ids\":[\"ev_f01455811c18a4722c3c\",\"ev_9771757a4545a489f685\",\"ev_2953e643fed1ff47e88f\",\"ev_a0b4f4420d041e5e0267\",\"ev_c524f95beae65a88b00c\",\"ev_10b6e769e11a76a1f80f\"],\"explanation\":\"Frontend server spans report errors across home, cart, and product requests even though their downstream calls generally complete successfully, suggesting an error within frontend request handling.\"}]}",
+  "request_fingerprint": "c0590db43559b620b22bd26b36d7d26045f7f18a9e9c09789640e7596a0367f0",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a54e99b673bbcd3016b0dba6d631087d2b350c99f2831aa8e",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 156031,
+    "cache_write_tokens": 156031,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020273175",
+    "input_tokens": 156034,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1538,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 976,
+    "total_tokens": 157572
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

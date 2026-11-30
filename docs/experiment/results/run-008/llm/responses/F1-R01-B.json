@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:12:06.813Z",
+      "latency_ms": 17178.897,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:11:46.818Z"
+    }
+  ],
+  "created_at": 1796062308.0,
+  "estimated_cost_usd": "0.07340285",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17180.806,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_8978b14a87569e3e8fd4",
+          "ev_6e52b621060a9eb532a3",
+          "ev_875c8bd10caaebfb7620",
+          "ev_69ebfd43c5913e47f846"
+        ],
+        "explanation": "Checkout's GetQuote client span takes 89.65 ms while shippingservice handles it in 0.668 ms; the service logs also show near-immediate request completion, pointing to latency on the edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.81,
+        "evidence_ids": [
+          "ev_c9b34dd8e8f6a5ec1d86",
+          "ev_ea649f27086e8eee193a",
+          "ev_aca8a92230020072ea80"
+        ],
+        "explanation": "The checkout-to-cart GetCart client span lasts 78.454 ms, but cartservice handling and its Redis GET are both under 1 ms, consistent with latency between the services.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.77,
+        "evidence_ids": [
+          "ev_6a4263db12289ba87c73",
+          "ev_5c56e8f17c0a1ea099a6",
+          "ev_1cab4ca90c30696d6b97",
+          "ev_afa5b14560a312c81ba9"
+        ],
+        "explanation": "Checkout's GetProduct client spans reach 63.978 ms and 60.63 ms, while the corresponding productcatalogservice server spans are sub-millisecond, suggesting edge latency rather than slow catalog processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_8978b14a87569e3e8fd4\",\"ev_6e52b621060a9eb532a3\",\"ev_875c8bd10caaebfb7620\",\"ev_69ebfd43c5913e47f846\"],\"explanation\":\"Checkout's GetQuote client span takes 89.65 ms while shippingservice handles it in 0.668 ms; the service logs also show near-immediate request completion, pointing to latency on the edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.81,\"evidence_ids\":[\"ev_c9b34dd8e8f6a5ec1d86\",\"ev_ea649f27086e8eee193a\",\"ev_aca8a92230020072ea80\"],\"explanation\":\"The checkout-to-cart GetCart client span lasts 78.454 ms, but cartservice handling and its Redis GET are both under 1 ms, consistent with latency between the services.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.77,\"evidence_ids\":[\"ev_6a4263db12289ba87c73\",\"ev_5c56e8f17c0a1ea099a6\",\"ev_1cab4ca90c30696d6b97\",\"ev_afa5b14560a312c81ba9\"],\"explanation\":\"Checkout's GetProduct client spans reach 63.978 ms and 60.63 ms, while the corresponding productcatalogservice server spans are sub-millisecond, suggesting edge latency rather than slow catalog processing.\"}]}",
+  "request_fingerprint": "d26da2c5e46997238fa5c13746ef1f0f9f4ae21c43a1e23dbc665d7fa1ec2fb1",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0cb5452772a1733d016b0dbc646c6887d2a373f440557d757f",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287165,
+    "cache_write_tokens": 287165,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07340285",
+    "input_tokens": 287168,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2148,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1688,
+    "total_tokens": 289316
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:56:10.685Z",
+      "latency_ms": 8147.438,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:55:58.955Z"
+    }
+  ],
+  "created_at": 1796061362.0,
+  "estimated_cost_usd": "0.023581675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 8149.362,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_13a6b4880ec4407875ce",
+          "ev_2c6f9dad2266962cfbbd",
+          "ev_5cefbb694ac97013e868",
+          "ev_77969c8fc05323b4a824",
+          "ev_54aee70b933980f25fcc",
+          "ev_3d5dca23edbfb6e8522e"
+        ],
+        "explanation": "Frontend server spans report errors across routes while the corresponding downstream calls succeed, pointing to exceptions in frontend request handling rather than a failing dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_2c6f9dad2266962cfbbd",
+          "ev_7822865e6bcdf7c0e739",
+          "ev_47272ee1c508d26517c0",
+          "ev_41684b93724ec9ae358c",
+          "ev_98d257f8a25e05237652"
+        ],
+        "explanation": "Repeated GET /cart server errors occur alongside successful CartService and Redis calls, localizing the failure to the frontend route.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_5cefbb694ac97013e868",
+          "ev_77969c8fc05323b4a824",
+          "ev_7e4f5f5737b061b99fe3",
+          "ev_b82519e60d9ca4b0d85a"
+        ],
+        "explanation": "The checkout route returns an error even though PlaceOrder and its payment call complete successfully, suggesting a frontend-side exception after or around the successful backend request.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.96,\n      \"evidence_ids\": [\n        \"ev_13a6b4880ec4407875ce\",\n        \"ev_2c6f9dad2266962cfbbd\",\n        \"ev_5cefbb694ac97013e868\",\n        \"ev_77969c8fc05323b4a824\",\n        \"ev_54aee70b933980f25fcc\",\n        \"ev_3d5dca23edbfb6e8522e\"\n      ],\n      \"explanation\": \"Frontend server spans report errors across routes while the corresponding downstream calls succeed, pointing to exceptions in frontend request handling rather than a failing dependency.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"GET /cart\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.88,\n      \"evidence_ids\": [\n        \"ev_2c6f9dad2266962cfbbd\",\n        \"ev_7822865e6bcdf7c0e739\",\n        \"ev_47272ee1c508d26517c0\",\n        \"ev_41684b93724ec9ae358c\",\n        \"ev_98d257f8a25e05237652\"\n      ],\n      \"explanation\": \"Repeated GET /cart server errors occur alongside successful CartService and Redis calls, localizing the failure to the frontend route.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.82,\n      \"evidence_ids\": [\n        \"ev_5cefbb694ac97013e868\",\n        \"ev_77969c8fc05323b4a824\",\n        \"ev_7e4f5f5737b061b99fe3\",\n        \"ev_b82519e60d9ca4b0d85a\"\n      ],\n      \"explanation\": \"The checkout route returns an error even though PlaceOrder and its payment call complete successfully, suggesting a frontend-side exception after or around the successful backend request.\"\n    }\n  ]\n}",
+  "request_fingerprint": "0c929773f65e8845f8d4f9451e950b99b27a8beb346ac162b0f7a4fae030469f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0824c2f26dd7d1ee016b0db8b2c2c887d2adfe9a67c6f214b2",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184955,
+    "cache_write_tokens": 184955,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023581675",
+    "input_tokens": 184958,
+    "long_context_pricing_applied": false,
+    "output_tokens": 924,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 311,
+    "total_tokens": 185882
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

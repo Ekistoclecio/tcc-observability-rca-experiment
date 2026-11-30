@@ -1,0 +1,113 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:42:33.512Z",
+      "latency_ms": 15281.909,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:42:14.907Z"
+    }
+  ],
+  "created_at": 1796060537.0,
+  "estimated_cost_usd": "0.0239823",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15283.921,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_da9395fc9527039169ca",
+          "ev_e56195570f31ac9257db",
+          "ev_0a8dd39c975fb1d878aa",
+          "ev_9db0e93aa55fd361b1f5",
+          "ev_8cca614afe8582ff649c",
+          "ev_11491365afb18ec43b0c"
+        ],
+        "explanation": "Checkout-to-payment client spans repeatedly take about 103 ms while PaymentService server spans are under 1 ms; the corresponding metrics show the same client/server duration gap.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_e18bb37718444c307c71",
+          "ev_bfc2b986bf3f3b7b0e74",
+          "ev_079824334cbf6913b9a8",
+          "ev_571347dda852f371e4b8",
+          "ev_fe6d0f0fa98ec15ceb52"
+        ],
+        "explanation": "Frontend server spans report errors across several routes, while their downstream service spans succeed, pointing to failures within frontend handling rather than downstream unavailability.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_fe6d0f0fa98ec15ceb52",
+          "ev_15bb0430bc89fa542572",
+          "ev_dff838e91d0c4f76b2ac",
+          "ev_818ccb4b11b183c04e2b",
+          "ev_31e139e5251c7a5d641f",
+          "ev_8773dd16e53e9a54d7a9"
+        ],
+        "explanation": "The checkout HTTP operation repeatedly errors even though CheckoutService PlaceOrder succeeds and order completion is logged, localizing the failure to frontend checkout handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.97,\n      \"evidence_ids\": [\n        \"ev_da9395fc9527039169ca\",\n        \"ev_e56195570f31ac9257db\",\n        \"ev_0a8dd39c975fb1d878aa\",\n        \"ev_9db0e93aa55fd361b1f5\",\n        \"ev_8cca614afe8582ff649c\",\n        \"ev_11491365afb18ec43b0c\"\n      ],\n      \"explanation\": \"Checkout-to-payment client spans repeatedly take about 103 ms while PaymentService server spans are under 1 ms; the corresponding metrics show the same client/server duration gap.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.84,\n      \"evidence_ids\": [\n        \"ev_e18bb37718444c307c71\",\n        \"ev_bfc2b986bf3f3b7b0e74\",\n        \"ev_079824334cbf6913b9a8\",\n        \"ev_571347dda852f371e4b8\",\n        \"ev_fe6d0f0fa98ec15ceb52\"\n      ],\n      \"explanation\": \"Frontend server spans report errors across several routes, while their downstream service spans succeed, pointing to failures within frontend handling rather than downstream unavailability.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_fe6d0f0fa98ec15ceb52\",\n        \"ev_15bb0430bc89fa542572\",\n        \"ev_dff838e91d0c4f76b2ac\",\n        \"ev_818ccb4b11b183c04e2b\",\n        \"ev_31e139e5251c7a5d641f\",\n        \"ev_8773dd16e53e9a54d7a9\"\n      ],\n      \"explanation\": \"The checkout HTTP operation repeatedly errors even though CheckoutService PlaceOrder succeeds and order completion is logged, localizing the failure to frontend checkout handling.\"\n    }\n  ]\n}",
+  "request_fingerprint": "c1f51062d548b879bd26dca6244e9e02483eecac57c035b4058cffd7a67e7442",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0f0130ced70a4756016b0db5797a6087d2aa63a04a2c7ee088",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184496,
+    "cache_write_tokens": 184496,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0239823",
+    "input_tokens": 184499,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1840,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1190,
+    "total_tokens": 186339
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

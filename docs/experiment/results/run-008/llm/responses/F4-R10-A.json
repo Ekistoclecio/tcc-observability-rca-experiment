@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:16:50.515Z",
+      "latency_ms": 10026.2,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:16:40.489Z"
+    }
+  ],
+  "created_at": 1796059002.0,
+  "estimated_cost_usd": "0.0206198",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10027.808,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.96,
+        "evidence_ids": [
+          "ev_c8c9c36105a8935dd300",
+          "ev_758e1127a0fc1b23740b",
+          "ev_2499826bb09afe6e1d36",
+          "ev_74793ceb7dfc142cfb28",
+          "ev_cc39a1200442d2a8a8f0"
+        ],
+        "explanation": "Charge repeatedly returns errors, confirmed by payment-service error logs, error metrics, and a failed server span; a successful charge is also observed, so the service is responding rather than uniformly unavailable.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_e63d1fe94a5f17f54210",
+          "ev_560f38074c9cc948f1ba",
+          "ev_b4c547f95376fcf64ec1",
+          "ev_3f5d4134c644dd271e62"
+        ],
+        "explanation": "PlaceOrder has eight errors, and the failed trace shows its payment Charge call failing while cart, currency, and shipping calls succeed; this is likely a propagated payment failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.63,
+        "evidence_ids": [
+          "ev_bbb25508e72809b86c95",
+          "ev_a662f07a84c3958128db",
+          "ev_95b4026e391c37ed0fb5",
+          "ev_5b6a42b010b7b08a96ec"
+        ],
+        "explanation": "All eight observed checkout endpoint requests fail, with traces showing the downstream PlaceOrder call also failing; the frontend error is consistent with propagation of the checkout/payment failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.96,\n      \"evidence_ids\": [\n        \"ev_c8c9c36105a8935dd300\",\n        \"ev_758e1127a0fc1b23740b\",\n        \"ev_2499826bb09afe6e1d36\",\n        \"ev_74793ceb7dfc142cfb28\",\n        \"ev_cc39a1200442d2a8a8f0\"\n      ],\n      \"explanation\": \"Charge repeatedly returns errors, confirmed by payment-service error logs, error metrics, and a failed server span; a successful charge is also observed, so the service is responding rather than uniformly unavailable.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_e63d1fe94a5f17f54210\",\n        \"ev_560f38074c9cc948f1ba\",\n        \"ev_b4c547f95376fcf64ec1\",\n        \"ev_3f5d4134c644dd271e62\"\n      ],\n      \"explanation\": \"PlaceOrder has eight errors, and the failed trace shows its payment Charge call failing while cart, currency, and shipping calls succeed; this is likely a propagated payment failure.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.63,\n      \"evidence_ids\": [\n        \"ev_bbb25508e72809b86c95\",\n        \"ev_a662f07a84c3958128db\",\n        \"ev_95b4026e391c37ed0fb5\",\n        \"ev_5b6a42b010b7b08a96ec\"\n      ],\n      \"explanation\": \"All eight observed checkout endpoint requests fail, with traces showing the downstream PlaceOrder call also failing; the frontend error is consistent with propagation of the checkout/payment failure.\"\n    }\n  ]\n}",
+  "request_fingerprint": "e9e3b70d897badb0a83cfadb7ec8edfe039f5459b95c32643b2393e7576b4d7a",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0304f740261b02dd016b0daf7ac54087d29aeb7e6dea10e771",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 160412,
+    "cache_write_tokens": 160412,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0206198",
+    "input_tokens": 160415,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1136,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 161551
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:23:31.062Z",
+      "latency_ms": 10731.893,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:23:20.330Z"
+    }
+  ],
+  "created_at": 1796063001.0,
+  "estimated_cost_usd": "0.0727806",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10734.211,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.85,
+        "evidence_ids": [
+          "ev_044ad2861e13229216b0",
+          "ev_4a20da91e1c05391f26c",
+          "ev_9323c6cff1d5be094e9a",
+          "ev_69c829bc8d6cb9abde4b"
+        ],
+        "explanation": "Checkout-to-currency client spans take about 56–58 ms while the corresponding currency server spans take under 1 ms, indicating latency on the service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_7307067cac8a131d7f78",
+          "ev_8ac0933d945ad6bf5b06",
+          "ev_d964ef8aaeb2cfd7e0f0",
+          "ev_994242084f68eca8faa7",
+          "ev_5a42d13f0b2e49bff5d9",
+          "ev_794a5eb3f3d3b53aa1f0"
+        ],
+        "explanation": "Checkout-to-shipping GetQuote client spans reach roughly 26–58 ms, whereas the shipping server spans are below 1 ms.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_5f2cb8f7adb87346c38b",
+          "ev_6c68df9d9a91d776bc04",
+          "ev_557ed97d0720c8eb35db",
+          "ev_d57b38fe9953bf668a7f",
+          "ev_5805e63b7151ebc68f03",
+          "ev_2b12317fdf59a2c02ab1"
+        ],
+        "explanation": "Payment Charge client spans take about 38–57 ms while payment server processing is about 1 ms, consistent with latency across the checkout-to-payment edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.85,\"evidence_ids\":[\"ev_044ad2861e13229216b0\",\"ev_4a20da91e1c05391f26c\",\"ev_9323c6cff1d5be094e9a\",\"ev_69c829bc8d6cb9abde4b\"],\"explanation\":\"Checkout-to-currency client spans take about 56–58 ms while the corresponding currency server spans take under 1 ms, indicating latency on the service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.79,\"evidence_ids\":[\"ev_7307067cac8a131d7f78\",\"ev_8ac0933d945ad6bf5b06\",\"ev_d964ef8aaeb2cfd7e0f0\",\"ev_994242084f68eca8faa7\",\"ev_5a42d13f0b2e49bff5d9\",\"ev_794a5eb3f3d3b53aa1f0\"],\"explanation\":\"Checkout-to-shipping GetQuote client spans reach roughly 26–58 ms, whereas the shipping server spans are below 1 ms.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_5f2cb8f7adb87346c38b\",\"ev_6c68df9d9a91d776bc04\",\"ev_557ed97d0720c8eb35db\",\"ev_d57b38fe9953bf668a7f\",\"ev_5805e63b7151ebc68f03\",\"ev_2b12317fdf59a2c02ab1\"],\"explanation\":\"Payment Charge client spans take about 38–57 ms while payment server processing is about 1 ms, consistent with latency across the checkout-to-payment edge.\"}]}",
+  "request_fingerprint": "79b31e51999999118301825a37db1aa62479ac20354f85a0472910971baf79d4",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01c2cbdbda5c339d016b0dbf19a6cc87d2a9c172c80fe4d46b",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287574,
+    "cache_write_tokens": 287574,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0727806",
+    "input_tokens": 287577,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1182,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 670,
+    "total_tokens": 288759
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

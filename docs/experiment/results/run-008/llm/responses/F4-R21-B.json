@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:50:53.353Z",
+      "latency_ms": 8656.785,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:50:44.696Z"
+    }
+  ],
+  "created_at": 1796061045.0,
+  "estimated_cost_usd": "0.0328133",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 8658.703,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_3bc0a2609696d084ad77",
+          "ev_cc2e7365d7cec1de0c25",
+          "ev_7c810170599d6ded220c"
+        ],
+        "explanation": "Charge repeatedly returns an internal error; the payment-service log reports “Payment charge failed,” and all eight recorded Charge requests have ERROR outcomes.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_b8d53520ebb3d98added",
+          "ev_5bed1c9666aacd311f5b",
+          "ev_d08bf1089ffefec57b75"
+        ],
+        "explanation": "All eight PlaceOrder requests fail with INTERNAL errors. The trace and checkout log show the failure during order placement, consistent with propagation of the failed payment charge.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.62,
+        "evidence_ids": [
+          "ev_57b96bfd120a97daba61",
+          "ev_af05311c494f644bd277",
+          "ev_aae020b09a18d7e517f3"
+        ],
+        "explanation": "Checkout requests consistently return HTTP 500 with errors identifying the failed downstream card charge; this appears to be the frontend-visible propagation of the payment failure.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_3bc0a2609696d084ad77\",\"ev_cc2e7365d7cec1de0c25\",\"ev_7c810170599d6ded220c\"],\"explanation\":\"Charge repeatedly returns an internal error; the payment-service log reports “Payment charge failed,” and all eight recorded Charge requests have ERROR outcomes.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.79,\"evidence_ids\":[\"ev_b8d53520ebb3d98added\",\"ev_5bed1c9666aacd311f5b\",\"ev_d08bf1089ffefec57b75\"],\"explanation\":\"All eight PlaceOrder requests fail with INTERNAL errors. The trace and checkout log show the failure during order placement, consistent with propagation of the failed payment charge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"POST /cart/checkout\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.62,\"evidence_ids\":[\"ev_57b96bfd120a97daba61\",\"ev_af05311c494f644bd277\",\"ev_aae020b09a18d7e517f3\"],\"explanation\":\"Checkout requests consistently return HTTP 500 with errors identifying the failed downstream card charge; this appears to be the frontend-visible propagation of the payment failure.\"}]}",
+  "request_fingerprint": "0558a4d6d5d47d5f2c4148ba6efedf419647556bd797685ffda0ed3d263d37d8",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0f1f4d05c2275f77016b0db774fbe887d29dd5ff068879befd",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 259252,
+    "cache_write_tokens": 259252,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0328133",
+    "input_tokens": 259255,
+    "long_context_pricing_applied": false,
+    "output_tokens": 813,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 418,
+    "total_tokens": 260068
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

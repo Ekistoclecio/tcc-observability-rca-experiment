@@ -1,0 +1,114 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:21:59.915Z",
+      "latency_ms": 17336.51,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:21:39.832Z"
+    }
+  ],
+  "created_at": 1796062903.0,
+  "estimated_cost_usd": "0.07708435",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17338.774,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.89,
+        "evidence_ids": [
+          "ev_042348642125a1762d64",
+          "ev_51c8dcf8b0f38626053a",
+          "ev_b8795ae92fc3a3f78e28",
+          "ev_530304522718789621d3",
+          "ev_a1224ecc204bbabde76a",
+          "ev_e1409eedd3907e853bc9"
+        ],
+        "explanation": "Checkout-side CurrencyService/Convert latency averages 18.8 ms versus 0.6 ms on the currency service. Traces also show client spans of 39–93 ms while corresponding server spans are near 1 ms, indicating delay on the checkoutservice-to-currencyservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_0cb911b6700609221f97",
+          "ev_9930796eb74d6d927416",
+          "ev_d33fcf0b427a7b326961",
+          "ev_1149130fb0f607d1339a",
+          "ev_114c2afef59043f0458e",
+          "ev_6f56d56b9d11a4f36db7"
+        ],
+        "explanation": "Checkout-side Charge latency averages 22 ms while paymentservice processing averages 1.7 ms. Traces show substantially longer client spans than paymentservice server spans, consistent with edge latency.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.74,
+        "evidence_ids": [
+          "ev_b890f4040cb0defa6acf",
+          "ev_277271e8516abc7c123e",
+          "ev_f303d4731a05334e7b6b",
+          "ev_934a64e496bb9c54ff62",
+          "ev_f4227aca325f9bc01673",
+          "ev_9e81c4d32db4f06619df"
+        ],
+        "explanation": "The checkout-side email operation averages 24.6 ms versus 1.2 ms on emailservice. Trace client spans reach 41–91 ms while server spans remain near 1 ms, supporting latency on the checkoutservice-to-emailservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.89,\"evidence_ids\":[\"ev_042348642125a1762d64\",\"ev_51c8dcf8b0f38626053a\",\"ev_b8795ae92fc3a3f78e28\",\"ev_530304522718789621d3\",\"ev_a1224ecc204bbabde76a\",\"ev_e1409eedd3907e853bc9\"],\"explanation\":\"Checkout-side CurrencyService/Convert latency averages 18.8 ms versus 0.6 ms on the currency service. Traces also show client spans of 39–93 ms while corresponding server spans are near 1 ms, indicating delay on the checkoutservice-to-currencyservice edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.79,\"evidence_ids\":[\"ev_0cb911b6700609221f97\",\"ev_9930796eb74d6d927416\",\"ev_d33fcf0b427a7b326961\",\"ev_1149130fb0f607d1339a\",\"ev_114c2afef59043f0458e\",\"ev_6f56d56b9d11a4f36db7\"],\"explanation\":\"Checkout-side Charge latency averages 22 ms while paymentservice processing averages 1.7 ms. Traces show substantially longer client spans than paymentservice server spans, consistent with edge latency.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"emailservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.74,\"evidence_ids\":[\"ev_b890f4040cb0defa6acf\",\"ev_277271e8516abc7c123e\",\"ev_f303d4731a05334e7b6b\",\"ev_934a64e496bb9c54ff62\",\"ev_f4227aca325f9bc01673\",\"ev_9e81c4d32db4f06619df\"],\"explanation\":\"The checkout-side email operation averages 24.6 ms versus 1.2 ms on emailservice. Trace client spans reach 41–91 ms while server spans remain near 1 ms, supporting latency on the checkoutservice-to-emailservice edge.\"}]}",
+  "request_fingerprint": "ab23f59ef6097495a09a1db31e825def3d2dcffef8557cd37d5c528f629fb03b",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a4f0b8927402b8a016b0dbeb704d487d2a83f6a82a05cb0b3",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 302827,
+    "cache_write_tokens": 302827,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07708435",
+    "input_tokens": 302830,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1836,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1267,
+    "total_tokens": 304666
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

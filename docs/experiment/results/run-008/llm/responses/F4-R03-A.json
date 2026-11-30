@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:00:18.612Z",
+      "latency_ms": 15466.481,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:59:59.680Z"
+    }
+  ],
+  "created_at": 1796061602.0,
+  "estimated_cost_usd": "0.020937675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15468.274,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_70d0a5f2b8258dcc99e2",
+          "ev_f74a8e436058cf5e223b",
+          "ev_536fc2ed870b26ac8b64",
+          "ev_a5aa21007f6fa3329df1",
+          "ev_583967f6c8b895626a45"
+        ],
+        "explanation": "Payment charge repeatedly returns errors, with matching error logs, request metrics, and a server trace; other checkout dependencies shown are successful.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.62,
+        "evidence_ids": [
+          "ev_3833f80d07702f454db9",
+          "ev_dbf3021ebe87c90fcb25",
+          "ev_6fd46b38919d3a35afc1",
+          "ev_94302482505fde806383"
+        ],
+        "explanation": "PlaceOrder errors in eight requests, and traces show the failures occurring after successful cart, catalog, currency, and shipping calls, at the failing payment charge.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.4,
+        "evidence_ids": [
+          "ev_e38f09067a182e6114e4",
+          "ev_8d6d3d68c6b2dff91961",
+          "ev_fdaf58db9c3b7b17b968",
+          "ev_0ecbe9077adbb611ea94",
+          "ev_cba1ae0304ab6397ce7e",
+          "ev_e97ab9c61b54344ca867"
+        ],
+        "explanation": "Some frontend-to-currency client spans last roughly 80–100 ms while the corresponding currency server spans are under 1 ms, consistent with latency on that service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.98,\"evidence_ids\":[\"ev_70d0a5f2b8258dcc99e2\",\"ev_f74a8e436058cf5e223b\",\"ev_536fc2ed870b26ac8b64\",\"ev_a5aa21007f6fa3329df1\",\"ev_583967f6c8b895626a45\"],\"explanation\":\"Payment charge repeatedly returns errors, with matching error logs, request metrics, and a server trace; other checkout dependencies shown are successful.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.62,\"evidence_ids\":[\"ev_3833f80d07702f454db9\",\"ev_dbf3021ebe87c90fcb25\",\"ev_6fd46b38919d3a35afc1\",\"ev_94302482505fde806383\"],\"explanation\":\"PlaceOrder errors in eight requests, and traces show the failures occurring after successful cart, catalog, currency, and shipping calls, at the failing payment charge.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.4,\"evidence_ids\":[\"ev_e38f09067a182e6114e4\",\"ev_8d6d3d68c6b2dff91961\",\"ev_fdaf58db9c3b7b17b968\",\"ev_0ecbe9077adbb611ea94\",\"ev_cba1ae0304ab6397ce7e\",\"ev_e97ab9c61b54344ca867\"],\"explanation\":\"Some frontend-to-currency client spans last roughly 80–100 ms while the corresponding currency server spans are under 1 ms, consistent with latency on that service edge.\"}]}",
+  "request_fingerprint": "904bcff7f2f0fd35c9caaa494f576a4379f9f2257e1e70bcb34d1a6c7bc4d82c",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_073dd15a9bef3871016b0db9a269e887d2b0e36db4c558aa48",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 159631,
+    "cache_write_tokens": 159631,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020937675",
+    "input_tokens": 159634,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1967,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1478,
+    "total_tokens": 161601
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -2,3 +2,5 @@
 
 # Converts "CR + LF" to "LF", for all "text" files — for local files on all OSes and files pushed to the remote repo.
 * text=auto eol=lf
+docs/experiment/results/run-008/raw/A/metrics/metrics.json filter=lfs diff=lfs merge=lfs -text
+docs/experiment/results/run-008/raw/B/metrics/metrics.json filter=lfs diff=lfs merge=lfs -text

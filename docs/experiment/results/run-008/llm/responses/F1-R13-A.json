@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:35:35.920Z",
+      "latency_ms": 13271.443,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:35:22.649Z"
+    }
+  ],
+  "created_at": 1796060123.0,
+  "estimated_cost_usd": "0.02387055",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 13273.336,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_1d24a9e23b4001720070",
+          "ev_34d285db03d7ee5be554",
+          "ev_4b32388fd007099dbdce",
+          "ev_d7f8b993de20a1c278f2"
+        ],
+        "explanation": "Frontend server spans report errors across homepage, product, cart, and checkout requests, while their downstream calls often succeed, pointing to an exception in frontend handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_e34b806c23b5803570eb",
+          "ev_79c32ce2ca851cb6795c",
+          "ev_032a2731dfc95ec72c40"
+        ],
+        "explanation": "Repeated GET /cart server spans end in errors even though the corresponding CartService and Redis calls succeed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /cart",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.48,
+        "evidence_ids": [
+          "ev_2de03716dc27f0c5a89b",
+          "ev_cc498083b3019c507cf7",
+          "ev_9496f448ede57c72d83e",
+          "ev_ffac788ae4dc2efabdb5"
+        ],
+        "explanation": "Checkout-to-currency client spans take about 57–58 ms while the matching currency server spans take under 1 ms, consistent with delay on the service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.84,\"evidence_ids\":[\"ev_1d24a9e23b4001720070\",\"ev_34d285db03d7ee5be554\",\"ev_4b32388fd007099dbdce\",\"ev_d7f8b993de20a1c278f2\"],\"explanation\":\"Frontend server spans report errors across homepage, product, cart, and checkout requests, while their downstream calls often succeed, pointing to an exception in frontend handling.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_e34b806c23b5803570eb\",\"ev_79c32ce2ca851cb6795c\",\"ev_032a2731dfc95ec72c40\"],\"explanation\":\"Repeated GET /cart server spans end in errors even though the corresponding CartService and Redis calls succeed.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.48,\"evidence_ids\":[\"ev_2de03716dc27f0c5a89b\",\"ev_cc498083b3019c507cf7\",\"ev_9496f448ede57c72d83e\",\"ev_ffac788ae4dc2efabdb5\"],\"explanation\":\"Checkout-to-currency client spans take about 57–58 ms while the matching currency server spans take under 1 ms, consistent with delay on the service edge.\"}]}",
+  "request_fingerprint": "a9791c0c3dd93215b24204f688ae0f604c8943743328db464c31fc29e61097aa",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0c089f060942f03e016b0db3db566887d2baff89c89ac63879",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184710,
+    "cache_write_tokens": 184710,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.02387055",
+    "input_tokens": 184713,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1563,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1153,
+    "total_tokens": 186276
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

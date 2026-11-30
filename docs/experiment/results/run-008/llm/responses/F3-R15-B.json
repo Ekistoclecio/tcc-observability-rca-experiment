@@ -1,0 +1,115 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:11:46.012Z",
+      "latency_ms": 10094.508,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:11:35.918Z"
+    }
+  ],
+  "created_at": 1796062296.0,
+  "estimated_cost_usd": "0.031528675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10096.432,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_37f2503896d895d02944",
+          "ev_437e4769627c3a82a73c",
+          "ev_7797fd81afc3b0faed01",
+          "ev_83865a75ce0aab0adf02",
+          "ev_5d4b7c96d78687983615",
+          "ev_be59834287aceaaa3a9b",
+          "ev_52f26df9548d60b27388",
+          "ev_064493697d23849f211a"
+        ],
+        "explanation": "Checkout Charge RPCs repeatedly return UNAVAILABLE; frontend logs report connection refused when dialing the payment endpoint, causing checkout failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_437e4769627c3a82a73c",
+          "ev_83865a75ce0aab0adf02",
+          "ev_5d4b7c96d78687983615",
+          "ev_be59834287aceaaa3a9b",
+          "ev_52f26df9548d60b27388",
+          "ev_064493697d23849f211a",
+          "ev_233951ce7c394b67f488"
+        ],
+        "explanation": "Repeated failed Charge calls and connection-refused errors indicate the payment service was not accepting requests; its server-start log appears later.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_8e42a0a5ffb41695b5a2",
+          "ev_7a6cff14ab69b3beb2c2",
+          "ev_0837489c2c0424ec734f",
+          "ev_0161f0cc3b1ff71116fb"
+        ],
+        "explanation": "PlaceOrder consistently reports errors and propagates the failed payment Charge call, while cart, currency, and shipping calls succeed.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_37f2503896d895d02944\",\"ev_437e4769627c3a82a73c\",\"ev_7797fd81afc3b0faed01\",\"ev_83865a75ce0aab0adf02\",\"ev_5d4b7c96d78687983615\",\"ev_be59834287aceaaa3a9b\",\"ev_52f26df9548d60b27388\",\"ev_064493697d23849f211a\"],\"explanation\":\"Checkout Charge RPCs repeatedly return UNAVAILABLE; frontend logs report connection refused when dialing the payment endpoint, causing checkout failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.94,\"evidence_ids\":[\"ev_437e4769627c3a82a73c\",\"ev_83865a75ce0aab0adf02\",\"ev_5d4b7c96d78687983615\",\"ev_be59834287aceaaa3a9b\",\"ev_52f26df9548d60b27388\",\"ev_064493697d23849f211a\",\"ev_233951ce7c394b67f488\"],\"explanation\":\"Repeated failed Charge calls and connection-refused errors indicate the payment service was not accepting requests; its server-start log appears later.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.72,\"evidence_ids\":[\"ev_8e42a0a5ffb41695b5a2\",\"ev_7a6cff14ab69b3beb2c2\",\"ev_0837489c2c0424ec734f\",\"ev_0161f0cc3b1ff71116fb\"],\"explanation\":\"PlaceOrder consistently reports errors and propagates the failed payment Charge call, while cart, currency, and shipping calls succeed.\"}]}",
+  "request_fingerprint": "8ccf81763272ffcb97e754a02a5fc9a12c85d5fa74c8d47489ab01d8ca56dea3",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01a14eb846ab1929016b0dbc58b6b087d28e384e5b6bef4247",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248199,
+    "cache_write_tokens": 248199,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.031528675",
+    "input_tokens": 248202,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1007,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 482,
+    "total_tokens": 249209
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

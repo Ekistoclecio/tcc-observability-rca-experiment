@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:08:47.982Z",
+      "latency_ms": 6987.037,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:08:40.995Z"
+    }
+  ],
+  "created_at": 1796062121.0,
+  "estimated_cost_usd": "0.0099703",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 6988.499,
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.94,\"evidence_ids\":[\"ev_4b7b04d0e3a25edcd8\",\"ev_f515b9e2425a4ce1b188\",\"ev_6bf9e3543cdb7158bf26\",\"ev_1dbaa7a4545a065bab42\"],\"explanation\":\"Cart reads and writes repeatedly fail after about 5.7 seconds; cartservice reports Redis connection timeouts and a closed socket to redis-cart:6379.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.78,\"evidence_ids\":[\"ev_4b7b04d0e3a25edcd8\",\"ev_1dbaa7a4545a065bab42\",\"ev_2b29a9a71b0b402c35ed\",\"ev_46c80e53d0835b1e2cc5\"],\"explanation\":\"The cartservice-to-Redis requests time out near five seconds, with Redis client logs noting no available connection and SocketClosed; this is consistent with a stalled or disrupted service edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.61,\"evidence_ids\":[\"ev_473431a45cffa537d211\",\"ev_5d13029e03df4a96373f\",\"ev_f0c905af9a29dfb032c7\",\"ev_4b7b04d0e3a25edcd8\"],\"explanation\":\"GetCart repeatedly returns errors and surfaces FailedPrecondition when cart storage cannot be accessed; this is the immediate operation-level failure.\"}]}",
+  "request_fingerprint": "e5c79ab0509348b618ea28a449cd27db90cb4ea7233eb0e37ee97e9101be2265",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_09e3e511d5226c56016b0dbba9a4fc87d2883ddcb291fb1c1c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 76416,
+    "cache_write_tokens": 76416,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0099703",
+    "input_tokens": 76419,
+    "long_context_pricing_applied": false,
+    "output_tokens": 836,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 376,
+    "total_tokens": 77255
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 1 references unknown IDs: ['ev_4b7b04d0e3a25edcd8']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

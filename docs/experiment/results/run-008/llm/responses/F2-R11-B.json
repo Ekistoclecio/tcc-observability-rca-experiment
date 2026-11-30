@@ -1,0 +1,110 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:20:23.268Z",
+      "latency_ms": 15533.011,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:20:07.735Z"
+    }
+  ],
+  "created_at": 1796059209.0,
+  "estimated_cost_usd": "0.0734161",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15535.235,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_9c44a54bad3e343878b6",
+          "ev_586f09425da6c04a8a4a",
+          "ev_f1f5c2ad8242357e7072",
+          "ev_dc3603261f34d56c0346",
+          "ev_1a6f737718f53513d677"
+        ],
+        "explanation": "Checkout's Charge client calls take about 103 ms, while the paymentservice server spans take about 1–2 ms; the client/server duration gap points to latency on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.65,
+        "evidence_ids": [
+          "ev_0eb42287a7a97c8de881",
+          "ev_44f51b7c4b4771659d67",
+          "ev_06abe1abab12f7325148",
+          "ev_cba810af2b0d1783d87a",
+          "ev_1c7e6d22ca6362531b07"
+        ],
+        "explanation": "PlaceOrder averages about 124 ms and its traces show similar durations; the payment call accounts for most of that time, consistent with the slow checkout-to-payment call.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.18,
+        "evidence_ids": [
+          "ev_347bbb9f5e8a4736302f",
+          "ev_1d17fa3dbad99a5a3a0b",
+          "ev_755c5967600f773b7d4e",
+          "ev_4cdd439a81fc68b3d99c"
+        ],
+        "explanation": "Several GetCart server spans are marked ERROR despite HTTP/gRPC 200 statuses and successful, low-duration GetCart metrics; the conflicting span outcome weakly suggests an operation-level exception or status-reporting issue.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_9c44a54bad3e343878b6\",\"ev_586f09425da6c04a8a4a\",\"ev_f1f5c2ad8242357e7072\",\"ev_dc3603261f34d56c0346\",\"ev_1a6f737718f53513d677\"],\"explanation\":\"Checkout's Charge client calls take about 103 ms, while the paymentservice server spans take about 1–2 ms; the client/server duration gap points to latency on this service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.65,\"evidence_ids\":[\"ev_0eb42287a7a97c8de881\",\"ev_44f51b7c4b4771659d67\",\"ev_06abe1abab12f7325148\",\"ev_cba810af2b0d1783d87a\",\"ev_1c7e6d22ca6362531b07\"],\"explanation\":\"PlaceOrder averages about 124 ms and its traces show similar durations; the payment call accounts for most of that time, consistent with the slow checkout-to-payment call.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.18,\"evidence_ids\":[\"ev_347bbb9f5e8a4736302f\",\"ev_1d17fa3dbad99a5a3a0b\",\"ev_755c5967600f773b7d4e\",\"ev_4cdd439a81fc68b3d99c\"],\"explanation\":\"Several GetCart server spans are marked ERROR despite HTTP/gRPC 200 statuses and successful, low-duration GetCart metrics; the conflicting span outcome weakly suggests an operation-level exception or status-reporting issue.\"}]}",
+  "request_fingerprint": "275875af3be086b23b51a99a8fb360a63f74aecaf29fa811757a2ed5893a32ee",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a2618c38c72f0ec016b0db049411487d2aded94ada432343f",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288298,
+    "cache_write_tokens": 288298,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0734161",
+    "input_tokens": 288301,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1788,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1279,
+    "total_tokens": 290089
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:31:57.927Z",
+      "latency_ms": 12302.933,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:31:45.624Z"
+    }
+  ],
+  "created_at": 1796059905.0,
+  "estimated_cost_usd": "0.023870175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12304.831,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.91,
+        "evidence_ids": [
+          "ev_e7bddc67f748dd6e6175",
+          "ev_3d10bfdf79cecc4ed2e0",
+          "ev_17a0e4393886a46ece4a",
+          "ev_600308f56f610dfd38d3",
+          "ev_7cb64e8d638d4ad842f1"
+        ],
+        "explanation": "Frontend server spans repeatedly end in ERROR across home, product, cart, and checkout requests, while the corresponding service calls succeed. This points to failures in frontend request handling rather than a consistently failing dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_a8ed0cb6b7a84af4ea34",
+          "ev_2fdc09bb0206b0f11a47",
+          "ev_9f11ffbe988a0acedea4",
+          "ev_9845ffeb244742299210",
+          "ev_2b68cd1b847e9333291c",
+          "ev_23aa643c8167ff927493"
+        ],
+        "explanation": "Checkout-to-payment client calls take about 103–104 ms, but the payment server spans take under 1 ms. The large duration gap localizes substantial delay to the call edge, not payment service processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.71,
+        "evidence_ids": [
+          "ev_17a0e4393886a46ece4a",
+          "ev_977866886c03ff536051",
+          "ev_95b1d1d58039759fedff",
+          "ev_c673787c52cd2459dd74",
+          "ev_6a6388df73c402daff4c"
+        ],
+        "explanation": "Checkout HTTP spans report ERROR even though the frontend's PlaceOrder calls and checkout service PlaceOrder spans report SUCCESS, suggesting an exception in frontend checkout handling or response processing.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.91,\n      \"evidence_ids\": [\n        \"ev_e7bddc67f748dd6e6175\",\n        \"ev_3d10bfdf79cecc4ed2e0\",\n        \"ev_17a0e4393886a46ece4a\",\n        \"ev_600308f56f610dfd38d3\",\n        \"ev_7cb64e8d638d4ad842f1\"\n      ],\n      \"explanation\": \"Frontend server spans repeatedly end in ERROR across home, product, cart, and checkout requests, while the corresponding service calls succeed. This points to failures in frontend request handling rather than a consistently failing dependency.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.82,\n      \"evidence_ids\": [\n        \"ev_a8ed0cb6b7a84af4ea34\",\n        \"ev_2fdc09bb0206b0f11a47\",\n        \"ev_9f11ffbe988a0acedea4\",\n        \"ev_9845ffeb244742299210\",\n        \"ev_2b68cd1b847e9333291c\",\n        \"ev_23aa643c8167ff927493\"\n      ],\n      \"explanation\": \"Checkout-to-payment client calls take about 103–104 ms, but the payment server spans take under 1 ms. The large duration gap localizes substantial delay to the call edge, not payment service processing.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": \"POST /cart/checkout\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.71,\n      \"evidence_ids\": [\n        \"ev_17a0e4393886a46ece4a\",\n        \"ev_977866886c03ff536051\",\n        \"ev_95b1d1d58039759fedff\",\n        \"ev_c673787c52cd2459dd74\",\n        \"ev_6a6388df73c402daff4c\"\n      ],\n      \"explanation\": \"Checkout HTTP spans report ERROR even though the frontend's PlaceOrder calls and checkout service PlaceOrder spans report SUCCESS, suggesting an exception in frontend checkout handling or response processing.\"\n    }\n  ]\n}",
+  "request_fingerprint": "b0d0cb095b6b12a0c2d1f5c3b3d7ea0828ca5dc215be5899a50902870ae744a3",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0de5ad0a59c59d37016b0db301f6c087d2a8d6bbcf29246459",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184543,
+    "cache_write_tokens": 184543,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023870175",
+    "input_tokens": 184546,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1604,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 942,
+    "total_tokens": 186150
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

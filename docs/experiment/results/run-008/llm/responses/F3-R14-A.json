@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:19:11.047Z",
+      "latency_ms": 15049.18,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:18:55.998Z"
+    }
+  ],
+  "created_at": 1796062737.0,
+  "estimated_cost_usd": "0.020976675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15051.138,
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.91,\"evidence_ids\":[\"ev_28733bf222ff6ab0ce53\",\"ev_f36b4854e3c305845eab\",\"ev_9040180797182bb86734\",\"ev_648b5f24da5dba50c4d3\",\"ev_daef5c7b0be358e2be5a\",\"ev_1ae6c3b0a00e143bc7bb\",\"ev_1898b342ed58a1c39f18\",\"ev_c5cf3d8ab94ca36cef63\"],\"explanation\":\"Repeated PaymentService/Charge client calls fail during checkout, and every observed PlaceOrder request is an error. PaymentService reports its gRPC server started later in the telemetry window, consistent with earlier unavailability.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /cart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.64,\"evidence_ids\":[\"ev_9935355858471593004b\",\"ev_2141d9cc68faf7ae8fb1\",\"ev_01b298ed80097144d0\",\"ev_34e92aff659dc7a4cae8\",\"ev_f704d79fab20582476fd\"],\"explanation\":\"Frontend cart requests repeatedly end in errors despite successful CartService calls; the observed cart operation and Redis timings are low, pointing to frontend-side handling rather than a failing cart dependency.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.47,\"evidence_ids\":[\"ev_d961278b54b18f3ebeed\",\"ev_5dd087fcd985a9e8c5cb\",\"ev_de778222e2565f06c68d\",\"ev_0f5eb3ef57fb5a02b982\",\"ev_0c93e51ff69aed3da8c8\",\"ev_677530f001287dd32cc1\"],\"explanation\":\"Some frontend CurrencyService client spans take tens to hundreds of milliseconds while server-side conversion durations are much shorter; this suggests intermittent latency on the frontend-to-currencyservice edge.\"}]}",
+  "request_fingerprint": "45a10d26f9b83b3d3ae17b2215940b4cc614430541d3e6dbfbd49eef58991564",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0b729f46e1d8937b016b0dbe1143d087d2a24cd3e8415d7583",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 160431,
+    "cache_write_tokens": 160431,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020976675",
+    "input_tokens": 160434,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1845,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1293,
+    "total_tokens": 162279
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 2 references unknown IDs: ['ev_01b298ed80097144d0']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

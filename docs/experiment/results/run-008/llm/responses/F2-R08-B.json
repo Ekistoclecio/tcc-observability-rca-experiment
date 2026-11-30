@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:16:40.179Z",
+      "latency_ms": 18227.08,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:16:21.952Z"
+    }
+  ],
+  "created_at": 1796058982.0,
+  "estimated_cost_usd": "0.07373985",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 18228.988,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_a23875ddfca6d1e94bf6",
+          "ev_7ee13dbbcfaefff3b044",
+          "ev_4dfc51db0a7bc4219924",
+          "ev_1aba9727814dc80574e7"
+        ],
+        "explanation": "Checkout-side Charge duration averages about 103 ms, while paymentservice-side Charge averages about 1 ms; traces likewise show a roughly 103 ms client span but a sub-2 ms server span, localizing the delay to the checkoutservice-to-paymentservice call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.55,
+        "evidence_ids": [
+          "ev_5b33f6ba0bd4b6c61483",
+          "ev_08e66207d2a6160b14b3",
+          "ev_6d76ffb6eb7f7cc7072a",
+          "ev_b1f0a8cd285e204fa385"
+        ],
+        "explanation": "Some frontend CurrencyService/Convert calls take roughly 49–65 ms, and corresponding currencyservice server spans are also unusually long; most other conversions are much shorter, indicating intermittent latency on this call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.18,
+        "evidence_ids": [
+          "ev_87d810f9c6f524e58ff4",
+          "ev_841a2402a4fa9cc6bc2e"
+        ],
+        "explanation": "The GET / trace is marked ERROR despite an HTTP 200 response and a completed-request log; this could indicate an application-level error classification, though the successful response makes it weak evidence.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.88,\"evidence_ids\":[\"ev_a23875ddfca6d1e94bf6\",\"ev_7ee13dbbcfaefff3b044\",\"ev_4dfc51db0a7bc4219924\",\"ev_1aba9727814dc80574e7\"],\"explanation\":\"Checkout-side Charge duration averages about 103 ms, while paymentservice-side Charge averages about 1 ms; traces likewise show a roughly 103 ms client span but a sub-2 ms server span, localizing the delay to the checkoutservice-to-paymentservice call path.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.55,\"evidence_ids\":[\"ev_5b33f6ba0bd4b6c61483\",\"ev_08e66207d2a6160b14b3\",\"ev_6d76ffb6eb7f7cc7072a\",\"ev_b1f0a8cd285e204fa385\"],\"explanation\":\"Some frontend CurrencyService/Convert calls take roughly 49–65 ms, and corresponding currencyservice server spans are also unusually long; most other conversions are much shorter, indicating intermittent latency on this call path.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.18,\"evidence_ids\":[\"ev_87d810f9c6f524e58ff4\",\"ev_841a2402a4fa9cc6bc2e\"],\"explanation\":\"The GET / trace is marked ERROR despite an HTTP 200 response and a completed-request log; this could indicate an application-level error classification, though the successful response makes it weak evidence.\"}]}",
+  "request_fingerprint": "78d13eed64ba96a51b9263f5d91c6d8bb97ddf994b5583e5e83ca7f4b960cf69",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0058ce6ba3741d4d016b0daf666bcc87d2bcbf50485ce08160",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288567,
+    "cache_write_tokens": 288567,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07373985",
+    "input_tokens": 288570,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2130,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1672,
+    "total_tokens": 290700
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

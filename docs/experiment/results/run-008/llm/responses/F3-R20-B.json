@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:17:26.303Z",
+      "latency_ms": 8663.073,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:17:17.639Z"
+    }
+  ],
+  "created_at": 1796059040.0,
+  "estimated_cost_usd": "0.03150905",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 8664.913,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_ccb1e80950c6862f9c6c",
+          "ev_ad7394b34d9bf2663764",
+          "ev_7b55e92cf2b9ddaa95bc",
+          "ev_4d9fa089297fb4581efe"
+        ],
+        "explanation": "Checkout attempts repeatedly receive gRPC UNAVAILABLE with connection refused while charging; paymentservice logs its gRPC server start later. All observed PlaceOrder calls fail.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_ad7394b34d9bf2663764",
+          "ev_2d16e3f16408a2137296",
+          "ev_aa25a9cb1a0369ba0e90",
+          "ev_f01dd45de8fa437ac899"
+        ],
+        "explanation": "The checkoutservice-to-paymentservice Charge RPC repeatedly returns UNAVAILABLE, localizing the failure to this dependency edge.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_4d9fa089297fb4581efe",
+          "ev_7bfbb5f5dfee32450439",
+          "ev_2dff5dc9012ac19a9c8e",
+          "ev_7b4df8b731a654d8bd27"
+        ],
+        "explanation": "PlaceOrder records eight errors and returns INTERNAL errors in traces; the failures align with its unsuccessful payment Charge dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_ccb1e80950c6862f9c6c\",\"ev_ad7394b34d9bf2663764\",\"ev_7b55e92cf2b9ddaa95bc\",\"ev_4d9fa089297fb4581efe\"],\"explanation\":\"Checkout attempts repeatedly receive gRPC UNAVAILABLE with connection refused while charging; paymentservice logs its gRPC server start later. All observed PlaceOrder calls fail.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.94,\"evidence_ids\":[\"ev_ad7394b34d9bf2663764\",\"ev_2d16e3f16408a2137296\",\"ev_aa25a9cb1a0369ba0e90\",\"ev_f01dd45de8fa437ac899\"],\"explanation\":\"The checkoutservice-to-paymentservice Charge RPC repeatedly returns UNAVAILABLE, localizing the failure to this dependency edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.82,\"evidence_ids\":[\"ev_4d9fa089297fb4581efe\",\"ev_7bfbb5f5dfee32450439\",\"ev_2dff5dc9012ac19a9c8e\",\"ev_7b4df8b731a654d8bd27\"],\"explanation\":\"PlaceOrder records eight errors and returns INTERNAL errors in traces; the failures align with its unsuccessful payment Charge dependency.\"}]}",
+  "request_fingerprint": "65edfc2d3c1ca92b040d05f1a810ceb7353a90cf747afe0fb5c8f07b1b519e8d",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01645359fcea1e69016b0dafa02dfc87d29ad085632172d07b",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248282,
+    "cache_write_tokens": 248282,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03150905",
+    "input_tokens": 248285,
+    "long_context_pricing_applied": false,
+    "output_tokens": 947,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 249232
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

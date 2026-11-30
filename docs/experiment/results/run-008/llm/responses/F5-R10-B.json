@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:39:05.818Z",
+      "latency_ms": 9662.12,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:38:56.156Z"
+    }
+  ],
+  "created_at": 1796060336.0,
+  "estimated_cost_usd": "0.01736305",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9663.567,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_03e14eb42bac36781ed8",
+          "ev_d084a4dadeba8c8c105f",
+          "ev_77d096491421424405db",
+          "ev_4303ff0c80ecba6ad150"
+        ],
+        "explanation": "Cart operations repeatedly fail after Redis connection timeouts and socket closure; the Redis GET trace spans take about 5.7 seconds, and cart-dependent requests fail.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_03e14eb42bac36781ed8",
+          "ev_d084a4dadeba8c8c105f",
+          "ev_33ba420b7efd07b73f18"
+        ],
+        "explanation": "Cartservice-to-Redis requests time out after about five seconds, with Redis client spans reporting connection exceptions; an impaired connection on this edge could explain the failures.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.34,
+        "evidence_ids": [
+          "ev_f76daacf54acc6caa857",
+          "ev_77d096491421424405db",
+          "ev_dccba1c24160e5a0a0c1"
+        ],
+        "explanation": "GetCart returns FAILED_PRECONDITION errors and has elevated observed duration; this appears to be the cart operation surfacing its Redis access failure rather than an independent application defect.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_03e14eb42bac36781ed8\",\"ev_d084a4dadeba8c8c105f\",\"ev_77d096491421424405db\",\"ev_4303ff0c80ecba6ad150\"],\"explanation\":\"Cart operations repeatedly fail after Redis connection timeouts and socket closure; the Redis GET trace spans take about 5.7 seconds, and cart-dependent requests fail.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.61,\"evidence_ids\":[\"ev_03e14eb42bac36781ed8\",\"ev_d084a4dadeba8c8c105f\",\"ev_33ba420b7efd07b73f18\"],\"explanation\":\"Cartservice-to-Redis requests time out after about five seconds, with Redis client spans reporting connection exceptions; an impaired connection on this edge could explain the failures.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.34,\"evidence_ids\":[\"ev_f76daacf54acc6caa857\",\"ev_77d096491421424405db\",\"ev_dccba1c24160e5a0a0c1\"],\"explanation\":\"GetCart returns FAILED_PRECONDITION errors and has elevated observed duration; this appears to be the cart operation surfacing its Redis access failure rather than an independent application defect.\"}]}",
+  "request_fingerprint": "d69190a2912090e8dde8109d37cddfd4b17f2472c10bcd77fee7fd45fb31a839",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_05f31092b14ec4d4016b0db4b0bb1c87d2a521f22e6ef1976d",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 134594,
+    "cache_write_tokens": 134594,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.01736305",
+    "input_tokens": 134597,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1077,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 664,
+    "total_tokens": 135674
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

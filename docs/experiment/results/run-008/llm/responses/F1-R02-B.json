@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:06:44.324Z",
+      "latency_ms": 19862.478,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:06:24.461Z"
+    }
+  ],
+  "created_at": 1796061984.0,
+  "estimated_cost_usd": "0.07682535",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 19864.541,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.93,
+        "evidence_ids": [
+          "ev_7caa3d31b145314f116e",
+          "ev_f05814eeaf9d1d21cc0b",
+          "ev_ec114c55e9c0b8028d19",
+          "ev_258140ca7cec5962af0c"
+        ],
+        "explanation": "The checkout-to-payment client call takes 55.8 ms while the payment server span takes 1.9 ms; aggregated durations similarly differ (45.2 ms at checkout versus 2.1 ms at paymentservice), indicating latency on the edge rather than slow payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.9,
+        "evidence_ids": [
+          "ev_6833be25bac2ccc9a849",
+          "ev_649a86ce4ba9edd26b0f",
+          "ev_99b353555aba421e647e",
+          "ev_8e7b95db198744125521"
+        ],
+        "explanation": "A checkout-to-currency client call takes 46.0 ms, compared with a 0.9 ms currency server span; aggregate checkout-side conversion duration also exceeds currencyservice's server-side duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.85,
+        "evidence_ids": [
+          "ev_f5ba8714ca53b8d8bed1",
+          "ev_9e03eaf4a5d317dac47a",
+          "ev_28cf3d692468ab62a383",
+          "ev_1e0450f23a340f24c30a"
+        ],
+        "explanation": "The checkout-to-shipping GetQuote client call takes 41.6 ms while the shipping server span takes 0.2 ms; aggregate durations show the same client/server discrepancy.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.93,\"evidence_ids\":[\"ev_7caa3d31b145314f116e\",\"ev_f05814eeaf9d1d21cc0b\",\"ev_ec114c55e9c0b8028d19\",\"ev_258140ca7cec5962af0c\"],\"explanation\":\"The checkout-to-payment client call takes 55.8 ms while the payment server span takes 1.9 ms; aggregated durations similarly differ (45.2 ms at checkout versus 2.1 ms at paymentservice), indicating latency on the edge rather than slow payment processing.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.9,\"evidence_ids\":[\"ev_6833be25bac2ccc9a849\",\"ev_649a86ce4ba9edd26b0f\",\"ev_99b353555aba421e647e\",\"ev_8e7b95db198744125521\"],\"explanation\":\"A checkout-to-currency client call takes 46.0 ms, compared with a 0.9 ms currency server span; aggregate checkout-side conversion duration also exceeds currencyservice's server-side duration.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.85,\"evidence_ids\":[\"ev_f5ba8714ca53b8d8bed1\",\"ev_9e03eaf4a5d317dac47a\",\"ev_28cf3d692468ab62a383\",\"ev_1e0450f23a340f24c30a\"],\"explanation\":\"The checkout-to-shipping GetQuote client call takes 41.6 ms while the shipping server span takes 0.2 ms; aggregate durations show the same client/server discrepancy.\"}]}",
+  "request_fingerprint": "c706f0dc2cd73e4d091a3abce8a8f996b0faf523b38ee6963bb230b3c39effe6",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0efef8dfcd205cfd016b0dbb20c3cc87d29cdc177547e2126b",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 301311,
+    "cache_write_tokens": 301311,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07682535",
+    "input_tokens": 301314,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1996,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1517,
+    "total_tokens": 303310
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

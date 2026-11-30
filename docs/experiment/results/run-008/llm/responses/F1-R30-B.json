@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:54:56.883Z",
+      "latency_ms": 17273.17,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:54:36.512Z"
+    }
+  ],
+  "created_at": 1796061278.0,
+  "estimated_cost_usd": "0.07828185",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17275.134,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_a8cf8ab8f94646a5a045",
+          "ev_7e3509399c60667101ed",
+          "ev_42d63a8e8d27880ec761",
+          "ev_7ce92d89a88d00a35560"
+        ],
+        "explanation": "Checkout's Charge client spans take 56–89 ms while paymentservice handles the requests in about 1–2 ms, localizing most elapsed time to the service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.84,
+        "evidence_ids": [
+          "ev_27c29ce4dd61813f8b66",
+          "ev_48e1a9bb9f9f26e7ba76",
+          "ev_63db14b71d4266595017",
+          "ev_d718c436aa1b0d5dac7f"
+        ],
+        "explanation": "Checkout's GetCart client calls take roughly 49–86 ms, whereas cartservice's corresponding server spans are below 1 ms.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.81,
+        "evidence_ids": [
+          "ev_eec50ceb1fd05ad82333",
+          "ev_df77e0fdc031020330c0",
+          "ev_536339d6a5bea2d3ac3a",
+          "ev_432aac85d09d9800d0af"
+        ],
+        "explanation": "Checkout's GetQuote client spans take 35–42 ms while shippingservice's server spans are sub-millisecond, indicating delay on the call path rather than in the operation itself.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.87,\"evidence_ids\":[\"ev_a8cf8ab8f94646a5a045\",\"ev_7e3509399c60667101ed\",\"ev_42d63a8e8d27880ec761\",\"ev_7ce92d89a88d00a35560\"],\"explanation\":\"Checkout's Charge client spans take 56–89 ms while paymentservice handles the requests in about 1–2 ms, localizing most elapsed time to the service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.84,\"evidence_ids\":[\"ev_27c29ce4dd61813f8b66\",\"ev_48e1a9bb9f9f26e7ba76\",\"ev_63db14b71d4266595017\",\"ev_d718c436aa1b0d5dac7f\"],\"explanation\":\"Checkout's GetCart client calls take roughly 49–86 ms, whereas cartservice's corresponding server spans are below 1 ms.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.81,\"evidence_ids\":[\"ev_eec50ceb1fd05ad82333\",\"ev_df77e0fdc031020330c0\",\"ev_536339d6a5bea2d3ac3a\",\"ev_432aac85d09d9800d0af\"],\"explanation\":\"Checkout's GetQuote client spans take 35–42 ms while shippingservice's server spans are sub-millisecond, indicating delay on the call path rather than in the operation itself.\"}]}",
+  "request_fingerprint": "02a513012f4f17fbf4a1b5ed78eb73305e515e4a77367c0a0f50490b6ec5829a",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0ee30426f6ce8604016b0db85eda1487d2ad738510f14ef9c5",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 307146,
+    "cache_write_tokens": 307146,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07828185",
+    "input_tokens": 307149,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1993,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1545,
+    "total_tokens": 309142
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

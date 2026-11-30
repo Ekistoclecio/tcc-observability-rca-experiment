@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:27:05.053Z",
+      "latency_ms": 19708.731,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:26:42.407Z"
+    }
+  ],
+  "created_at": 1796059604.0,
+  "estimated_cost_usd": "0.07376735",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 19710.553,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_ca02e1ead621fdbcbe64",
+          "ev_b82dc9345122e63c57ce",
+          "ev_0b5f26b51c5149446873",
+          "ev_4f1184837cc04efaf6dc",
+          "ev_0fbfa0546a5cfea1c72c"
+        ],
+        "explanation": "Checkout's Charge client spans repeatedly take about 103 ms, while paymentservice server spans complete in about 1 ms; the delay is on the checkoutservice-to-paymentservice edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_f8a6b6f98307cf78d192",
+          "ev_7ec309009ed4ba4d25c8",
+          "ev_762109563fbf2a5403ae"
+        ],
+        "explanation": "PlaceOrder averages about 123 ms and corresponding trace spans show similar durations; the payment Charge call accounts for most of that time.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.28,
+        "evidence_ids": [
+          "ev_8853f71119d062965c9f",
+          "ev_8a0079c8915b95f93d4d"
+        ],
+        "explanation": "One frontend Currency Convert client span lasts about 20 ms while a currencyservice server span is about 0.6 ms, suggesting a possible isolated edge delay; other conversions are generally faster.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.94,\"evidence_ids\":[\"ev_ca02e1ead621fdbcbe64\",\"ev_b82dc9345122e63c57ce\",\"ev_0b5f26b51c5149446873\",\"ev_4f1184837cc04efaf6dc\",\"ev_0fbfa0546a5cfea1c72c\"],\"explanation\":\"Checkout's Charge client spans repeatedly take about 103 ms, while paymentservice server spans complete in about 1 ms; the delay is on the checkoutservice-to-paymentservice edge.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_f8a6b6f98307cf78d192\",\"ev_7ec309009ed4ba4d25c8\",\"ev_762109563fbf2a5403ae\"],\"explanation\":\"PlaceOrder averages about 123 ms and corresponding trace spans show similar durations; the payment Charge call accounts for most of that time.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.28,\"evidence_ids\":[\"ev_8853f71119d062965c9f\",\"ev_8a0079c8915b95f93d4d\"],\"explanation\":\"One frontend Currency Convert client span lasts about 20 ms while a currencyservice server span is about 0.6 ms, suggesting a possible isolated edge delay; other conversions are generally faster.\"}]}",
+  "request_fingerprint": "efbd412ca84870bac525604d5d412570a11dcc7c0a177588fac14cf0d5fc4b0a",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_058a20bc676f5aec016b0db1d42bc887d2b674ddc3a4cfd50c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288041,
+    "cache_write_tokens": 288041,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07376735",
+    "input_tokens": 288044,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2342,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1917,
+    "total_tokens": 290386
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

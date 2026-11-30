@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:27:44.053Z",
+      "latency_ms": 8877.924,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:27:32.273Z"
+    }
+  ],
+  "created_at": 1796059655.0,
+  "estimated_cost_usd": "0.032578925",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 8879.931,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_256dc254db7448d790c2",
+          "ev_501da2e4fb2359c9efee",
+          "ev_4fa8f2259bed889764ce",
+          "ev_25e8ce8e4a3650f8078f"
+        ],
+        "explanation": "Charge repeatedly returns an INTERNAL error with “Payment charge failed”; the checkout metrics record eight failed Charge calls.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.47,
+        "evidence_ids": [
+          "ev_3846bf7f57f61f1917e6",
+          "ev_eb1e07b009ab55c7ed73",
+          "ev_cb4a38fc2acafdc16819"
+        ],
+        "explanation": "One frontend-to-currency Convert client span takes about 60.6 ms while the corresponding currency server span is about 0.5 ms; the same frontend request takes about 111 ms overall.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.35,
+        "evidence_ids": [
+          "ev_a7ca32424c039cea6224",
+          "ev_4d22619edff86d7c0149",
+          "ev_5448e8d3bd6634839882",
+          "ev_1ab85434ad6e5c554c28"
+        ],
+        "explanation": "PlaceOrder repeatedly errors and propagates the failed card-charge RPC to the frontend, producing checkout HTTP 500 responses.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_256dc254db7448d790c2\",\"ev_501da2e4fb2359c9efee\",\"ev_4fa8f2259bed889764ce\",\"ev_25e8ce8e4a3650f8078f\"],\"explanation\":\"Charge repeatedly returns an INTERNAL error with “Payment charge failed”; the checkout metrics record eight failed Charge calls.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.47,\"evidence_ids\":[\"ev_3846bf7f57f61f1917e6\",\"ev_eb1e07b009ab55c7ed73\",\"ev_cb4a38fc2acafdc16819\"],\"explanation\":\"One frontend-to-currency Convert client span takes about 60.6 ms while the corresponding currency server span is about 0.5 ms; the same frontend request takes about 111 ms overall.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.35,\"evidence_ids\":[\"ev_a7ca32424c039cea6224\",\"ev_4d22619edff86d7c0149\",\"ev_5448e8d3bd6634839882\",\"ev_1ab85434ad6e5c554c28\"],\"explanation\":\"PlaceOrder repeatedly errors and propagates the failed card-charge RPC to the frontend, producing checkout HTTP 500 responses.\"}]}",
+  "request_fingerprint": "4a9b1088047a88da74f32a7e8977f63943733629e9adca9b3026775abf4d9253",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0adb5bc7b75121e9016b0db207612487d2b4b1bc50b12aca5f",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 256857,
+    "cache_write_tokens": 256857,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032578925",
+    "input_tokens": 256860,
+    "long_context_pricing_applied": false,
+    "output_tokens": 943,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 516,
+    "total_tokens": 257803
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

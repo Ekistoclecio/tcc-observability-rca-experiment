@@ -1,0 +1,118 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:55:20.226Z",
+      "latency_ms": 10346.384,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:55:09.879Z"
+    }
+  ],
+  "created_at": 1796061311.0,
+  "estimated_cost_usd": "0.03238505",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10348.199,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_5e9ca8e5ccc0782635b8",
+          "ev_cf8a4abcd5f1763e4a26",
+          "ev_afd8a7cb7cd55efe6c95",
+          "ev_7dee7e956e91a5ff61df",
+          "ev_24b19f748c0c0213b3e0",
+          "ev_2ba5ba2fbaf0a807362b",
+          "ev_503b14832578c9dd3b36",
+          "ev_e6681e78133c3e375acd"
+        ],
+        "explanation": "PaymentService Charge repeatedly returns gRPC UNAVAILABLE; checkout logs report a refused connection to port 50051. The payment server logs its startup only after these failures.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_5e9ca8e5ccc0782635b8",
+          "ev_cf8a4abcd5f1763e4a26",
+          "ev_afd8a7cb7cd55efe6c95",
+          "ev_7dee7e956e91a5ff61df",
+          "ev_24b19f748c0c0213b3e0",
+          "ev_2ba5ba2fbaf0a807362b",
+          "ev_503b14832578c9dd3b36"
+        ],
+        "explanation": "Repeated checkout-to-payment Charge calls fail as unavailable, and frontend checkout errors explicitly identify a refused connection to the payment endpoint.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_59369ae2db82bb3b07d8",
+          "ev_05e785bfb3cc5b43f581",
+          "ev_c0ad1fd1d931ca408c7f",
+          "ev_eb16f8d91c4efd737a02",
+          "ev_31689880bd343b38533c",
+          "ev_8039399be93781cee7cb",
+          "ev_41b501a140e3db137b1a"
+        ],
+        "explanation": "PlaceOrder consistently returns errors and its request metric records eight errors; the traces show failures following the unavailable payment Charge call.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.99,\"evidence_ids\":[\"ev_5e9ca8e5ccc0782635b8\",\"ev_cf8a4abcd5f1763e4a26\",\"ev_afd8a7cb7cd55efe6c95\",\"ev_7dee7e956e91a5ff61df\",\"ev_24b19f748c0c0213b3e0\",\"ev_2ba5ba2fbaf0a807362b\",\"ev_503b14832578c9dd3b36\",\"ev_e6681e78133c3e375acd\"],\"explanation\":\"PaymentService Charge repeatedly returns gRPC UNAVAILABLE; checkout logs report a refused connection to port 50051. The payment server logs its startup only after these failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"service_unavailable\",\"confidence\":0.94,\"evidence_ids\":[\"ev_5e9ca8e5ccc0782635b8\",\"ev_cf8a4abcd5f1763e4a26\",\"ev_afd8a7cb7cd55efe6c95\",\"ev_7dee7e956e91a5ff61df\",\"ev_24b19f748c0c0213b3e0\",\"ev_2ba5ba2fbaf0a807362b\",\"ev_503b14832578c9dd3b36\"],\"explanation\":\"Repeated checkout-to-payment Charge calls fail as unavailable, and frontend checkout errors explicitly identify a refused connection to the payment endpoint.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.78,\"evidence_ids\":[\"ev_59369ae2db82bb3b07d8\",\"ev_05e785bfb3cc5b43f581\",\"ev_c0ad1fd1d931ca408c7f\",\"ev_eb16f8d91c4efd737a02\",\"ev_31689880bd343b38533c\",\"ev_8039399be93781cee7cb\",\"ev_41b501a140e3db137b1a\"],\"explanation\":\"PlaceOrder consistently returns errors and its request metric records eight errors; the traces show failures following the unavailable payment Charge call.\"}]}",
+  "request_fingerprint": "3bd5c2aa6837ca1576c39886458ef8e37db8e6f48d1258248b66067b9e7aa9e1",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_045dfa0672e968fb016b0db87fdfac87d281a955b06f0a6c0c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 254882,
+    "cache_write_tokens": 254882,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.03238505",
+    "input_tokens": 254885,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1049,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 454,
+    "total_tokens": 255934
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

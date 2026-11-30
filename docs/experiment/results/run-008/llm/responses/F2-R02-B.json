@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:25:43.859Z",
+      "latency_ms": 14849.238,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:25:29.009Z"
+    }
+  ],
+  "created_at": 1796059530.0,
+  "estimated_cost_usd": "0.07341935",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14850.982,
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.88,\"evidence_ids\":[\"ev_a1398691c58545f526fd\",\"ev_5418d3f145e580bef0d6\",\"ev_c99864ff343f3e3ca0da\",\"ev_780eedc992da540248c9\",\"ev_caadfae0be1c0e26d7c\",\"ev_3c11ac3dd066acb5dd1d\"],\"explanation\":\"Checkout-to-payment client calls take about 103 ms while the payment server spans take about 1–2 ms; the repeated gap points to latency on this service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.62,\"evidence_ids\":[\"ev_f644d405bc2c8f443f5e\",\"ev_960c797fe3c2fefcc5e8\",\"ev_45defe69f3946508127c\"],\"explanation\":\"A frontend currency-conversion client span lasts about 60 ms despite a sub-millisecond currency-service span, coinciding with a slow home request; this suggests intermittent latency on the edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.48,\"evidence_ids\":[\"ev_48d756e6c8d24b9e3c55\",\"ev_1522ad337d9425b72da5\",\"ev_caadfae0be1c0e26d7c\"],\"explanation\":\"PlaceOrder averages about 123 ms across successful requests, and its traces show payment calls consuming roughly 103 ms, making downstream wait the likely source of the operation duration.\"}]}",
+  "request_fingerprint": "3dfd2f5a3024fc3cd1f90de038caf804b2e2d87d90ed196eead4330ee312d820",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_09894d6a6be36cde016b0db18a9c3887d2906b1c8522dff4ab",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288719,
+    "cache_write_tokens": 288719,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07341935",
+    "input_tokens": 288722,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1652,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1189,
+    "total_tokens": 290374
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 1 references unknown IDs: ['ev_caadfae0be1c0e26d7c']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

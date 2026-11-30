@@ -1,0 +1,114 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:13:23.058Z",
+      "latency_ms": 9495.61,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:13:10.749Z"
+    }
+  ],
+  "created_at": 1796062393.0,
+  "estimated_cost_usd": "0.0324538",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 9497.774,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_62d3484aa91634cab6ed",
+          "ev_fa0163161e44a42085c1",
+          "ev_97551f8d835d160cc2f3",
+          "ev_fa4df4fa0df01ffb631d",
+          "ev_3780acd6562306cc348a",
+          "ev_634c8a60eab4ca3dab8c"
+        ],
+        "explanation": "Charge repeatedly returns an Internal error with “Payment charge failed”; its error count matches the repeated checkout failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.94,
+        "evidence_ids": [
+          "ev_ba0beda70e5d4ed3ee5a",
+          "ev_d6d2e604e51206448dc2",
+          "ev_04293e598cb125cb707b",
+          "ev_8aae3e9ea87f5c73d081",
+          "ev_9171e6f377abc469cd32",
+          "ev_4fbc15a149a40b5b8bed"
+        ],
+        "explanation": "Checkout’s PaymentService/Charge client calls repeatedly fail with INTERNAL, directly propagating the payment operation errors into order processing.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_39a308d3142e267feff2",
+          "ev_bc77810121af7e6e253c",
+          "ev_2335a5b20dd90742c1fb",
+          "ev_0077f76de4aa5159c3a3",
+          "ev_3a367c509a9aa33cfaa0",
+          "ev_8a631419e8e8700b4794"
+        ],
+        "explanation": "PlaceOrder records eight errors, and checkout request logs show failures during order submission with the payment charge error in the propagated cause.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_62d3484aa91634cab6ed\",\"ev_fa0163161e44a42085c1\",\"ev_97551f8d835d160cc2f3\",\"ev_fa4df4fa0df01ffb631d\",\"ev_3780acd6562306cc348a\",\"ev_634c8a60eab4ca3dab8c\"],\"explanation\":\"Charge repeatedly returns an Internal error with “Payment charge failed”; its error count matches the repeated checkout failures.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.94,\"evidence_ids\":[\"ev_ba0beda70e5d4ed3ee5a\",\"ev_d6d2e604e51206448dc2\",\"ev_04293e598cb125cb707b\",\"ev_8aae3e9ea87f5c73d081\",\"ev_9171e6f377abc469cd32\",\"ev_4fbc15a149a40b5b8bed\"],\"explanation\":\"Checkout’s PaymentService/Charge client calls repeatedly fail with INTERNAL, directly propagating the payment operation errors into order processing.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.88,\"evidence_ids\":[\"ev_39a308d3142e267feff2\",\"ev_bc77810121af7e6e253c\",\"ev_2335a5b20dd90742c1fb\",\"ev_0077f76de4aa5159c3a3\",\"ev_3a367c509a9aa33cfaa0\",\"ev_8a631419e8e8700b4794\"],\"explanation\":\"PlaceOrder records eight errors, and checkout request logs show failures during order submission with the payment charge error in the propagated cause.\"}]}",
+  "request_fingerprint": "7f15dc2f7a51cd3de10c4ec154e05e820dcb5741e49738a2518bfbbb83310711",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0b610a5f940322d1016b0dbcb9a03087d2bfaeaf1311c1c9d6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 255600,
+    "cache_write_tokens": 255600,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0324538",
+    "input_tokens": 255603,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1007,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 491,
+    "total_tokens": 256610
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:48:39.475Z",
+      "latency_ms": 15610.159,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:48:23.865Z"
+    }
+  ],
+  "created_at": 1796060904.0,
+  "estimated_cost_usd": "0.07328385",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15612.033,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.8,
+        "evidence_ids": [
+          "ev_343d1880a50fa0ff9e65",
+          "ev_d7c83c9805953c6ba16f",
+          "ev_3284c789422953664666"
+        ],
+        "explanation": "Checkout-side GetProduct latency averages about 20.6 ms while the product catalog service averages about 0.06 ms; a trace shows an 89 ms client call, consistent with delay on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.73,
+        "evidence_ids": [
+          "ev_abb77f0a72cd7577bf40",
+          "ev_3597b92b9378147a2821",
+          "ev_6d395c13025a576086cf",
+          "ev_168b0b070a4d87bfcfd7"
+        ],
+        "explanation": "Checkout-side GetCart averages about 18 ms versus roughly 1 ms in cartservice; a trace shows a 65.5 ms client call while the cart server span is under 1 ms.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_f68f9ab840deb64d33cc",
+          "ev_613c8a5e56fe42fa9cb9",
+          "ev_49e694cdb156918b79df"
+        ],
+        "explanation": "A frontend CurrencyService Convert client span lasts 172.9 ms while the corresponding server span lasts 5.7 ms, coinciding with a 204 ms frontend request.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.8,\"evidence_ids\":[\"ev_343d1880a50fa0ff9e65\",\"ev_d7c83c9805953c6ba16f\",\"ev_3284c789422953664666\"],\"explanation\":\"Checkout-side GetProduct latency averages about 20.6 ms while the product catalog service averages about 0.06 ms; a trace shows an 89 ms client call, consistent with delay on this edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.73,\"evidence_ids\":[\"ev_abb77f0a72cd7577bf40\",\"ev_3597b92b9378147a2821\",\"ev_6d395c13025a576086cf\",\"ev_168b0b070a4d87bfcfd7\"],\"explanation\":\"Checkout-side GetCart averages about 18 ms versus roughly 1 ms in cartservice; a trace shows a 65.5 ms client call while the cart server span is under 1 ms.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.68,\"evidence_ids\":[\"ev_f68f9ab840deb64d33cc\",\"ev_613c8a5e56fe42fa9cb9\",\"ev_49e694cdb156918b79df\"],\"explanation\":\"A frontend CurrencyService Convert client span lasts 172.9 ms while the corresponding server span lasts 5.7 ms, coinciding with a 204 ms frontend request.\"}]}",
+  "request_fingerprint": "538f95cb889d1208455c7dc845edd90bd9ac9b4c8ab97d7d7eee37db60fb13d6",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0f75e460ba0f5350016b0db6e8389487d2bb4038e4e3aaebac",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287730,
+    "cache_write_tokens": 287730,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07328385",
+    "input_tokens": 287733,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1801,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1368,
+    "total_tokens": 289534
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

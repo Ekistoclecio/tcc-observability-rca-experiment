@@ -1,0 +1,49 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:05:28.581Z",
+      "latency_ms": 7665.543,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:05:20.916Z"
+    }
+  ],
+  "created_at": 1796061923.0,
+  "estimated_cost_usd": "0.00996205",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7669.359,
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.97,\"evidence_ids\":[\"ev_2788c9d02f735bf6ef1e\",\"ev_e8eba51650da349c69d4\",\"ev_f7965ca675278d0913b9\",\"ev_00942eacc90ad05afe60\"],\"explanation\":\"Cart operations repeatedly fail because Redis requests time out with no connection available and a SocketClosed exception; Redis GET spans and duration metrics show matching errors.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.76,\"evidence_ids\":[\"ev_2788c9d02f735bf6ef1e\",\"ev_f7965ca675278d0913b9\",\"ev_00942eacc90ad05afe60\",\"ev_2f5256be52188459c0a2\"],\"explanation\":\"The cartservice-to-Redis requests consistently take about 5–6 seconds before failing, and the logs report socket closure and Redis connection backlog timeouts.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.39,\"evidence_ids\":[\"ev_32cf6e8ea0aa270fa524\",\"ev_96f92b3932366348db53\",\"ev_fa885c8b483c51d11d4\",\"ev_00942eacc90ad05afe60\"],\"explanation\":\"GetCart repeatedly returns errors and FailedPrecondition responses. The accompanying Redis timeout details make an independent CartService application defect less likely.\"}]}",
+  "request_fingerprint": "334c83476857e0edc133db1c66a0c71c528d4b7159b78b1c9b01f79aef410df9",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_08e9987d79ba1634016b0dbae372e087d2b003207bfd90ae47",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "SEMANTICALLY_INVALID",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 76182,
+    "cache_write_tokens": 76182,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.00996205",
+    "input_tokens": 76185,
+    "long_context_pricing_applied": false,
+    "output_tokens": 878,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 446,
+    "total_tokens": 77063
+  },
+  "validation": {
+    "detail": {
+      "code": "UNKNOWN_EVIDENCE_ID",
+      "detail": "rank 3 references unknown IDs: ['ev_fa885c8b483c51d11d4']",
+      "status": "FAIL"
+    },
+    "semantic": "FAIL",
+    "structured_output": "FAIL"
+  }
+}

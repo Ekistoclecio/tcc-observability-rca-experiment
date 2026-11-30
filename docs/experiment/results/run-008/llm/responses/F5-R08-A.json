@@ -1,0 +1,105 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:33:53.279Z",
+      "latency_ms": 6462.594,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:33:46.817Z"
+    }
+  ],
+  "created_at": 1796060028.0,
+  "estimated_cost_usd": "0.0099203",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 6464.036,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_e796a0ee205fc4de9cd2",
+          "ev_8ff5544fad19d6e8b16d",
+          "ev_8e71bb11b820860afb00"
+        ],
+        "explanation": "Cart storage requests repeatedly time out after about 5.7 seconds; the cartservice log reports Redis connection backlog timeouts and a closed socket, while Redis GET traces and metrics fail.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_e796a0ee205fc4de9cd2",
+          "ev_8ff5544fad19d6e8b16d",
+          "ev_8e71bb11b820860afb00"
+        ],
+        "explanation": "The cartservice-to-Redis path shows repeated long-running failed calls and socket closure, consistent with severe latency or connectivity disruption on this edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.56,
+        "evidence_ids": [
+          "ev_e796a0ee205fc4de9cd2",
+          "ev_73ee0e8fc34c2246153a",
+          "ev_c7f7e16f97168355d2c1"
+        ],
+        "explanation": "GetCart repeatedly returns errors after roughly 5.7 seconds, and cartservice logs a FailedPrecondition while accessing storage; this operation-level failure is consistent with the observed request errors.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"datastore\",\"service\":null,\"peer_service\":null,\"operation\":null,\"datastore\":\"redis-cart\"},\"fault_type\":\"datastore_unavailable\",\"confidence\":0.98,\"evidence_ids\":[\"ev_e796a0ee205fc4de9cd2\",\"ev_8ff5544fad19d6e8b16d\",\"ev_8e71bb11b820860afb00\"],\"explanation\":\"Cart storage requests repeatedly time out after about 5.7 seconds; the cartservice log reports Redis connection backlog timeouts and a closed socket, while Redis GET traces and metrics fail.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"cartservice\",\"peer_service\":\"redis-cart\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.78,\"evidence_ids\":[\"ev_e796a0ee205fc4de9cd2\",\"ev_8ff5544fad19d6e8b16d\",\"ev_8e71bb11b820860afb00\"],\"explanation\":\"The cartservice-to-Redis path shows repeated long-running failed calls and socket closure, consistent with severe latency or connectivity disruption on this edge.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"cartservice\",\"peer_service\":null,\"operation\":\"hipstershop.CartService/GetCart\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.56,\"evidence_ids\":[\"ev_e796a0ee205fc4de9cd2\",\"ev_73ee0e8fc34c2246153a\",\"ev_c7f7e16f97168355d2c1\"],\"explanation\":\"GetCart repeatedly returns errors after roughly 5.7 seconds, and cartservice logs a FailedPrecondition while accessing storage; this operation-level failure is consistent with the observed request errors.\"}]}",
+  "request_fingerprint": "e5f4423af141e09afe06fe15f0da08c07c8f492334b294cfa51428876ad8e6ba",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01310f47b1b98faa016b0db37c8ee487d29cf1ee8faa5795cf",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 76168,
+    "cache_write_tokens": 76168,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0099203",
+    "input_tokens": 76171,
+    "long_context_pricing_applied": false,
+    "output_tokens": 798,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 383,
+    "total_tokens": 76969
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

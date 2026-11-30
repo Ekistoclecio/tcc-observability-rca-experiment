@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:15:54.629Z",
+      "latency_ms": 14381.861,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:15:40.247Z"
+    }
+  ],
+  "created_at": 1796062540.0,
+  "estimated_cost_usd": "0.0239418",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14383.89,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_d49bee6823ecd43edf2e",
+          "ev_8bb771e9f2d11b5e8d50",
+          "ev_8e07473d176f6bd7ff96",
+          "ev_8faf103eb5e60bd785c2",
+          "ev_1bd639cbf50ac79a9cf8"
+        ],
+        "explanation": "Frontend server spans repeatedly end with ERROR across home, product, and cart requests, while their downstream RPCs shown in the same traces succeed, pointing to failures within frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_33a6d59bd42a53b76df4",
+          "ev_5fff1c1c07994540ffea",
+          "ev_c71b5b9f9830049a51ec",
+          "ev_61aacd7635717b4b5f99",
+          "ev_ce8dd9adf34adc6112e2",
+          "ev_97e9a17b05f96cf48355"
+        ],
+        "explanation": "Several checkout-to-payment client spans take roughly 83–95 ms while the corresponding payment server spans take about 0.4–1.4 ms, indicating delay on the service edge rather than payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_11b96ef6a69466c5b612",
+          "ev_f66d0dd4b530ef0679e7",
+          "ev_d04e63e87e7a85610ea3",
+          "ev_e6481fb852230f1df69a"
+        ],
+        "explanation": "ShipOrder client spans take about 80–84 ms while the matching shipping server spans complete in under 1 ms, consistent with elevated latency between checkoutservice and shippingservice.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.82,\"evidence_ids\":[\"ev_d49bee6823ecd43edf2e\",\"ev_8bb771e9f2d11b5e8d50\",\"ev_8e07473d176f6bd7ff96\",\"ev_8faf103eb5e60bd785c2\",\"ev_1bd639cbf50ac79a9cf8\"],\"explanation\":\"Frontend server spans repeatedly end with ERROR across home, product, and cart requests, while their downstream RPCs shown in the same traces succeed, pointing to failures within frontend request handling.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_33a6d59bd42a53b76df4\",\"ev_5fff1c1c07994540ffea\",\"ev_c71b5b9f9830049a51ec\",\"ev_61aacd7635717b4b5f99\",\"ev_ce8dd9adf34adc6112e2\",\"ev_97e9a17b05f96cf48355\"],\"explanation\":\"Several checkout-to-payment client spans take roughly 83–95 ms while the corresponding payment server spans take about 0.4–1.4 ms, indicating delay on the service edge rather than payment processing.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.68,\"evidence_ids\":[\"ev_11b96ef6a69466c5b612\",\"ev_f66d0dd4b530ef0679e7\",\"ev_d04e63e87e7a85610ea3\",\"ev_e6481fb852230f1df69a\"],\"explanation\":\"ShipOrder client spans take about 80–84 ms while the matching shipping server spans complete in under 1 ms, consistent with elevated latency between checkoutservice and shippingservice.\"}]}",
+  "request_fingerprint": "2f0215b2cb9410a41b99076f663fb86026ab828665e8f76ed87b1ac8dbd312f6",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_094990f84b09a4f7016b0dbd4ca30887d298c521c9bb7b3507",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 184244,
+    "cache_write_tokens": 184244,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.0239418",
+    "input_tokens": 184247,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1822,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1315,
+    "total_tokens": 186069
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

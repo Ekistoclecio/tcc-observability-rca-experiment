@@ -1,0 +1,116 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:36:16.406Z",
+      "latency_ms": 14345.753,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:36:02.060Z"
+    }
+  ],
+  "created_at": 1796060163.0,
+  "estimated_cost_usd": "0.020680675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14347.61,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_ac47c343f65c1f7e3de9",
+          "ev_4572b81b577211b27b86",
+          "ev_6b638467f5230b939ad6",
+          "ev_8c5be5dacda7194eece6",
+          "ev_fe9fde1b4dd727ef9260",
+          "ev_d9607f7a1e645c8a3e77",
+          "ev_de645fd94d062985589c",
+          "ev_a2727b0f46455a054d18"
+        ],
+        "explanation": "Payment charge failures recur in logs, error metrics, and server traces, while the payment service responds quickly; this points to an application-level failure rather than unavailability or latency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.63,
+        "evidence_ids": [
+          "ev_9df20f48fa15cf3d3627",
+          "ev_e1fd417fc5634df8466e",
+          "ev_6629c83a87bd56f5a5bb",
+          "ev_208560ba7723ffbaf45f",
+          "ev_8e92ef492b8c71ebdb94",
+          "ev_1912a779329916ff3316"
+        ],
+        "explanation": "Frontend server spans report errors across page and cart requests even though their downstream calls succeed, suggesting frontend-side request handling errors.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.52,
+        "evidence_ids": [
+          "ev_8e73028cefd158d5f9e7",
+          "ev_66c15408257556bf9978",
+          "ev_a3f1398bb03725b5da14",
+          "ev_0554b33bc532140402cb",
+          "ev_dacf971507ae745a7283",
+          "ev_3209c15b5b27dd444d3d"
+        ],
+        "explanation": "PlaceOrder consistently fails while its cart, currency, catalog, and shipping calls succeed; the failure occurs during the payment charge path.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.97,\"evidence_ids\":[\"ev_ac47c343f65c1f7e3de9\",\"ev_4572b81b577211b27b86\",\"ev_6b638467f5230b939ad6\",\"ev_8c5be5dacda7194eece6\",\"ev_fe9fde1b4dd727ef9260\",\"ev_d9607f7a1e645c8a3e77\",\"ev_de645fd94d062985589c\",\"ev_a2727b0f46455a054d18\"],\"explanation\":\"Payment charge failures recur in logs, error metrics, and server traces, while the payment service responds quickly; this points to an application-level failure rather than unavailability or latency.\"},{\"rank\":2,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.63,\"evidence_ids\":[\"ev_9df20f48fa15cf3d3627\",\"ev_e1fd417fc5634df8466e\",\"ev_6629c83a87bd56f5a5bb\",\"ev_208560ba7723ffbaf45f\",\"ev_8e92ef492b8c71ebdb94\",\"ev_1912a779329916ff3316\"],\"explanation\":\"Frontend server spans report errors across page and cart requests even though their downstream calls succeed, suggesting frontend-side request handling errors.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.52,\"evidence_ids\":[\"ev_8e73028cefd158d5f9e7\",\"ev_66c15408257556bf9978\",\"ev_a3f1398bb03725b5da14\",\"ev_0554b33bc532140402cb\",\"ev_dacf971507ae745a7283\",\"ev_3209c15b5b27dd444d3d\"],\"explanation\":\"PlaceOrder consistently fails while its cart, currency, catalog, and shipping calls succeed; the failure occurs during the payment charge path.\"}]}",
+  "request_fingerprint": "4e090d32260399b8c42684157425c424acd011211c4f399725d0f95d527e1ab3",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a92234edfa0d7c7016b0db40315b087d2972d1e275ef9d9fc",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 158811,
+    "cache_write_tokens": 158811,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.020680675",
+    "input_tokens": 158814,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1658,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1111,
+    "total_tokens": 160472
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

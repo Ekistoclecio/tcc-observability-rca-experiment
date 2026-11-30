@@ -1,0 +1,120 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:24:42.206Z",
+      "latency_ms": 14352.164,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:24:27.854Z"
+    }
+  ],
+  "created_at": 1796063069.0,
+  "estimated_cost_usd": "0.07307085",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14354.413,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_c74d469c455ccace6b20",
+          "ev_ac14dbee117bfaa96a4e",
+          "ev_8729c0d5c948993c94d1",
+          "ev_703ce23437d055113b0e",
+          "ev_ca968b8c37c3e4ac770d",
+          "ev_434a6f6d7c20d53a7a05",
+          "ev_4b41f30a4032130202f9",
+          "ev_2e6bb92541e7b7b76d84",
+          "ev_43899f10ca9de1638ca2",
+          "ev_4b6fa78b71fd783bf279"
+        ],
+        "explanation": "Checkout-to-payment client RPCs repeatedly take tens of milliseconds (up to about 94 ms), while paymentservice handles them in roughly 2–3 ms; checkout-side payment duration is also elevated.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.81,
+        "evidence_ids": [
+          "ev_7cf5951719a1652c22df",
+          "ev_287115d0812d3eab2f77",
+          "ev_5d3070aebfba1dceea7e",
+          "ev_9b6ccead46f3c715f3f5",
+          "ev_5ddea65cd2dc6f005d82",
+          "ev_f6341a62279de8c09dd7",
+          "ev_992607c65c6228194db0",
+          "ev_04c126fabb1bf5608241"
+        ],
+        "explanation": "Several checkoutservice GetProduct client spans take about 53–84 ms, whereas the corresponding productcatalogservice spans are sub-millisecond; the checkout-side mean is elevated relative to the catalog service metric.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.74,
+        "evidence_ids": [
+          "ev_a55bd5346a32f3ddbbb4",
+          "ev_831f427439d529b4789c",
+          "ev_04528d1e0dde54b5ccf3",
+          "ev_4460e32c7853f9a6f4b9",
+          "ev_8661e22bfb5d972e3b54",
+          "ev_32d476059104d56102dd"
+        ],
+        "explanation": "Checkout-to-ShipOrder client spans include delays of about 41–89 ms while shippingservice server spans complete in under 1 ms; the checkout-side operation mean exceeds the shipping service mean.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.87,\"evidence_ids\":[\"ev_c74d469c455ccace6b20\",\"ev_ac14dbee117bfaa96a4e\",\"ev_8729c0d5c948993c94d1\",\"ev_703ce23437d055113b0e\",\"ev_ca968b8c37c3e4ac770d\",\"ev_434a6f6d7c20d53a7a05\",\"ev_4b41f30a4032130202f9\",\"ev_2e6bb92541e7b7b76d84\",\"ev_43899f10ca9de1638ca2\",\"ev_4b6fa78b71fd783bf279\"],\"explanation\":\"Checkout-to-payment client RPCs repeatedly take tens of milliseconds (up to about 94 ms), while paymentservice handles them in roughly 2–3 ms; checkout-side payment duration is also elevated.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.81,\"evidence_ids\":[\"ev_7cf5951719a1652c22df\",\"ev_287115d0812d3eab2f77\",\"ev_5d3070aebfba1dceea7e\",\"ev_9b6ccead46f3c715f3f5\",\"ev_5ddea65cd2dc6f005d82\",\"ev_f6341a62279de8c09dd7\",\"ev_992607c65c6228194db0\",\"ev_04c126fabb1bf5608241\"],\"explanation\":\"Several checkoutservice GetProduct client spans take about 53–84 ms, whereas the corresponding productcatalogservice spans are sub-millisecond; the checkout-side mean is elevated relative to the catalog service metric.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.74,\"evidence_ids\":[\"ev_a55bd5346a32f3ddbbb4\",\"ev_831f427439d529b4789c\",\"ev_04528d1e0dde54b5ccf3\",\"ev_4460e32c7853f9a6f4b9\",\"ev_8661e22bfb5d972e3b54\",\"ev_32d476059104d56102dd\"],\"explanation\":\"Checkout-to-ShipOrder client spans include delays of about 41–89 ms while shippingservice server spans complete in under 1 ms; the checkout-side operation mean exceeds the shipping service mean.\"}]}",
+  "request_fingerprint": "d4ba943fd6b602ca7a8268d974eacffc31a2238c1481444695163b3a405c7d6f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0a24b9b3091f5aac016b0dbf5cfd9487d2ba49a1131ca9c5a6",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287223,
+    "cache_write_tokens": 287223,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07307085",
+    "input_tokens": 287226,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1686,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1034,
+    "total_tokens": 288912
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

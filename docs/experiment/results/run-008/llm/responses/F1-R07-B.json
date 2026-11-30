@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:45:33.250Z",
+      "latency_ms": 17311.606,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:45:12.678Z"
+    }
+  ],
+  "created_at": 1796060715.0,
+  "estimated_cost_usd": "0.07340535",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 17313.664,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.82,
+        "evidence_ids": [
+          "ev_f08ed3636a28197b5aa7",
+          "ev_894ad9fae8ecd637f7f3",
+          "ev_beee3eb3acd34ee8f5df",
+          "ev_930b07e30c13f097d001",
+          "ev_f65b77528ae63998708b"
+        ],
+        "explanation": "Several frontend-to-currency client spans take roughly 48–75 ms while currencyservice reports a 0.73 ms mean Convert duration. The disparity and repeated long client spans support latency on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_4f74729db63b0029bf83",
+          "ev_b9982fd429c390dfaa3d",
+          "ev_54412a653b79e6aafbd1",
+          "ev_b040970984faff483d6c",
+          "ev_e02c6817dbe5f52244d7",
+          "ev_f1f19ecb60aed84faaac"
+        ],
+        "explanation": "Checkout-to-payment client spans are about 87–91 ms in multiple traces, but the corresponding payment server spans are about 1–3 ms; paymentservice's mean Charge duration is also low.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_48d4bbb96f6b3960c9b1",
+          "ev_2f1bf96ecf030e6cf73d",
+          "ev_b15d4a558edccb795db5",
+          "ev_3ddae03f1df2d1ac8a3b"
+        ],
+        "explanation": "A checkout-to-cart GetCart client span reaches 86.6 ms while the corresponding cartservice server span is under 1 ms. Checkout's GetCart mean duration is notably higher than cartservice's.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "cartservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.82,\"evidence_ids\":[\"ev_f08ed3636a28197b5aa7\",\"ev_894ad9fae8ecd637f7f3\",\"ev_beee3eb3acd34ee8f5df\",\"ev_930b07e30c13f097d001\",\"ev_f65b77528ae63998708b\"],\"explanation\":\"Several frontend-to-currency client spans take roughly 48–75 ms while currencyservice reports a 0.73 ms mean Convert duration. The disparity and repeated long client spans support latency on this service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.72,\"evidence_ids\":[\"ev_4f74729db63b0029bf83\",\"ev_b9982fd429c390dfaa3d\",\"ev_54412a653b79e6aafbd1\",\"ev_b040970984faff483d6c\",\"ev_e02c6817dbe5f52244d7\",\"ev_f1f19ecb60aed84faaac\"],\"explanation\":\"Checkout-to-payment client spans are about 87–91 ms in multiple traces, but the corresponding payment server spans are about 1–3 ms; paymentservice's mean Charge duration is also low.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"cartservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.61,\"evidence_ids\":[\"ev_48d4bbb96f6b3960c9b1\",\"ev_2f1bf96ecf030e6cf73d\",\"ev_b15d4a558edccb795db5\",\"ev_3ddae03f1df2d1ac8a3b\"],\"explanation\":\"A checkout-to-cart GetCart client span reaches 86.6 ms while the corresponding cartservice server span is under 1 ms. Checkout's GetCart mean duration is notably higher than cartservice's.\"}]}",
+  "request_fingerprint": "36edf84321e58272eb43a2b9926c0ad1459f8373876b189091605451e5f81244",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0b5efeb766db47a5016b0db62b3cc487d297727499b6e8f79a",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287286,
+    "cache_write_tokens": 287286,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07340535",
+    "input_tokens": 287289,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2111,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1598,
+    "total_tokens": 289400
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

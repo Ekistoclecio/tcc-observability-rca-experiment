@@ -1,0 +1,111 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:19:31.433Z",
+      "latency_ms": 14900.622,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:19:13.121Z"
+    }
+  ],
+  "created_at": 1796059156.0,
+  "estimated_cost_usd": "0.07330235",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14903.767,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_70ade558ddd2ce48d43b",
+          "ev_48e8103fe41880a0e187",
+          "ev_372144906ca470d8e9e5",
+          "ev_c4f2f1f04923eb1cc9da",
+          "ev_ea00262584c190031f8f"
+        ],
+        "explanation": "Checkout-side Convert calls take tens of milliseconds while the corresponding currencyservice spans complete in under 2 ms; the checkout Convert metric averages 16.7 ms, supporting delay on this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_a36a7f6c0f1530f94a52",
+          "ev_1f65ebb5ccb13c843eef",
+          "ev_bd259fb1ba7ac9499718",
+          "ev_430be52d7c9f65a5a54a",
+          "ev_db4851810a4cdc85c558"
+        ],
+        "explanation": "Checkout-side GetProduct spans include 41.7 ms and 86.5 ms calls, whereas the destination spans take less than 0.3 ms; the checkout-side operation metric also averages 15.0 ms.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.71,
+        "evidence_ids": [
+          "ev_eb82e665f417eff696e9",
+          "ev_e1ef57673f4f5b27eda1",
+          "ev_1bffd9b40bcc3eac7828",
+          "ev_2f932395305ad8cacf47",
+          "ev_7de7d478721ed667db32"
+        ],
+        "explanation": "Several checkout-side Charge spans take roughly 40–58 ms while paymentservice handles the corresponding calls in about 1–3 ms; the checkout-side Charge metric averages 23.9 ms.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.88,\"evidence_ids\":[\"ev_70ade558ddd2ce48d43b\",\"ev_48e8103fe41880a0e187\",\"ev_372144906ca470d8e9e5\",\"ev_c4f2f1f04923eb1cc9da\",\"ev_ea00262584c190031f8f\"],\"explanation\":\"Checkout-side Convert calls take tens of milliseconds while the corresponding currencyservice spans complete in under 2 ms; the checkout Convert metric averages 16.7 ms, supporting delay on this service edge.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.79,\"evidence_ids\":[\"ev_a36a7f6c0f1530f94a52\",\"ev_1f65ebb5ccb13c843eef\",\"ev_bd259fb1ba7ac9499718\",\"ev_430be52d7c9f65a5a54a\",\"ev_db4851810a4cdc85c558\"],\"explanation\":\"Checkout-side GetProduct spans include 41.7 ms and 86.5 ms calls, whereas the destination spans take less than 0.3 ms; the checkout-side operation metric also averages 15.0 ms.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.71,\"evidence_ids\":[\"ev_eb82e665f417eff696e9\",\"ev_e1ef57673f4f5b27eda1\",\"ev_1bffd9b40bcc3eac7828\",\"ev_2f932395305ad8cacf47\",\"ev_7de7d478721ed667db32\"],\"explanation\":\"Several checkout-side Charge spans take roughly 40–58 ms while paymentservice handles the corresponding calls in about 1–3 ms; the checkout-side Charge metric averages 23.9 ms.\"}]}",
+  "request_fingerprint": "34c00c89b2b60da2d4561f1a4dd04134d70c07073938a42cbce05d81895c5918",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0d5f2a06d44010bc016b0db014c35887d2b4c14d542edbcc08",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 288008,
+    "cache_write_tokens": 288008,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07330235",
+    "input_tokens": 288011,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1733,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1223,
+    "total_tokens": 289744
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:42:01.089Z",
+      "latency_ms": 15820.442,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:41:42.015Z"
+    }
+  ],
+  "created_at": 1796060504.0,
+  "estimated_cost_usd": "0.023922675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15822.437,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.79,
+        "evidence_ids": [
+          "ev_3e308eed211da32316ce",
+          "ev_5e829c6e1cfe56d744a1",
+          "ev_b6f4240b4fea776c5dd5",
+          "ev_ec25ac41f7f101155807"
+        ],
+        "explanation": "Checkout-to-payment client spans take 76–93 ms while the corresponding payment server spans complete in about 1 ms, indicating delay on the service edge rather than within payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.72,
+        "evidence_ids": [
+          "ev_2535c9658384351e0d69",
+          "ev_49c4e9e03250e58304e2",
+          "ev_cae9363b333584244d80",
+          "ev_eb52cca3dffbc8e28a8d",
+          "ev_93f9b0576f19f56d8a9d"
+        ],
+        "explanation": "Frontend server spans repeatedly report ERROR across routes even though their downstream calls, including checkout, succeed; this points to an error in frontend request handling.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_e0354423cef9d1b8d1b2",
+          "ev_cb456795e39e1eb73697",
+          "ev_054c9760ab8c245fd892",
+          "ev_bb0312d72988360335a2"
+        ],
+        "explanation": "Checkout-side product lookup spans take 53–84 ms while the corresponding catalog server spans are near 0 ms, consistent with latency on the checkout-to-catalog edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.79,\n      \"evidence_ids\": [\n        \"ev_3e308eed211da32316ce\",\n        \"ev_5e829c6e1cfe56d744a1\",\n        \"ev_b6f4240b4fea776c5dd5\",\n        \"ev_ec25ac41f7f101155807\"\n      ],\n      \"explanation\": \"Checkout-to-payment client spans take 76–93 ms while the corresponding payment server spans complete in about 1 ms, indicating delay on the service edge rather than within payment processing.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service\",\n        \"service\": \"frontend\",\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.72,\n      \"evidence_ids\": [\n        \"ev_2535c9658384351e0d69\",\n        \"ev_49c4e9e03250e58304e2\",\n        \"ev_cae9363b333584244d80\",\n        \"ev_eb52cca3dffbc8e28a8d\",\n        \"ev_93f9b0576f19f56d8a9d\"\n      ],\n      \"explanation\": \"Frontend server spans repeatedly report ERROR across routes even though their downstream calls, including checkout, succeed; this points to an error in frontend request handling.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"productcatalogservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.61,\n      \"evidence_ids\": [\n        \"ev_e0354423cef9d1b8d1b2\",\n        \"ev_cb456795e39e1eb73697\",\n        \"ev_054c9760ab8c245fd892\",\n        \"ev_bb0312d72988360335a2\"\n      ],\n      \"explanation\": \"Checkout-side product lookup spans take 53–84 ms while the corresponding catalog server spans are near 0 ms, consistent with latency on the checkout-to-catalog edge.\"\n    }\n  ]\n}",
+  "request_fingerprint": "9e0063c5c2dc69c353f8540d4789e5c98e6430ca50bea449c49a84fbe60f4148",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_008460858f71ab70016b0db558cfb487d28b5dc94da82fb423",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 183907,
+    "cache_write_tokens": 183907,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023922675",
+    "input_tokens": 183910,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1868,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1270,
+    "total_tokens": 185778
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

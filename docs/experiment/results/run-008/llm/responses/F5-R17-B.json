@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:55:51.830Z",
+      "latency_ms": 7311.099,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:55:44.519Z"
+    }
+  ],
+  "created_at": 1796061346.0,
+  "estimated_cost_usd": "0.016666675",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 7312.617,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_a580784497fdb4dc57a7",
+          "ev_b1e5f1f78470919ff96a",
+          "ev_82243935a29088e30f25",
+          "ev_321ddc336bb8b00999a4"
+        ],
+        "explanation": "Cart requests repeatedly fail on Redis HMGET/GET with SocketClosed and no connection available, timing out after 5 seconds; cart-related frontend and checkout calls return errors.",
+        "fault_type": "datastore_unavailable",
+        "location": {
+          "datastore": "redis-cart",
+          "kind": "datastore",
+          "operation": null,
+          "peer_service": null,
+          "service": null
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.83,
+        "evidence_ids": [
+          "ev_a580784497fdb4dc57a7",
+          "ev_4afa29c65742d39db484",
+          "ev_b1e5f1f78470919ff96a",
+          "ev_6c9b6d98256153daff73"
+        ],
+        "explanation": "Cartservice-to-Redis operations take roughly 5.7–5.9 seconds and report socket closure and send-backlog timeouts, consistent with a failing or severely delayed datastore connection.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "redis-cart",
+          "service": "cartservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_e5cbd2c096ee26050285",
+          "ev_647b356b1b0e3469325e",
+          "ev_051892958c179fffa148"
+        ],
+        "explanation": "GetCart repeatedly returns FAILED_PRECONDITION after Redis access exceptions, causing errors to propagate to frontend requests and checkout.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CartService/GetCart",
+          "peer_service": null,
+          "service": "cartservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"datastore\",\n        \"service\": null,\n        \"peer_service\": null,\n        \"operation\": null,\n        \"datastore\": \"redis-cart\"\n      },\n      \"fault_type\": \"datastore_unavailable\",\n      \"confidence\": 0.97,\n      \"evidence_ids\": [\n        \"ev_a580784497fdb4dc57a7\",\n        \"ev_b1e5f1f78470919ff96a\",\n        \"ev_82243935a29088e30f25\",\n        \"ev_321ddc336bb8b00999a4\"\n      ],\n      \"explanation\": \"Cart requests repeatedly fail on Redis HMGET/GET with SocketClosed and no connection available, timing out after 5 seconds; cart-related frontend and checkout calls return errors.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"cartservice\",\n        \"peer_service\": \"redis-cart\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.83,\n      \"evidence_ids\": [\n        \"ev_a580784497fdb4dc57a7\",\n        \"ev_4afa29c65742d39db484\",\n        \"ev_b1e5f1f78470919ff96a\",\n        \"ev_6c9b6d98256153daff73\"\n      ],\n      \"explanation\": \"Cartservice-to-Redis operations take roughly 5.7–5.9 seconds and report socket closure and send-backlog timeouts, consistent with a failing or severely delayed datastore connection.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"cartservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CartService/GetCart\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.68,\n      \"evidence_ids\": [\n        \"ev_e5cbd2c096ee26050285\",\n        \"ev_647b356b1b0e3469325e\",\n        \"ev_051892958c179fffa148\"\n      ],\n      \"explanation\": \"GetCart repeatedly returns FAILED_PRECONDITION after Redis access exceptions, causing errors to propagate to frontend requests and checkout.\"\n    }\n  ]\n}",
+  "request_fingerprint": "2c129dbbfb42fd5c7c3e6c681dbc138a1295e71ed0d208f571237ccce60461bd",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_08c581c9e1b8d92d016b0db8a2b6d087d2ba7e5946a9b9b792",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 129727,
+    "cache_write_tokens": 129727,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.016666675",
+    "input_tokens": 129730,
+    "long_context_pricing_applied": false,
+    "output_tokens": 901,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 339,
+    "total_tokens": 130631
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

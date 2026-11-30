@@ -1,0 +1,109 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:46:26.723Z",
+      "latency_ms": 14425.783,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:46:12.297Z"
+    }
+  ],
+  "created_at": 1796060773.0,
+  "estimated_cost_usd": "0.023860425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 14427.725,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.93,
+        "evidence_ids": [
+          "ev_c0b639624cd34326b41e",
+          "ev_052141e0327f1ad106ae",
+          "ev_1a65d2f0947148c27dcf",
+          "ev_12dacdda133d9e0a6cf2",
+          "ev_50491b712070df599f32"
+        ],
+        "explanation": "Frontend server spans repeatedly end in ERROR across home, product, cart, and checkout requests, while their downstream calls generally succeed. This points to an exception in frontend request handling rather than an unavailable dependency.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "service",
+          "operation": null,
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.87,
+        "evidence_ids": [
+          "ev_1d263b16f41eb7aa893a",
+          "ev_ee5ccb6032ae2aa70014",
+          "ev_6451b7cf6b28d8ae0b8a",
+          "ev_26b54daf2e5ae1770dd3"
+        ],
+        "explanation": "Checkout's client Charge span takes about 103 ms, but the payment service server span is under 1 ms; the aggregate checkout-side Charge duration is also much higher than paymentservice's. The delay is on the checkout-to-payment call path, not in payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.81,
+        "evidence_ids": [
+          "ev_12dacdda133d9e0a6cf2",
+          "ev_c8dced8273273e2a4727",
+          "ev_391572809300b35b91d3",
+          "ev_445e5b32ed8d6edd9bdc"
+        ],
+        "explanation": "The checkout HTTP handler reports ERROR even though CheckoutService/PlaceOrder succeeds and frontend logs confirm the order was placed. This supports a frontend-side exception or error response after successful order processing.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "POST /cart/checkout",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":null,\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.93,\"evidence_ids\":[\"ev_c0b639624cd34326b41e\",\"ev_052141e0327f1ad106ae\",\"ev_1a65d2f0947148c27dcf\",\"ev_12dacdda133d9e0a6cf2\",\"ev_50491b712070df599f32\"],\"explanation\":\"Frontend server spans repeatedly end in ERROR across home, product, cart, and checkout requests, while their downstream calls generally succeed. This points to an exception in frontend request handling rather than an unavailable dependency.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.87,\"evidence_ids\":[\"ev_1d263b16f41eb7aa893a\",\"ev_ee5ccb6032ae2aa70014\",\"ev_6451b7cf6b28d8ae0b8a\",\"ev_26b54daf2e5ae1770dd3\"],\"explanation\":\"Checkout's client Charge span takes about 103 ms, but the payment service server span is under 1 ms; the aggregate checkout-side Charge duration is also much higher than paymentservice's. The delay is on the checkout-to-payment call path, not in payment processing.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"POST /cart/checkout\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.81,\"evidence_ids\":[\"ev_12dacdda133d9e0a6cf2\",\"ev_c8dced8273273e2a4727\",\"ev_391572809300b35b91d3\",\"ev_445e5b32ed8d6edd9bdc\"],\"explanation\":\"The checkout HTTP handler reports ERROR even though CheckoutService/PlaceOrder succeeds and frontend logs confirm the order was placed. This supports a frontend-side exception or error response after successful order processing.\"}]}",
+  "request_fingerprint": "c9c5f5078a2ebde3e2f78e2cddfb526550588ef45c0e0b106d76e3778cb102b1",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_021d2e0bf5ca8031016b0db665c48887d2ae05fd750514610e",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 183993,
+    "cache_write_tokens": 183993,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.023860425",
+    "input_tokens": 183996,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1722,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1229,
+    "total_tokens": 185718
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

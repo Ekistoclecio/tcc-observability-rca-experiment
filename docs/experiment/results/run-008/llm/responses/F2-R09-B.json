@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:02:48.040Z",
+      "latency_ms": 21255.322,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:02:23.331Z"
+    }
+  ],
+  "created_at": 1796061746.0,
+  "estimated_cost_usd": "0.07452435",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 21257.202,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.98,
+        "evidence_ids": [
+          "ev_6765baaa49d843cb0cdf",
+          "ev_5a875b1a6c4123195a2c",
+          "ev_b6dd8afc4dfdb6b8dbee",
+          "ev_017ee3e3b31ed91f2fec"
+        ],
+        "explanation": "Checkout records roughly 103 ms for PaymentService/Charge, while the payment service metric and server span show about 1 ms, indicating latency on the checkout-to-payment call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.9,
+        "evidence_ids": [
+          "ev_b12b4b1941203e571fb7",
+          "ev_fed6051d1a3bd66c0b02",
+          "ev_2cc55b5514114d8edb18",
+          "ev_a7d36b593ea34f19a91e"
+        ],
+        "explanation": "Convert has intermittent 83–94 ms server spans, with corresponding frontend RPC calls lasting 88–100 ms; other Convert calls are much shorter.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CurrencyService/Convert",
+          "peer_service": null,
+          "service": "currencyservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_21f55471db0cbc9f61b8",
+          "ev_45bdb990d3954b8ad0e2"
+        ],
+        "explanation": "A frontend GetAds call took about 47 ms while the matching adservice server span took about 2 ms, suggesting latency on the frontend-to-adservice call path.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "adservice",
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.98,\"evidence_ids\":[\"ev_6765baaa49d843cb0cdf\",\"ev_5a875b1a6c4123195a2c\",\"ev_b6dd8afc4dfdb6b8dbee\",\"ev_017ee3e3b31ed91f2fec\"],\"explanation\":\"Checkout records roughly 103 ms for PaymentService/Charge, while the payment service metric and server span show about 1 ms, indicating latency on the checkout-to-payment call path.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"currencyservice\",\"peer_service\":null,\"operation\":\"hipstershop.CurrencyService/Convert\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.9,\"evidence_ids\":[\"ev_b12b4b1941203e571fb7\",\"ev_fed6051d1a3bd66c0b02\",\"ev_2cc55b5514114d8edb18\",\"ev_a7d36b593ea34f19a91e\"],\"explanation\":\"Convert has intermittent 83–94 ms server spans, with corresponding frontend RPC calls lasting 88–100 ms; other Convert calls are much shorter.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"frontend\",\"peer_service\":\"adservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.78,\"evidence_ids\":[\"ev_21f55471db0cbc9f61b8\",\"ev_45bdb990d3954b8ad0e2\"],\"explanation\":\"A frontend GetAds call took about 47 ms while the matching adservice server span took about 2 ms, suggesting latency on the frontend-to-adservice call path.\"}]}",
+  "request_fingerprint": "764e3187253f8b286bca3aa3f6bbe5d87f1698b57732b788d02b3c590fe876fd",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_09ee5eefe6cbb1cc016b0dba3239ac87d2bc30a6d5b1e74341",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 290175,
+    "cache_write_tokens": 290175,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07452435",
+    "input_tokens": 290178,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2640,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 2209,
+    "total_tokens": 292818
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:15:56.658Z",
+      "latency_ms": 19741.167,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:15:33.518Z"
+    }
+  ],
+  "created_at": 1796058936.0,
+  "estimated_cost_usd": "0.07416785",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 19742.835,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.97,
+        "evidence_ids": [
+          "ev_d9a3eb40e0f5f4c31a40",
+          "ev_3bbaa35b5b64aa5e0239",
+          "ev_7dead62f7068dd9c59dd",
+          "ev_c8936c63359c28cd9508"
+        ],
+        "explanation": "Checkout-to-payment calls take about 103 ms, while payment server spans and its service-level duration metric are near 1 ms. This edge delay accounts for most of PlaceOrder's roughly 123 ms duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.76,
+        "evidence_ids": [
+          "ev_2ad2f26ffea1c753efa3",
+          "ev_e862c518e6c03b5d0bd5",
+          "ev_7ff376f738a233ede0d9"
+        ],
+        "explanation": "Some frontend CurrencyService/Convert client spans are unusually long (about 70 ms) despite a sub-millisecond server span; the aggregate frontend conversion duration is also higher than the currencyservice duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "frontend"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.55,
+        "evidence_ids": [
+          "ev_d3f5f88406a5b19bf8c7",
+          "ev_b14df16538827e5bc9fd",
+          "ev_d9a3eb40e0f5f4c31a40"
+        ],
+        "explanation": "PlaceOrder consistently takes about 121–127 ms, with a roughly 103 ms nested payment call dominating the operation; this is consistent with downstream communication latency.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.97,\n      \"evidence_ids\": [\n        \"ev_d9a3eb40e0f5f4c31a40\",\n        \"ev_3bbaa35b5b64aa5e0239\",\n        \"ev_7dead62f7068dd9c59dd\",\n        \"ev_c8936c63359c28cd9508\"\n      ],\n      \"explanation\": \"Checkout-to-payment calls take about 103 ms, while payment server spans and its service-level duration metric are near 1 ms. This edge delay accounts for most of PlaceOrder's roughly 123 ms duration.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"frontend\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.76,\n      \"evidence_ids\": [\n        \"ev_2ad2f26ffea1c753efa3\",\n        \"ev_e862c518e6c03b5d0bd5\",\n        \"ev_7ff376f738a233ede0d9\"\n      ],\n      \"explanation\": \"Some frontend CurrencyService/Convert client spans are unusually long (about 70 ms) despite a sub-millisecond server span; the aggregate frontend conversion duration is also higher than the currencyservice duration.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.55,\n      \"evidence_ids\": [\n        \"ev_d3f5f88406a5b19bf8c7\",\n        \"ev_b14df16538827e5bc9fd\",\n        \"ev_d9a3eb40e0f5f4c31a40\"\n      ],\n      \"explanation\": \"PlaceOrder consistently takes about 121–127 ms, with a roughly 103 ms nested payment call dominating the operation; this is consistent with downstream communication latency.\"\n    }\n  ]\n}",
+  "request_fingerprint": "eaeed4679a353c69d485483329d8397b20e85a32404e3831984233285eecc648",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0234847c6bc4d650016b0daf386b8487d2a05afdf2e3514c9c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 289448,
+    "cache_write_tokens": 289448,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07416785",
+    "input_tokens": 289451,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2407,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1824,
+    "total_tokens": 291858
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

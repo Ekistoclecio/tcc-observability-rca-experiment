@@ -1,0 +1,103 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T17:39:43.066Z",
+      "latency_ms": 16381.525,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T17:39:23.064Z"
+    }
+  ],
+  "created_at": 1796060366.0,
+  "estimated_cost_usd": "0.07958010",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 16383.448,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.89,
+        "evidence_ids": [
+          "ev_8bb1d29797b295a8c62a",
+          "ev_321fad127fb295fe577e",
+          "ev_d26ce5acac57317225aa"
+        ],
+        "explanation": "Checkout-to-currency Convert shows an 83.985 ms client span while the currency server handled a conversion in under 1 ms; PlaceOrder averages 172 ms, consistent with downstream wait time.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_f39641c11e8207f34111",
+          "ev_079b8f86176d5d605f3d"
+        ],
+        "explanation": "The ShipOrder client span lasts 92.888 ms, whereas the shipping server span is 0.254 ms, indicating substantial time outside server-side processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "shippingservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.64,
+        "evidence_ids": [
+          "ev_7353ac54c74f977ab70f",
+          "ev_d7ffb2073a5e4c7d1f41"
+        ],
+        "explanation": "A checkout GetProduct client span takes 25.068 ms while the corresponding product-catalog server span is 0.375 ms, suggesting latency along this service edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "productcatalogservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"currencyservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.89,\"evidence_ids\":[\"ev_8bb1d29797b295a8c62a\",\"ev_321fad127fb295fe577e\",\"ev_d26ce5acac57317225aa\"],\"explanation\":\"Checkout-to-currency Convert shows an 83.985 ms client span while the currency server handled a conversion in under 1 ms; PlaceOrder averages 172 ms, consistent with downstream wait time.\"},{\"rank\":2,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"shippingservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.78,\"evidence_ids\":[\"ev_f39641c11e8207f34111\",\"ev_079b8f86176d5d605f3d\"],\"explanation\":\"The ShipOrder client span lasts 92.888 ms, whereas the shipping server span is 0.254 ms, indicating substantial time outside server-side processing.\"},{\"rank\":3,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"productcatalogservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.64,\"evidence_ids\":[\"ev_7353ac54c74f977ab70f\",\"ev_d7ffb2073a5e4c7d1f41\"],\"explanation\":\"A checkout GetProduct client span takes 25.068 ms while the corresponding product-catalog server span is 0.375 ms, suggesting latency along this service edge.\"}]}",
+  "request_fingerprint": "ade92dae5b293efc2bab0a278e126faa9e25b8f8d8bc2bad0da6bd7ce5a84f55",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0c3d915a4e40b818016b0db4cebc5c87d28bed1ce51d12700c",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 312171,
+    "cache_write_tokens": 312171,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07958010",
+    "input_tokens": 312174,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2049,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1666,
+    "total_tokens": 314223
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

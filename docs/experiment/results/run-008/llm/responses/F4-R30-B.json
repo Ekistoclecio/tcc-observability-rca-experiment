@@ -1,0 +1,107 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T18:07:31.010Z",
+      "latency_ms": 12061.969,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T18:07:17.720Z"
+    }
+  ],
+  "created_at": 1796062038.0,
+  "estimated_cost_usd": "0.032477425",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 12064.19,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_7cb11e5cea7b427ba724",
+          "ev_05cc7315de0efbf0ada1",
+          "ev_414c1a7c8bd5718858a4",
+          "ev_3464948988665692c495",
+          "ev_57fc5522e5d0eb038c7e"
+        ],
+        "explanation": "PaymentService Charge repeatedly logs “Payment charge failed”; traces show gRPC INTERNAL errors and metrics record eight failed charges, directly matching the checkout failures.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_de2de9ffd8176d6b40fb",
+          "ev_200e18c1b93f4f363014",
+          "ev_958279dcb53a0bf84c1d",
+          "ev_3d7e4d287dff7d2f5123"
+        ],
+        "explanation": "PlaceOrder fails eight times and returns INTERNAL errors to the frontend; the correlated payment failure indicates this is likely the checkout-level propagation of the Charge exception.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.31,
+        "evidence_ids": [
+          "ev_2e1a491b34ee3d1ab62a",
+          "ev_334b347d97ef2fa4905f"
+        ],
+        "explanation": "One GET / trace takes about 111 ms, including an approximately 81 ms CurrencyService client span, suggesting an isolated latency anomaly; requests still return 200 and this does not explain the repeated checkout failures.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "GET /",
+          "peer_service": null,
+          "service": "frontend"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"operation\",\"service\":\"paymentservice\",\"peer_service\":null,\"operation\":\"hipstershop.PaymentService/Charge\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.99,\"evidence_ids\":[\"ev_7cb11e5cea7b427ba724\",\"ev_05cc7315de0efbf0ada1\",\"ev_414c1a7c8bd5718858a4\",\"ev_3464948988665692c495\",\"ev_57fc5522e5d0eb038c7e\"],\"explanation\":\"PaymentService Charge repeatedly logs “Payment charge failed”; traces show gRPC INTERNAL errors and metrics record eight failed charges, directly matching the checkout failures.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"application_exception\",\"confidence\":0.78,\"evidence_ids\":[\"ev_de2de9ffd8176d6b40fb\",\"ev_200e18c1b93f4f363014\",\"ev_958279dcb53a0bf84c1d\",\"ev_3d7e4d287dff7d2f5123\"],\"explanation\":\"PlaceOrder fails eight times and returns INTERNAL errors to the frontend; the correlated payment failure indicates this is likely the checkout-level propagation of the Charge exception.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"frontend\",\"peer_service\":null,\"operation\":\"GET /\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.31,\"evidence_ids\":[\"ev_2e1a491b34ee3d1ab62a\",\"ev_334b347d97ef2fa4905f\"],\"explanation\":\"One GET / trace takes about 111 ms, including an approximately 81 ms CurrencyService client span, suggesting an isolated latency anomaly; requests still return 200 and this does not explain the repeated checkout failures.\"}]}",
+  "request_fingerprint": "d7baf2c2b4c80614ca14d3cb9a3f74a8d0f9a17ef66cc7492bae6de1945ea4a7",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_01f0b2cad3f380cb016b0dbb56cfbc87d285440e6bb85c8ede",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 254673,
+    "cache_write_tokens": 254673,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.032477425",
+    "input_tokens": 254676,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1286,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 837,
+    "total_tokens": 255962
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}
