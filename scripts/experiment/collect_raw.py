@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -461,6 +462,14 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def request_bytes(url: str, timeout: float = 30) -> tuple[int, bytes]:
     try:
         with urlopen(url, timeout=timeout) as response:
@@ -598,49 +607,230 @@ def merge_prometheus_matrix(responses: list[dict[str, Any]]) -> dict[str, Any]:
     return merged
 
 
+class PrometheusMatrixSpool:
+    """Merge native range chunks through a disk-backed index with bounded RAM."""
+
+    def __init__(self, database_path: Path) -> None:
+        self.connection = sqlite3.connect(database_path)
+        self.connection.execute("PRAGMA journal_mode=OFF")
+        self.connection.execute("PRAGMA synchronous=OFF")
+        self.connection.execute("PRAGMA temp_store=FILE")
+        self.connection.execute("PRAGMA cache_size=-65536")  # 64 MiB
+        self.connection.execute(
+            "CREATE TABLE series (id INTEGER PRIMARY KEY, labels_json TEXT NOT NULL UNIQUE, "
+            "last_timestamp TEXT)"
+        )
+        self.connection.execute(
+            "CREATE TABLE samples (sequence INTEGER PRIMARY KEY, series_id INTEGER NOT NULL, "
+            "timestamp_key TEXT NOT NULL, sample_json TEXT NOT NULL, "
+            "UNIQUE(series_id, timestamp_key))"
+        )
+        self.connection.execute(
+            "CREATE INDEX samples_series_sequence ON samples(series_id, sequence)"
+        )
+        self.connection.execute(
+            "CREATE TABLE extras (kind TEXT NOT NULL, sequence INTEGER PRIMARY KEY, "
+            "item_json TEXT NOT NULL)"
+        )
+        self.sample_count = 0
+
+    def close(self) -> None:
+        self.connection.close()
+
+    def add_response(self, response: dict[str, Any]) -> None:
+        data = response.get("data")
+        if not isinstance(data, dict) or data.get("resultType") != "matrix":
+            raise CollectionError("Prometheus query_range response is not a matrix")
+        rows = data.get("result")
+        if not isinstance(rows, list):
+            raise CollectionError("Prometheus matrix response has no result array")
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("metric"), dict):
+                raise CollectionError("Prometheus matrix contains a malformed series")
+            values = row.get("values")
+            if not isinstance(values, list):
+                raise CollectionError("Prometheus matrix series has no values array")
+            labels_json = json.dumps(
+                row["metric"], ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"), allow_nan=False,
+            )
+            self.connection.execute(
+                "INSERT OR IGNORE INTO series(labels_json) VALUES (?)", (labels_json,)
+            )
+            series_id = self.connection.execute(
+                "SELECT id, last_timestamp FROM series WHERE labels_json = ?",
+                (labels_json,),
+            ).fetchone()
+            assert series_id is not None
+            previous = Decimal(series_id[1]) if series_id[1] is not None else None
+            inserts = []
+            for sample in values:
+                if not isinstance(sample, list) or len(sample) != 2:
+                    raise CollectionError("Prometheus matrix contains a malformed sample")
+                timestamp = Decimal(str(sample[0]))
+                if not timestamp.is_finite() or (previous is not None and timestamp <= previous):
+                    raise CollectionError("Prometheus samples are unordered or overlap between chunks")
+                previous = timestamp
+                timestamp_key = str(timestamp.normalize())
+                sample_json = json.dumps(
+                    sample, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+                )
+                inserts.append((series_id[0], timestamp_key, sample_json))
+            try:
+                self.connection.executemany(
+                    "INSERT INTO samples(series_id, timestamp_key, sample_json) VALUES (?, ?, ?)",
+                    inserts,
+                )
+            except sqlite3.IntegrityError as exc:
+                raise CollectionError("Prometheus chunks overlap at a series timestamp") from exc
+            self.connection.execute(
+                "UPDATE series SET last_timestamp = ? WHERE id = ?",
+                (str(previous) if previous is not None else series_id[1], series_id[0]),
+            )
+            self.sample_count += len(inserts)
+        for kind in ("warnings", "infos"):
+            items = response.get(kind, [])
+            if not isinstance(items, list):
+                raise CollectionError(f"Prometheus {kind} field is not an array")
+            self.connection.executemany(
+                "INSERT INTO extras(kind, item_json) VALUES (?, ?)",
+                [(kind, json.dumps(item, ensure_ascii=False, separators=(",", ":"),
+                                   allow_nan=False)) for item in items],
+            )
+        self.connection.commit()
+
+    def write_merged_view(self, destination: Path) -> dict[str, int]:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        series_count = int(self.connection.execute("SELECT COUNT(*) FROM series").fetchone()[0])
+        extra_kinds = {row[0] for row in self.connection.execute("SELECT DISTINCT kind FROM extras")}
+        with destination.open("w", encoding="utf-8", newline="\n") as output:
+            output.write('{"data":{"result":[')
+            first_series = True
+            for series_id, labels_json in self.connection.execute(
+                "SELECT id, labels_json FROM series ORDER BY labels_json"
+            ):
+                if not first_series:
+                    output.write(",")
+                first_series = False
+                output.write('{"metric":')
+                output.write(labels_json)
+                output.write(',"values":[')
+                first_sample = True
+                for (sample_json,) in self.connection.execute(
+                    "SELECT sample_json FROM samples WHERE series_id = ? ORDER BY sequence",
+                    (series_id,),
+                ):
+                    if not first_sample:
+                        output.write(",")
+                    first_sample = False
+                    output.write(sample_json)
+                output.write("]}")
+            output.write('],"resultType":"matrix"}')
+            for kind in ("infos",):
+                if kind in extra_kinds:
+                    output.write(',"infos":[')
+                    self._write_extras(output, kind)
+                    output.write("]")
+            output.write(',"status":"success"')
+            if "warnings" in extra_kinds:
+                output.write(',"warnings":[')
+                self._write_extras(output, "warnings")
+                output.write("]")
+            output.write("}\n")
+        destination.chmod(0o444)
+        return {"series_count": series_count, "sample_count": self.sample_count}
+
+    def _write_extras(self, output: Any, kind: str) -> None:
+        first = True
+        for (item_json,) in self.connection.execute(
+            "SELECT item_json FROM extras WHERE kind = ? ORDER BY sequence", (kind,)
+        ):
+            if not first:
+                output.write(",")
+            first = False
+            output.write(item_json)
+
+
+def merge_prometheus_chunk_files(source_paths: list[Path], destination: Path,
+                                 temporary_parent: Path | None = None) -> dict[str, int]:
+    """Rebuild a merged matrix one native chunk at a time for integrity checks."""
+    with tempfile.TemporaryDirectory(prefix="tcc-prometheus-merge-", dir=temporary_parent) as temp:
+        spool = PrometheusMatrixSpool(Path(temp) / "matrix.sqlite3")
+        try:
+            for source in source_paths:
+                with source.open("r", encoding="utf-8") as stream:
+                    spool.add_response(json.load(stream))
+            return spool.write_merged_view(destination)
+        finally:
+            spool.close()
+
+
 def collect_prometheus_range(*, root: Path, scenario: str, base: str,
                              start: Decimal, end: Decimal, step_text: str,
                              native_responses: list[dict[str, Any]],
-                             derived_artifacts: list[dict[str, Any]]) -> dict[str, Any]:
+                             derived_artifacts: list[dict[str, Any]]) -> dict[str, int]:
     step = prometheus_step_seconds(step_text)
     windows = prometheus_range_windows(start, end, step)
-    responses: list[dict[str, Any]] = []
     native_paths: list[str] = []
-    for index, (left, right, point_count) in enumerate(windows):
-        filename = "metrics.json" if len(windows) == 1 else f"metrics/chunk-{index:06d}.json"
-        relative = f"dataset{scenario}/{filename}"
+    relative = f"dataset{scenario}/metrics.json"
+    if len(windows) == 1:
+        left, right, point_count = windows[0]
         params = {"query": '{__name__=~".+"}', "start": _decimal_text(left),
                   "end": _decimal_text(right), "step": step_text}
-        response = save_native(root, relative, query_url(base, "/api/v1/query_range", params),
-                               "prometheus-query-range", native_responses)
-        responses.append(response)
-        native_paths.append(relative)
+        response = save_native(
+            root, relative, query_url(base, "/api/v1/query_range", params),
+            "prometheus-query-range", native_responses,
+        )
+        rows = response.get("data", {}).get("result", [])
+        if not isinstance(rows, list):
+            raise CollectionError("Prometheus matrix response has no result array")
+        sample_count = sum(len(row.get("values", [])) for row in rows if isinstance(row, dict))
         entry = native_responses[-1]
-        entry.update({"scenario": scenario,
-                      "evaluation_points_upper_bound": point_count,
+        entry.update({"scenario": scenario, "evaluation_points_upper_bound": point_count,
                       "evaluation_start_epoch_seconds": _decimal_text(left),
                       "evaluation_end_epoch_seconds": _decimal_text(right),
-                      "step_seconds": _decimal_text(step),
-                      "query_index": index, "query_count": len(windows)})
+                      "step_seconds": _decimal_text(step), "query_index": 0, "query_count": 1})
+        return {"series_count": len(rows), "sample_count": sample_count}
+
+    with tempfile.TemporaryDirectory(prefix="tcc-prometheus-merge-", dir=root) as temp:
+        spool = PrometheusMatrixSpool(Path(temp) / "matrix.sqlite3")
+        try:
+            for index, (left, right, point_count) in enumerate(windows):
+                filename = "metrics.json" if len(windows) == 1 else f"metrics/chunk-{index:06d}.json"
+                native_path = f"dataset{scenario}/{filename}"
+                params = {"query": '{__name__=~".+"}', "start": _decimal_text(left),
+                          "end": _decimal_text(right), "step": step_text}
+                response = save_native(
+                    root, native_path, query_url(base, "/api/v1/query_range", params),
+                    "prometheus-query-range", native_responses,
+                )
+                native_paths.append(native_path)
+                spool.add_response(response)
+                del response
+                entry = native_responses[-1]
+                entry.update({"scenario": scenario,
+                              "evaluation_points_upper_bound": point_count,
+                              "evaluation_start_epoch_seconds": _decimal_text(left),
+                              "evaluation_end_epoch_seconds": _decimal_text(right),
+                              "step_seconds": _decimal_text(step),
+                              "query_index": index, "query_count": len(windows)})
+            summary = spool.write_merged_view(root / relative)
+        finally:
+            spool.close()
 
     if len(windows) == 1:
-        return responses[0]
+        return summary
 
-    merged = merge_prometheus_matrix(responses)
-    relative = f"dataset{scenario}/metrics.json"
-    body = (json.dumps(merged, ensure_ascii=False, sort_keys=True,
-                       separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
-    write_native_bytes(root, relative, body)
+    body_hash = sha256_file(root / relative)
     derived_artifacts.append({
         "path": relative,
         "kind": "deterministically-merged-prometheus-query-range-view",
         "source_paths": native_paths,
-        "sha256": sha256(body),
-        "bytes": len(body),
-        "series_count": len(merged["data"]["result"]),
-        "sample_count": sum(len(row["values"]) for row in merged["data"]["result"]),
+        "sha256": body_hash,
+        "bytes": (root / relative).stat().st_size,
+        **summary,
     })
-    return merged
+    return summary
 
 
 def write_native_bytes(root: Path, relative: str, body: bytes) -> None:
@@ -919,12 +1109,11 @@ def collect_loki_service(
     limit: int, native_responses: list[dict[str, Any]], control_artifacts: list[dict[str, Any]],
     log_queries: list[dict[str, Any]], log_query_attempts: list[dict[str, Any]],
     window_ns: int = LOG_WINDOW_NS,
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
+) -> dict[str, int]:
     selector = f'{{service_name="{service}"}}'
     if scenario == "A":
         selector = f'{{namespace="online-boutique",service_name="{service}"}}'
     accepted: list[dict[str, Any]] = []
-    parsed_leaves: list[dict[str, Any]] = []
     sequence = 0
     split_count = 0
     max_depth = 0
@@ -1007,7 +1196,6 @@ def collect_loki_service(
                                  "request_url": url, "http_status": status,
                                  "content_type": "application/json", "bytes": len(body), "sha256": digest})
         log_queries.append(record)
-        parsed_leaves.append(parsed)
         print(json.dumps({**event, "event": "LOKI_QUERY_COMPLETE", "status": status,
                           "entries": entry_count, "streams": stream_count, "bytes": len(body),
                           "sha256": digest, "elapsed_ms": elapsed_ms},
@@ -1015,11 +1203,12 @@ def collect_loki_service(
 
     for left, right in generate_log_windows(start_ns, end_ns, window_ns):
         query(left, right, 0)
-    return parsed_leaves, {"query_count": len(accepted), "split_count": split_count,
-                           "max_split_depth": max_depth,
-                           "entry_count": sum(item["entry_count"] for item in accepted),
-                           "max_leaf_entries": max(item["entry_count"] for item in accepted),
-                           "max_response_bytes": max(item["response_bytes"] for item in accepted)}
+    return {"query_count": len(accepted), "split_count": split_count,
+            "max_split_depth": max_depth,
+            "stream_count": sum(item["stream_count"] for item in accepted),
+            "entry_count": sum(item["entry_count"] for item in accepted),
+            "max_leaf_entries": max(item["entry_count"] for item in accepted),
+            "max_response_bytes": max(item["response_bytes"] for item in accepted)}
 
 
 def readiness(url: str, deadline: float) -> None:
@@ -1105,7 +1294,7 @@ def verify_bundle(root: Path) -> int:
         )
     for relative, digest in expected.items():
         path = root / relative
-        if not path.is_file() or sha256(path.read_bytes()) != digest or (path.stat().st_mode & 0o222):
+        if not path.is_file() or sha256_file(path) != digest or (path.stat().st_mode & 0o222):
             failures.append(relative)
     if manifest.get("prometheus_query_strategy"):
         try:
@@ -1162,7 +1351,6 @@ def validate_prometheus_query_coverage(root: Path, manifest: dict[str, Any],
         )
         if len(side_records) != len(planned) or len(side_records) != int(summary["query_count"]):
             raise CollectionError(f"Scenario {scenario} Prometheus query count does not cover its range")
-        parsed_chunks = []
         for index, (entry, window) in enumerate(zip(side_records, planned, strict=True)):
             left, right, points = window
             if (int(entry["query_index"]) != index
@@ -1176,21 +1364,27 @@ def validate_prometheus_query_coverage(root: Path, manifest: dict[str, Any],
             relative = str(entry["path"])
             if expected_hashes.get(relative) != entry["sha256"]:
                 raise CollectionError(f"Scenario {scenario} native Prometheus chunk hash is not in the bundle")
-            parsed_chunks.append(json.loads((root / relative).read_bytes()))
 
         merged_path = f"dataset{scenario}/metrics.json"
-        if len(parsed_chunks) == 1:
+        if len(side_records) == 1:
             if side_records[0]["path"] != merged_path:
                 raise CollectionError(f"Scenario {scenario} single Prometheus response path is unexpected")
             continue
         artifact = derived.get(merged_path)
         if artifact is None or artifact.get("source_paths") != [entry["path"] for entry in side_records]:
             raise CollectionError(f"Scenario {scenario} merged Prometheus view has invalid source references")
-        merged_bytes = (root / merged_path).read_bytes()
-        if expected_hashes.get(merged_path) != sha256(merged_bytes) or artifact.get("sha256") != sha256(merged_bytes):
+        merged_file = root / merged_path
+        merged_hash = sha256_file(merged_file)
+        if expected_hashes.get(merged_path) != merged_hash or artifact.get("sha256") != merged_hash:
             raise CollectionError(f"Scenario {scenario} merged Prometheus view hash mismatch")
-        if json.loads(merged_bytes) != merge_prometheus_matrix(parsed_chunks):
-            raise CollectionError(f"Scenario {scenario} merged Prometheus view differs from native chunks")
+        with tempfile.TemporaryDirectory(prefix="tcc-prometheus-verify-") as temporary:
+            expected_merged = Path(temporary) / "metrics.json"
+            merge_prometheus_chunk_files(
+                [root / str(entry["path"]) for entry in side_records],
+                expected_merged, Path(temporary),
+            )
+            if sha256_file(expected_merged) != merged_hash:
+                raise CollectionError(f"Scenario {scenario} merged Prometheus view differs from native chunks")
 
 
 def collect(args: argparse.Namespace) -> int:
@@ -1356,20 +1550,22 @@ def collect(args: argparse.Namespace) -> int:
                 "bytes": len(workload_bytes),
                 "sha256": sha256(workload_bytes),
             })
-        parsed_responses: dict[str, dict[str, Any]] = {}
-        parsed_log_responses: dict[str, list[dict[str, Any]]] = {}
+        metric_series_counts: dict[str, int] = {}
+        log_signal_counts: dict[str, dict[str, int]] = {scenario: {"streams": 0, "entries": 0}
+                                                        for scenario in ("A", "B")}
         prometheus_start = Decimal(str(start.timestamp()))
         prometheus_end = Decimal(str(end.timestamp()))
         manifest["prometheus_query_summaries"] = {}
         for scenario in ("A", "B"):
             base = f"http://127.0.0.1:{ports[f'prometheus-{scenario.lower()}']}"
             before = len(manifest["native_responses"])
-            parsed_responses[f"{scenario}/prometheus"] = collect_prometheus_range(
+            metric_summary = collect_prometheus_range(
                 root=root, scenario=scenario, base=base,
                 start=prometheus_start, end=prometheus_end, step_text=args.step,
                 native_responses=manifest["native_responses"],
                 derived_artifacts=manifest["derived_artifacts"],
             )
+            metric_series_counts[scenario] = metric_summary["series_count"]
             records = [item for item in manifest["native_responses"][before:]
                        if item.get("query_kind") == "prometheus-query-range"]
             windows = prometheus_range_windows(
@@ -1402,7 +1598,7 @@ def collect(args: argparse.Namespace) -> int:
             manifest.setdefault("log_counts", {})[scenario] = {}
             manifest.setdefault("log_query_summaries", {})[scenario] = {}
             for service in SERVICES:
-                result, query_summary = collect_loki_service(
+                query_summary = collect_loki_service(
                     root=root, scenario=scenario, service=service, base=base,
                     start_ns=start_ns, end_ns=end_ns, limit=args.limit,
                     native_responses=manifest["native_responses"],
@@ -1413,13 +1609,14 @@ def collect(args: argparse.Namespace) -> int:
                 entries = query_summary["entry_count"]
                 manifest["log_query_summaries"][scenario][service] = query_summary
                 manifest["log_counts"][scenario][service] = entries
-                parsed_log_responses[f"{scenario}/loki/{service}"] = result
+                log_signal_counts[scenario]["streams"] += query_summary["stream_count"]
+                log_signal_counts[scenario]["entries"] += entries
 
         manifest["log_query_coverage"] = validate_log_query_coverage(
             manifest["log_queries"], start_ns, end_ns, manifest["log_query_attempts"]
         )
         validate_log_artifact_references(root, manifest, {
-            path.relative_to(root).as_posix(): sha256(path.read_bytes())
+            path.relative_to(root).as_posix(): sha256_file(path)
             for path in root.rglob("*") if path.is_file()
         })
 
@@ -1466,7 +1663,7 @@ def collect(args: argparse.Namespace) -> int:
             manifest["trace_query_attempts"],
         )
         validate_trace_artifact_references(root, manifest, {
-            path.relative_to(root).as_posix(): sha256(path.read_bytes())
+            path.relative_to(root).as_posix(): sha256_file(path)
             for path in root.rglob("*") if path.is_file()
         })
         for scenario in ("A", "B"):
@@ -1475,7 +1672,7 @@ def collect(args: argparse.Namespace) -> int:
                 if key not in manifest["trace_query_coverage"]:
                     raise CollectionError(f"global trace coverage is missing {key}")
 
-        summary = summarize(parsed_responses, parsed_log_responses)
+        summary = summarize(metric_series_counts, log_signal_counts)
         manifest["signal_summary"] = summary
         for scenario in ("A", "B"):
             if summary[scenario]["metric_series"] == 0:
@@ -1487,7 +1684,7 @@ def collect(args: argparse.Namespace) -> int:
                 raise CollectionError(f"Scenario {scenario} returned no application traces in the requested window")
 
         files = sorted(path for path in root.rglob("*") if path.is_file())
-        hashes_lines = [f"{sha256(path.read_bytes())}  {path.relative_to(root).as_posix()}" for path in files]
+        hashes_lines = [f"{sha256_file(path)}  {path.relative_to(root).as_posix()}" for path in files]
         (root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         manifest_hash = sha256((root / "manifest.json").read_bytes())
         hashes_lines.append(f"{manifest_hash}  manifest.json")
@@ -1514,18 +1711,14 @@ def collect(args: argparse.Namespace) -> int:
             output_file.close()
 
 
-def summarize(responses: dict[str, dict[str, Any]],
-              log_responses: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, dict[str, int]]:
+def summarize(metric_series_counts: dict[str, int],
+              log_signal_counts: dict[str, dict[str, int]]) -> dict[str, dict[str, int]]:
     summary: dict[str, dict[str, int]] = {}
     for scenario in ("A", "B"):
-        metric = responses[f"{scenario}/prometheus"].get("data", {}).get("result", [])
-        loki = [stream for service in SERVICES
-                for response in (log_responses or {}).get(f"{scenario}/loki/{service}", [])
-                for stream in response.get("data", {}).get("result", [])]
         summary[scenario] = {
-            "metric_series": len(metric),
-            "log_streams": len(loki),
-            "log_entries": sum(len(stream.get("values", [])) for stream in loki),
+            "metric_series": metric_series_counts[scenario],
+            "log_streams": log_signal_counts[scenario]["streams"],
+            "log_entries": log_signal_counts[scenario]["entries"],
         }
     return summary
 

@@ -90,7 +90,7 @@ class RawCollectorTest(unittest.TestCase):
 
             responses = [body([["10", "a"], ["11", "b"]]), body([["10", "a"]]), body([["12", "b"]])]
             with patch("collect_raw.request_bytes", side_effect=[(200, item) for item in responses]) as request:
-                parsed, summary = collect_loki_service(
+                summary = collect_loki_service(
                     root=root, scenario="B", service="frontend", base="http://loki", start_ns=10,
                     end_ns=14, limit=2, native_responses=native, control_artifacts=controls,
                     log_queries=leaves, log_query_attempts=attempts,
@@ -110,7 +110,7 @@ class RawCollectorTest(unittest.TestCase):
             self.assertEqual(controls[0]["model_visible"], False)
             self.assertEqual(summary["split_count"], 1)
             self.assertEqual(summary["entry_count"], 2)
-            self.assertEqual(len(parsed), 2)
+            self.assertEqual(summary["stream_count"], 2)
 
     def test_loki_saturated_one_nanosecond_leaf_fails_closed(self) -> None:
         payload = json.dumps({"status": "success", "data": {"resultType": "streams",
@@ -137,7 +137,7 @@ class RawCollectorTest(unittest.TestCase):
             ) as request, patch("collect_raw.time.sleep") as sleep:
                 native: list[dict[str, object]] = []
                 queries: list[dict[str, object]] = []
-                parsed, summary = collect_loki_service(
+                summary = collect_loki_service(
                     root=Path(directory), scenario="B", service="frontend",
                     base="http://loki-b", start_ns=10, end_ns=20, limit=5000,
                     native_responses=native, control_artifacts=[], log_queries=queries,
@@ -148,7 +148,8 @@ class RawCollectorTest(unittest.TestCase):
             self.assertEqual(request.call_args_list[0], request.call_args_list[1])
             sleep.assert_called_once_with(1)
             self.assertEqual(summary["query_count"], 1)
-            self.assertEqual(len(parsed), 1)
+            self.assertEqual(summary["entry_count"], 0)
+            self.assertEqual(summary["stream_count"], 0)
             self.assertEqual(len(native), 1)
             self.assertEqual((Path(directory) / queries[0]["path"]).read_bytes(), payload)
             event_rows = [json.loads(line) for line in events.getvalue().splitlines()]
@@ -568,6 +569,7 @@ class RawCollectorTest(unittest.TestCase):
             derived: list[dict[str, object]] = []
             native_bodies: dict[str, bytes] = {}
             summaries = {}
+            collected_summaries = {}
 
             def fake_request(url: str) -> tuple[int, bytes]:
                 params = parse_qs(urlparse(url).query)
@@ -591,7 +593,7 @@ class RawCollectorTest(unittest.TestCase):
 
             with patch("collect_raw.request_bytes", side_effect=fake_request) as request:
                 for scenario in ("A", "B"):
-                    merged = collect_prometheus_range(
+                    collected_summaries[scenario] = collect_prometheus_range(
                         root=root, scenario=scenario, base=f"http://prometheus-{scenario}",
                         start=Decimal("1000.25"), end=Decimal("21000.25"), step_text="1s",
                         native_responses=native, derived_artifacts=derived,
@@ -608,6 +610,9 @@ class RawCollectorTest(unittest.TestCase):
                              [1_000, 1_000, 1_000])
             self.assertEqual(len(native), 42)
             self.assertEqual(len(derived), 2)
+            self.assertEqual(collected_summaries["A"], {"series_count": 1, "sample_count": 20_001})
+            self.assertEqual(collected_summaries["B"], {"series_count": 1, "sample_count": 20_001})
+            merged = json.loads((root / "datasetB/metrics.json").read_bytes())
             values = merged["data"]["result"][0]["values"]
             self.assertEqual(len(values), 20_001)
             self.assertEqual(values[0], ["1000.25", "1000"])
