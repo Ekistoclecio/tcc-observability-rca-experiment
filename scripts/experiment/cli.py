@@ -91,7 +91,8 @@ def _process_environment(environment: dict[str, str]):
         "DOCKER_CONFIG", "EXPERIMENT_KUSTOMIZE_ROOT", "EXPERIMENT_APP_KUSTOMIZE_ROOT",
         "EXPERIMENT_IMAGE_PREFIX_OVERRIDE", "DO_REGISTRY_NAME", "DO_NODE_COUNT",
         "DO_CLUSTER_NAME", "DO_REGION", "DO_KUBERNETES_VERSION", "DO_NODE_SIZE",
-        "EXPERIMENT_KUBERNETES_VERSION", "DOCTL_BIN", "TERRAFORM_BIN",
+        "EXPERIMENT_KUBERNETES_VERSION", "EXPERIMENT_EXPECTED_GIT_REVISION",
+        "DOCTL_BIN", "TERRAFORM_BIN",
         "DIGITALOCEAN_ACCESS_TOKEN", "DO_API_TOKEN", "DIGITALOCEAN_TOKEN",
         "KUBECTL_BIN", "KIND_BIN",
     )
@@ -269,6 +270,17 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             if current_status.strip():
                 raise RecoveryError("working tree is dirty; recovery is blocked")
             if approve_collection_update:
+                if (resume_checkpoint.collection_code_commit
+                        and resume_checkpoint.collection_code_commit != current_commit):
+                    ancestry = subprocess.run(
+                        ["git", "merge-base", "--is-ancestor",
+                         resume_checkpoint.collection_code_commit, current_commit],
+                        cwd=ROOT, check=False, capture_output=True, text=True,
+                    )
+                    if ancestry.returncode:
+                        raise RecoveryError(
+                            "new collection code must descend from the previously approved collector commit"
+                        )
                 diff = subprocess.run(
                     ["git", "diff", "--name-only",
                      f"{resume_checkpoint.tested_commit}..{current_commit}"],

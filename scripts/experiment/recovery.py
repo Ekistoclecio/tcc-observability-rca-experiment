@@ -178,6 +178,7 @@ COLLECTION_RESUME_ALLOWED_PATHS = frozenset({
     "scripts/experiment/run_integrated_validation.py",
     "scripts/experiment/deployment/verify_provenance.py",
     "tests/experiment/test_deployment_provenance.py",
+    "scripts/experiment/test_cli.py",
 })
 
 
@@ -195,8 +196,6 @@ def approve_collection_code_update(checkpoint: RunCheckpoint, *, run_id: str,
         raise RecoveryError("cannot approve collection code before every physical instance is complete")
     if collection_commit == checkpoint.tested_commit:
         raise RecoveryError("collection commit must differ from the physical execution commit")
-    if checkpoint.collection_code_commit not in {None, collection_commit}:
-        raise RecoveryError("a different collection-code commit was already approved")
     unexpected = sorted(set(changed_paths) - COLLECTION_RESUME_ALLOWED_PATHS)
     if not changed_paths or unexpected:
         raise RecoveryError("collection-code diff contains files outside the approved collector scope")

@@ -123,6 +123,20 @@ class RecoveryCheckpointTests(unittest.TestCase):
                 changed_paths=["scripts/experiment/llm/resources/rca-prompt-v1.txt"],
             )
 
+    def test_collection_code_approval_can_advance_to_a_scoped_followup_fix(self):
+        checkpoint = self.checkpoint(
+            stage="collecting_global_raw", physical_fault_started=True,
+            completed_instances=["F1-R01"], planned_instances=["F1-R01"],
+            collection_code_commit="b" * 40,
+        )
+        approve_collection_code_update(
+            checkpoint, run_id="run-006", collection_commit="c" * 40,
+            changed_paths=["scripts/experiment/cli.py",
+                           "scripts/experiment/test_cli.py"],
+        )
+        self.assertEqual(checkpoint.tested_commit, "a" * 40)
+        self.assertEqual(checkpoint.collection_code_commit, "c" * 40)
+
 
 if __name__ == "__main__":
     unittest.main()

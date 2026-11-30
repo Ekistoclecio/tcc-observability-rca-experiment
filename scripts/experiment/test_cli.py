@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import redirect_stdout
 import io
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,6 +13,13 @@ from scripts.experiment import cli
 
 
 class ExecutionLogTests(unittest.TestCase):
+    def test_process_environment_exports_and_restores_physical_revision(self):
+        key = "EXPERIMENT_EXPECTED_GIT_REVISION"
+        with patch.dict("os.environ", {key: "old-revision"}, clear=False):
+            with cli._process_environment({key: "physical-revision"}):
+                self.assertEqual(os.environ[key], "physical-revision")
+            self.assertEqual(os.environ[key], "old-revision")
+
     def test_setup_subprocess_is_streamed_and_persisted_with_secret_redaction(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
