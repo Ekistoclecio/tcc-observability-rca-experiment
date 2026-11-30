@@ -18,6 +18,7 @@ import unittest
 from collect_raw import (
     BackendRequestError,
     CollectionError,
+    PROMETHEUS_MAX_POINTS_PER_QUERY,
     SERVICES,
     collect_trace_service,
     collect_loki_service,
@@ -549,10 +550,14 @@ class RawCollectorTest(unittest.TestCase):
         start = Decimal("1795960057.292161")
         end = Decimal("1795989699.972695")
         windows = prometheus_range_windows(start, end, Decimal(1))
-        self.assertEqual(len(windows), 3)
-        self.assertEqual([points for _, _, points in windows], [10_000, 10_000, 9_643])
-        self.assertEqual(windows[1][0], windows[0][1] + Decimal(1))
-        self.assertEqual(windows[2][0], windows[1][1] + Decimal(1))
+        self.assertEqual(PROMETHEUS_MAX_POINTS_PER_QUERY, 1_000)
+        self.assertEqual(len(windows), 30)
+        self.assertEqual([points for _, _, points in windows[:-1]], [1_000] * 29)
+        self.assertEqual(windows[-1][2], 643)
+        for previous, current in zip(windows, windows[1:]):
+            self.assertEqual(current[0], previous[1] + Decimal(1))
+        self.assertEqual(windows[0][0], start)
+        self.assertEqual(windows[-1][1], end)
         expected_points = int((end - start).to_integral_value(rounding=ROUND_FLOOR)) + 1
         self.assertEqual(sum(points for _, _, points in windows), expected_points)
 
@@ -570,7 +575,7 @@ class RawCollectorTest(unittest.TestCase):
                 right = Decimal(params["end"][0])
                 step = Decimal(1)
                 point_count = int((right - left) / step) + 1
-                if point_count > 11_000:
+                if point_count > PROMETHEUS_MAX_POINTS_PER_QUERY:
                     return 400, b'{"status":"error","error":"exceeded maximum resolution"}'
                 samples = []
                 timestamp = left
@@ -598,10 +603,10 @@ class RawCollectorTest(unittest.TestCase):
                         "step_seconds": "1", "native_paths": [entry["path"] for entry in side_records],
                     }
 
-            self.assertEqual(request.call_count, 6)
+            self.assertEqual(request.call_count, 42)
             self.assertEqual([item["evaluation_points_upper_bound"] for item in native[:3]],
-                             [10_000, 10_000, 1])
-            self.assertEqual(len(native), 6)
+                             [1_000, 1_000, 1_000])
+            self.assertEqual(len(native), 42)
             self.assertEqual(len(derived), 2)
             values = merged["data"]["result"][0]["values"]
             self.assertEqual(len(values), 20_001)
@@ -621,7 +626,7 @@ class RawCollectorTest(unittest.TestCase):
             expected_hashes.update({item["path"]: item["sha256"] for item in derived})
             manifest = {
                 "prometheus_query_strategy": {
-                    "maximum_evaluation_points_per_query": 10_000,
+                    "maximum_evaluation_points_per_query": PROMETHEUS_MAX_POINTS_PER_QUERY,
                 },
                 "prometheus_query_summaries": summaries,
                 "native_responses": native,

@@ -25,7 +25,8 @@ from scripts.experiment.prerequisites import (
 )
 from scripts.experiment.doks_runtime import DoksOptions, DoksRuntime, DoksRuntimeError
 from scripts.experiment.recovery import (
-    RecoveryError, load_checkpoint, resumable_stage, validate_resume,
+    RecoveryError, approve_collection_code_update, load_checkpoint,
+    resumable_stage, save_checkpoint, validate_resume,
 )
 
 EXECUTION_LOG_PATH: Path | None = None
@@ -232,7 +233,8 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                    doks_kubernetes_version: str | None = None,
                    doks_registry: str | None = None, doks_node_count: int = 6,
                    doks_node_size: str = "c-4", plan_only: bool = False,
-                   resume_run: str | None = None) -> int:
+                   resume_run: str | None = None,
+                   approve_collection_update: bool = False) -> int:
     global EXECUTION_LOG_PATH
     selected_env = (env_file or ROOT / ".env").resolve()
     if not selected_env.is_relative_to(ROOT):
@@ -249,6 +251,8 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
     config = resolve_config(ROOT, selected_env, os.environ, active_seconds)
     resume_checkpoint_path = None
     resume_checkpoint = None
+    if approve_collection_update and resume_run is None:
+        raise ConfigurationError("--approve-collection-code-update requires --resume-run")
     if resume_run is not None:
         if dry_run or plan_only:
             raise ConfigurationError("--resume-run cannot be combined with --dry-run or --plan-only")
@@ -257,12 +261,31 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
         resume_checkpoint_path = ROOT / "artifacts/experiment" / f".{resume_run}-recovery" / "checkpoint.json"
         try:
             resume_checkpoint = load_checkpoint(resume_checkpoint_path)
+            experiment_scripts = str(ROOT / "scripts/experiment")
+            if experiment_scripts not in sys.path:
+                sys.path.insert(0, experiment_scripts)
             from scripts.experiment.run_integrated_validation import git_state
-            _, commit, status = git_state()
-            if status.strip():
+            _, current_commit, current_status = git_state()
+            if current_status.strip():
                 raise RecoveryError("working tree is dirty; recovery is blocked")
+            if approve_collection_update:
+                diff = subprocess.run(
+                    ["git", "diff", "--name-only",
+                     f"{resume_checkpoint.tested_commit}..{current_commit}"],
+                    cwd=ROOT, check=True, capture_output=True, text=True,
+                ).stdout.splitlines()
+                approve_collection_code_update(
+                    resume_checkpoint, run_id=resume_run,
+                    collection_commit=current_commit, changed_paths=diff,
+                )
+                save_checkpoint(resume_checkpoint_path, resume_checkpoint, now_ns=time.time_ns())
+                print(
+                    f"[Retomada] Correção de coleta {current_commit} registrada; "
+                    f"commit da execução física preservado: {resume_checkpoint.tested_commit}.",
+                    flush=True,
+                )
             validate_resume(
-                resume_checkpoint, run_id=resume_run, tested_commit=commit,
+                resume_checkpoint, run_id=resume_run, tested_commit=current_commit,
                 configuration=config.manifest_configuration(),
                 active_seconds=config.fault_active_seconds, backend=backend,
             )
@@ -325,6 +348,8 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
 
     env = os.environ.copy()
     env["EXPERIMENT_BACKEND"] = backend
+    if resume_checkpoint is not None:
+        env["EXPERIMENT_EXPECTED_GIT_REVISION"] = resume_checkpoint.tested_commit
     if not env.get("DIGITALOCEAN_ACCESS_TOKEN", "").strip():
         token = env.get("DO_API_TOKEN", "").strip() or env.get("DIGITALOCEAN_TOKEN", "").strip()
         if token:
@@ -568,6 +593,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--doks-node-size", default="c-4",
                         help="DOKS CPU-Optimized 4 vCPU/8 GiB size slug; default: c-4")
     parser.add_argument("--resume-run", help="resume only a checkpointed read-only collection/build stage")
+    parser.add_argument(
+        "--approve-collection-code-update", action="store_true",
+        help="approve only allowlisted collector changes at complete global-RAW recovery",
+    )
     parser.add_argument("--cleanup-retained-run",
                         help="destroy the runtime of a failed run and archive its recovery artifacts")
     args = parser.parse_args(argv)
@@ -580,6 +609,7 @@ def main(argv: list[str] | None = None) -> int:
             args.env_file, args.dry_run, args.active_seconds, args.backend,
             args.doks_region, args.doks_kubernetes_version, args.doks_registry,
             args.doks_node_count, args.doks_node_size, args.plan_only, args.resume_run,
+            args.approve_collection_code_update,
         )
         _append_execution_log(f"EXPERIMENT EXIT: {status}\n")
         return status

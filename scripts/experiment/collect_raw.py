@@ -47,7 +47,9 @@ TRACE_QUERY_RETRY_BACKOFF_SECONDS = QUERY_RETRY_BACKOFF_SECONDS
 TRACE_QUERY_RETRYABLE_HTTP_STATUSES = QUERY_RETRYABLE_HTTP_STATUSES
 LOKI_QUERY_MAX_RETRIES = QUERY_MAX_RETRIES
 LOKI_QUERY_RETRY_BACKOFF_SECONDS = QUERY_RETRY_BACKOFF_SECONDS
-PROMETHEUS_MAX_POINTS_PER_QUERY = 10_000
+# Keep native query responses small enough for the experiment Prometheus pods;
+# range partitioning preserves the exact evaluation grid and configured step.
+PROMETHEUS_MAX_POINTS_PER_QUERY = 1_000
 PORT_FORWARDS = (
     ("prometheus-a", "observability-a", "prometheus-a", 9090, "/-/ready"),
     ("prometheus-b", "observability-b", "prometheus-b", 9090, "/-/ready"),

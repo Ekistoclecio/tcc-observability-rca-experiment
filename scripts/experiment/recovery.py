@@ -37,6 +37,7 @@ class RunCheckpoint:
     global_start_epoch_ns: int | None = None
     global_end_epoch_ns: int | None = None
     fault_order_seed: str = ""
+    collection_code_commit: str | None = None
     updated_at_epoch_ns: int = 0
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +59,7 @@ class RunCheckpoint:
             "global_start_epoch_ns": self.global_start_epoch_ns,
             "global_end_epoch_ns": self.global_end_epoch_ns,
             "fault_order_seed": self.fault_order_seed,
+            "collection_code_commit": self.collection_code_commit,
             "updated_at_epoch_ns": self.updated_at_epoch_ns,
         }
 
@@ -128,6 +130,8 @@ def load_checkpoint(path: Path) -> RunCheckpoint:
         global_end_epoch_ns=(int(data["global_end_epoch_ns"])
                              if data.get("global_end_epoch_ns") is not None else None),
         fault_order_seed=str(data.get("fault_order_seed", "")),
+        collection_code_commit=(str(data["collection_code_commit"])
+                                if data.get("collection_code_commit") else None),
         updated_at_epoch_ns=int(data.get("updated_at_epoch_ns", 0)),
     )
 
@@ -151,8 +155,8 @@ def validate_resume(checkpoint: RunCheckpoint, *, run_id: str, tested_commit: st
                     backend: str) -> None:
     if checkpoint.run_id != run_id:
         raise RecoveryError("checkpoint run ID does not match requested run")
-    if checkpoint.tested_commit != tested_commit:
-        raise RecoveryError("resume commit differs from the original physical run")
+    if tested_commit not in {checkpoint.tested_commit, checkpoint.collection_code_commit}:
+        raise RecoveryError("resume commit is neither the physical commit nor approved collection code")
     if checkpoint.configuration != dict(configuration):
         raise RecoveryError("resolved configuration differs from the original run")
     if checkpoint.active_seconds != active_seconds:
@@ -163,3 +167,37 @@ def validate_resume(checkpoint: RunCheckpoint, *, run_id: str, tested_commit: st
         raise RecoveryError(
             f"checkpoint stage {checkpoint.stage!r} is not safely resumable; human review required"
         )
+
+
+COLLECTION_RESUME_ALLOWED_PATHS = frozenset({
+    "scripts/experiment/collect_raw.py",
+    "scripts/experiment/test_collect_raw.py",
+    "scripts/experiment/recovery.py",
+    "scripts/experiment/test_recovery.py",
+    "scripts/experiment/cli.py",
+    "scripts/experiment/run_integrated_validation.py",
+    "scripts/experiment/deployment/verify_provenance.py",
+    "tests/experiment/test_deployment_provenance.py",
+})
+
+
+def approve_collection_code_update(checkpoint: RunCheckpoint, *, run_id: str,
+                                   collection_commit: str,
+                                   changed_paths: list[str]) -> None:
+    """Approve a narrowly scoped collector-only commit after physical execution."""
+    if checkpoint.run_id != run_id:
+        raise RecoveryError("checkpoint run ID does not match requested approval")
+    if checkpoint.stage != "collecting_global_raw" or not checkpoint.physical_fault_started:
+        raise RecoveryError("collection-code approval is allowed only at global RAW collection")
+    if checkpoint.raw_complete:
+        raise RecoveryError("global RAW is already complete; collection-code approval is unnecessary")
+    if len(checkpoint.completed_instances) != len(checkpoint.planned_instances):
+        raise RecoveryError("cannot approve collection code before every physical instance is complete")
+    if collection_commit == checkpoint.tested_commit:
+        raise RecoveryError("collection commit must differ from the physical execution commit")
+    if checkpoint.collection_code_commit not in {None, collection_commit}:
+        raise RecoveryError("a different collection-code commit was already approved")
+    unexpected = sorted(set(changed_paths) - COLLECTION_RESUME_ALLOWED_PATHS)
+    if not changed_paths or unexpected:
+        raise RecoveryError("collection-code diff contains files outside the approved collector scope")
+    checkpoint.collection_code_commit = collection_commit

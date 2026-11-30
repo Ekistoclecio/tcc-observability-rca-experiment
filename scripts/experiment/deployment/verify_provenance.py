@@ -92,6 +92,16 @@ def same_digest(left: str | None, right: str | None) -> bool:
         return False
 
 
+def expected_deployment_revision(head_revision: str, environment: dict[str, str]) -> str:
+    """Use the physical execution revision during a read-only recovery run."""
+    expected = environment.get("EXPERIMENT_EXPECTED_GIT_REVISION", "").strip()
+    if not expected:
+        return head_revision
+    if not re.fullmatch(r"[0-9a-f]{40}", expected):
+        raise ValueError("EXPERIMENT_EXPECTED_GIT_REVISION must be a full lowercase Git hash")
+    return expected
+
+
 def pod_image_matches_runtime(
     pod_image_id: str | None,
     runtime_status: dict[str, Any],
@@ -244,7 +254,8 @@ def main() -> int:
         dirty = run(["git", "-C", str(ROOT), "status", "--porcelain"]).stdout
         if not working_tree_is_clean(dirty):
             raise RuntimeError("working tree is dirty; provenance preflight is blocked")
-        revision = run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).stdout.strip()
+        head_revision = run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).stdout.strip()
+        revision = expected_deployment_revision(head_revision, os.environ)
         if backend == "kind":
             listed = run([kind, "get", "clusters"]).stdout.split()
             if cluster not in listed:

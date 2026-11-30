@@ -835,12 +835,14 @@ def run_normal_baseline(envvars: dict[str, str], env: dict[str, str],
     return summary
 
 
-def collect(raw: Path, start: str, end: str, record: Path, commit: str,
+def collect(raw: Path, start: str, end: str, record: Path,
+            physical_commit: str, collector_commit: str,
             envvars: dict[str, str], env: dict[str, str],
             start_ns: int | None = None, end_ns: int | None = None) -> dict[str, Any]:
     args = [sys.executable, str(COLLECTOR), "--output-dir", str(raw), "--start", start,
             "--end", end, "--context", os.environ.get("EXPERIMENT_KUBECTL_CONTEXT", f"kind-{envvars['KIND_CLUSTER_NAME']}"),
-            "--collector-commit", commit, "--application-image-source-fingerprint", commit,
+            "--collector-commit", collector_commit,
+            "--application-image-source-fingerprint", physical_commit,
             "--workload-record", str(record), "--step", "1s", "--limit", "5000",
             "--trace-limit", "10000", "--drain-seconds", "20"]
     if (start_ns is None) != (end_ns is None):
@@ -1618,7 +1620,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     FINALIZATION_SCRATCH = None
     PUBLISHED_FINAL_PATHS = []
     FINALIZATION_TEMP_PATHS = []
-    branch, commit, status = git_state()
+    branch, collection_code_commit, status = git_state()
     if status.strip():
         raise IntegratedRunError(f"working tree must be clean before battery:\n{status}")
     if output_root.resolve() != (EXPERIMENT / "results").resolve():
@@ -1632,6 +1634,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     env.setdefault("KUBECTL_BIN", "kubectl")
     backend = env.get("EXPERIMENT_BACKEND", "kind")
     resume_checkpoint = load_checkpoint(resume_checkpoint_path) if resume_checkpoint_path else None
+    physical_commit = (resume_checkpoint.tested_commit
+                       if resume_checkpoint is not None else collection_code_commit)
     checkpoint_configuration = (experiment_config.manifest_configuration()
                                 if experiment_config is not None else
                                 {"fault_repetitions": selected_plan})
@@ -1642,7 +1646,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
     else:
         run_id = resume_checkpoint.run_id
         validate_resume(
-            resume_checkpoint, run_id=run_id, tested_commit=commit,
+            resume_checkpoint, run_id=run_id, tested_commit=collection_code_commit,
             configuration=checkpoint_configuration, active_seconds=active_seconds,
             backend=os.environ.get("EXPERIMENT_BACKEND", "kind"),
         )
@@ -1679,7 +1683,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         if recovery_path.exists() or recovery_path.is_symlink():
             raise IntegratedRunError(f"recovery path already exists; use explicit resume or cleanup: {recovery_path}")
         checkpoint = RunCheckpoint(
-            run_id=run_id, tested_commit=commit, configuration=checkpoint_configuration,
+            run_id=run_id, tested_commit=physical_commit, configuration=checkpoint_configuration,
             active_seconds=active_seconds, planned_instances=list(planned_instances),
             backend=backend, runtime=dict(runtime_metadata or {}),
             fault_order_seed=fault_order_seed,
@@ -1717,7 +1721,7 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         if resume_checkpoint is None:
             save_progress("preflight")
         progress("Preflight científico: verificando working tree, provenance, PVCs, Chaos residual e serviços.")
-        preflight_report = preflight(work / "preflight", branch, commit, envvars)
+        preflight_report = preflight(work / "preflight", branch, physical_commit, envvars)
         progress("Preflight científico: PASS.")
         if resume_checkpoint is None:
             save_progress("normal_workload")
@@ -1737,7 +1741,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             progress("Workload normal: PASS.")
             normal_start = normal_summary["measurement_started_at"]
             normal_end = time_text(parse_time(normal_summary["finished_at"]))
-            collect(normal_raw, normal_start, normal_end, normal_record, commit, envvars, env)
+            collect(normal_raw, normal_start, normal_end, normal_record,
+                    physical_commit, collection_code_commit, envvars, env)
             build_dataset(normal_raw, normal_dataset, env)
         else:
             if checkpoint.global_start_epoch_ns is None:
@@ -1853,7 +1858,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
                 progress(f"{identity}: coletando RAW de A/B na janela confirmada.")
                 save_progress("collecting_fault_raw", current_instance=identity)
                 collected = collect(raw, gt["confirmed_start"], gt["confirmed_end"],
-                                    workload_record, commit, envvars, env)
+                                    workload_record, physical_commit,
+                                    collection_code_commit, envvars, env)
             else:
                 verify_bundle(raw)
                 collected = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))
@@ -1938,7 +1944,8 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             failed_copy = work / f"global-raw-failed-attempt-{time.time_ns()}"
             os.replace(global_raw, failed_copy)
         global_collection = collect(global_raw, time_text(start_time), time_text(global_end),
-                                    control_workload, commit, envvars, env,
+                                    control_workload, physical_commit,
+                                    collection_code_commit, envvars, env,
                                     start_ns=global_start_ns, end_ns=global_end_ns)
         save_progress("raw_complete", raw_complete=True)
         if post_collection_cleanup is not None:
@@ -1990,7 +1997,9 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             progress(f"RCA Inputs: {len(input_paths)}/{case_count} encontrados; preparando árvore temporária da run.")
             create_run_tree(
                 staging_run, run_id, selected_plan, physical_instances, global_raw,
-                {"purpose": purpose, "git_commit": commit,
+                {"purpose": purpose, "git_commit": physical_commit,
+                 "collection_code_commit": (collection_code_commit
+                                            if collection_code_commit != physical_commit else None),
                  "fault_active_seconds": active_seconds,
                  "fault_execution_order": planned_instances,
                  "fault_execution_order_algorithm": FAULT_ORDER_ALGORITHM,
@@ -2094,7 +2103,10 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
             destination = publish_atomic(staging_run, output_root, run_id)
             FINALIZATION_SCRATCH = None
             progress(f"Finalização: PASS; {run_id} publicado em {destination}.")
-            return {"status": "PASS", "run_id": run_id, "tested_commit": commit,
+            return {"status": "PASS", "run_id": run_id,
+                    "tested_commit": physical_commit,
+                    "collection_code_commit": (collection_code_commit
+                                                if collection_code_commit != physical_commit else None),
                     "repetitions_per_fault": (next(iter({selected_plan[f] for f in FAULTS
                                                           if selected_plan[f] > 0}))
                                                 if len({selected_plan[f] for f in FAULTS

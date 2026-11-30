@@ -7,6 +7,7 @@ import tarfile
 from scripts.experiment.deployment.verify_provenance import (
     REVISION_LABEL,
     SERVICES,
+    expected_deployment_revision,
     validate_all,
     validate_service,
     pod_image_matches_runtime,
@@ -20,6 +21,26 @@ class DeploymentProvenanceTests(unittest.TestCase):
     image_id = "sha256:" + "b" * 64
     manifest_digest = "sha256:" + "c" * 64
     image_reference = f"tcc-experiment-v2/paymentservice:{revision}"
+
+    def test_expected_deployment_revision_defaults_to_head(self):
+        self.assertEqual(expected_deployment_revision(self.revision, {}), self.revision)
+
+    def test_expected_deployment_revision_can_pin_original_physical_run(self):
+        physical_revision = "d" * 40
+        self.assertEqual(
+            expected_deployment_revision(
+                self.revision,
+                {"EXPERIMENT_EXPECTED_GIT_REVISION": physical_revision},
+            ),
+            physical_revision,
+        )
+
+    def test_expected_deployment_revision_rejects_invalid_override(self):
+        with self.assertRaisesRegex(ValueError, "full lowercase Git hash"):
+            expected_deployment_revision(
+                self.revision,
+                {"EXPERIMENT_EXPECTED_GIT_REVISION": "not-a-commit"},
+            )
 
     def service_record(self, revision=None, include_label=True):
         labels = {REVISION_LABEL: revision or self.revision} if include_label else {}
