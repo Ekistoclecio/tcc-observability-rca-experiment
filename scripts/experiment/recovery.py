@@ -143,6 +143,8 @@ def should_retain_runtime(checkpoint: RunCheckpoint) -> bool:
 
 def resumable_stage(checkpoint: RunCheckpoint) -> bool:
     """Allow recovery only from deterministic, read-only collection/build stages."""
+    if checkpoint.stage == "runtime_cleaned":
+        return checkpoint.raw_complete
     return checkpoint.stage in {
         "collecting_fault_raw", "building_fault_dataset", "building_fault_input",
         "collecting_global_raw", "building_global_raw_package", "semantic_validation",

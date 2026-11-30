@@ -58,6 +58,12 @@ class RecoveryCheckpointTests(unittest.TestCase):
     def test_only_read_only_collection_and_build_stages_are_resumable(self):
         self.assertTrue(resumable_stage(self.checkpoint(stage="collecting_global_raw")))
         self.assertTrue(resumable_stage(self.checkpoint(stage="building_fault_dataset")))
+        self.assertTrue(resumable_stage(self.checkpoint(
+            stage="runtime_cleaned", raw_complete=True,
+        )))
+        self.assertFalse(resumable_stage(self.checkpoint(
+            stage="runtime_cleaned", raw_complete=False,
+        )))
         self.assertFalse(resumable_stage(self.checkpoint(stage="running_fault")))
         self.assertFalse(resumable_stage(self.checkpoint(stage="running_llm")))
 

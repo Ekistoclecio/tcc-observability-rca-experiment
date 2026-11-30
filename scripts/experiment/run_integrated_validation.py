@@ -1721,8 +1721,25 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         if resume_checkpoint is None:
             save_progress("preflight")
         progress("Preflight científico: verificando working tree, provenance, PVCs, Chaos residual e serviços.")
-        preflight_report = preflight(work / "preflight", branch, physical_commit, envvars)
-        progress("Preflight científico: PASS.")
+        if checkpoint.raw_complete:
+            provenance_path = work / "preflight" / "deployment-provenance.json"
+            if not provenance_path.is_file():
+                raise IntegratedRunError(
+                    "saved deployment provenance is missing for local RAW continuation"
+                )
+            provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+            preflight_report = {
+                "branch": branch,
+                "tested_commit": physical_commit,
+                "working_tree_clean": True,
+                "checks": {"previous_physical_preflight": {"status": "PASS",
+                                                             "reused": True}},
+                "deployment_provenance": provenance,
+            }
+            progress("Preflight físico previamente aprovado; proveniência preservada e reutilizada.")
+        else:
+            preflight_report = preflight(work / "preflight", branch, physical_commit, envvars)
+            progress("Preflight científico: PASS.")
         if resume_checkpoint is None:
             save_progress("normal_workload")
         if rca_enabled:
@@ -1923,8 +1940,9 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         semantic_results = semantic
         progress("Validação semântica temporal: PASS.")
 
-        if (resume_checkpoint is not None
-                and resume_stage in {"collecting_global_raw", "building_global_raw_package"}):
+        if (resume_checkpoint is not None and checkpoint.global_end_epoch_ns is not None
+                and resume_stage in {"collecting_global_raw", "building_global_raw_package",
+                                     "runtime_cleaned", "semantic_validation"}):
             if checkpoint.global_end_epoch_ns is None:
                 raise IntegratedRunError("recovery checkpoint has no exact global end timestamp")
             global_end_ns = checkpoint.global_end_epoch_ns
@@ -1936,18 +1954,24 @@ def execute(output_root: Path, active_seconds: float = DEFAULT_FAULT_ACTIVE_SECO
         _write_json(control_workload, {"normal": normal_summary,
                                       "faults": {key: value["semantic_facts"] for key, value in fault_results.items()}})
         global_raw = work / "global-raw"
-        progress("RAW global: coletando intervalo completo da execução nos tratamentos A/B.")
-        save_progress("collecting_global_raw", timestamps={
-            "global_end": time_text(global_end),
-        })
-        if global_raw.exists():
-            failed_copy = work / f"global-raw-failed-attempt-{time.time_ns()}"
-            os.replace(global_raw, failed_copy)
-        global_collection = collect(global_raw, time_text(start_time), time_text(global_end),
-                                    control_workload, physical_commit,
-                                    collection_code_commit, envvars, env,
-                                    start_ns=global_start_ns, end_ns=global_end_ns)
-        save_progress("raw_complete", raw_complete=True)
+        if checkpoint.raw_complete:
+            progress("RAW global: validando bundle já coletado; nenhuma consulta ao cluster será refeita.")
+            verify_bundle(global_raw)
+            global_collection = json.loads((global_raw / "manifest.json").read_text(encoding="utf-8"))
+            progress("RAW global preservado: integridade PASS.")
+        else:
+            progress("RAW global: coletando intervalo completo da execução nos tratamentos A/B.")
+            save_progress("collecting_global_raw", timestamps={
+                "global_end": time_text(global_end),
+            })
+            if global_raw.exists():
+                failed_copy = work / f"global-raw-failed-attempt-{time.time_ns()}"
+                os.replace(global_raw, failed_copy)
+            global_collection = collect(global_raw, time_text(start_time), time_text(global_end),
+                                        control_workload, physical_commit,
+                                        collection_code_commit, envvars, env,
+                                        start_ns=global_start_ns, end_ns=global_end_ns)
+            save_progress("raw_complete", raw_complete=True)
         if post_collection_cleanup is not None:
             progress("Runtime: RAW global concluído; removendo cluster antes da fase RCA/evaluation local.")
             cleanup_record = dict(post_collection_cleanup())

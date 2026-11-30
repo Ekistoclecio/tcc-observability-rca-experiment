@@ -252,6 +252,7 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
     config = resolve_config(ROOT, selected_env, os.environ, active_seconds)
     resume_checkpoint_path = None
     resume_checkpoint = None
+    local_only_resume = False
     if approve_collection_update and resume_run is None:
         raise ConfigurationError("--approve-collection-code-update requires --resume-run")
     if resume_run is not None:
@@ -308,6 +309,10 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                 f"run recovery stopped at non-resumable stage {resume_checkpoint.stage!r}; "
                 "preserved runtime is available for diagnosis and explicit cleanup"
             )
+        local_only_resume = (
+            resume_checkpoint.backend == "doks"
+            and resume_checkpoint.raw_complete
+        )
     doks_options = None
     if backend == "doks":
         if (not doks_region or not doks_kubernetes_version
@@ -393,8 +398,11 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                 + ", ".join(clusters)
             )
         print("\n[Preflight] Dependências válidas; runtime Kind exclusivo confirmado.", flush=True)
-    else:
+    elif not local_only_resume:
         print("\n[Preflight] Dependências válidas; provisionamento DOKS dedicado confirmado.", flush=True)
+    else:
+        print("\n[Retomada] RAW global íntegro e runtime removido; continuação local confirmada.",
+              flush=True)
 
     if plan_only:
         runtime = DoksRuntime(
@@ -428,6 +436,10 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
             if resume_checkpoint is None:
                 creation_started = True
                 _run(ROOT / "scripts/experiment/environment/create.sh", env, "Ambiente 1/5 — Kind")
+        elif local_only_resume:
+            runtime_metadata = dict(resume_checkpoint.runtime)
+            print("\n[Retomada] Continuando RCA/evaluation localmente sem reconectar ao DOKS.",
+                  flush=True)
         else:
             temporary_directory = tempfile.mkdtemp(prefix="tcc-experiment-v2-doks-")
             env["KUBECONFIG"] = str(Path(temporary_directory) / "kubeconfig")
@@ -530,7 +542,8 @@ def run_experiment(env_file: Path | None = None, dry_run: bool = False,
                              runtime_metadata=runtime_metadata or {
                                  "backend": "kind", "cluster_name": cluster_name,
                              },
-                             post_collection_cleanup=cleanup_after_collection,
+                             post_collection_cleanup=(None if local_only_resume
+                                                      else cleanup_after_collection),
                              lifecycle_state=lifecycle_state,
                              resume_checkpoint_path=resume_checkpoint_path)
         print(f"\n[Concluído] Run {result['run_id']} publicada em {result['result_path']}.",
