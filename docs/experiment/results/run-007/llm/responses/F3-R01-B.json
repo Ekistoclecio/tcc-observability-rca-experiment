@@ -1,0 +1,121 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T00:25:16.682Z",
+      "latency_ms": 10474.416,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T00:25:06.207Z"
+    }
+  ],
+  "created_at": 1795998308.0,
+  "estimated_cost_usd": "0.031725175",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 10476.117,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.99,
+        "evidence_ids": [
+          "ev_011222f1f22974abeee2",
+          "ev_108807f15c1af62c35da",
+          "ev_624ff98f4834735cec09",
+          "ev_49d9479eab06e62ab3c7",
+          "ev_092bbcfa2fad78f299e9",
+          "ev_40c8c4daf6c30b50fac8",
+          "ev_ecd23abf274e616b2854",
+          "ev_7ca361146339bd627430",
+          "ev_4cd7e92d3ab628b14f3c"
+        ],
+        "explanation": "PaymentService/Charge repeatedly returns gRPC UNAVAILABLE; checkout errors also report connection refused when dialing the payment endpoint.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.PaymentService/Charge",
+          "peer_service": null,
+          "service": "paymentservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_011222f1f22974abeee2",
+          "ev_108807f15c1af62c35da",
+          "ev_624ff98f4834735cec09",
+          "ev_49d9479eab06e62ab3c7",
+          "ev_092bbcfa2fad78f299e9",
+          "ev_40c8c4daf6c30b50fac8",
+          "ev_ecd23abf274e616b2854",
+          "ev_7ca361146339bd627430"
+        ],
+        "explanation": "The checkout-to-payment RPC boundary consistently fails with UNAVAILABLE, while other checkout dependencies complete successfully.",
+        "fault_type": "service_unavailable",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.69,
+        "evidence_ids": [
+          "ev_0b952cbe6cb1fc139303",
+          "ev_eb65fd81963702aa71c8",
+          "ev_2b8e95f460e825bf64b5",
+          "ev_42b330d2a9becff68395",
+          "ev_fa4603a9be25ec8f99dc",
+          "ev_7ef563039061d18f7459",
+          "ev_4f559a6b255931a58fcd",
+          "ev_4cd7e92d3ab628b14f3c"
+        ],
+        "explanation": "PlaceOrder repeatedly returns INTERNAL and checkout requests return HTTP 500 after the charge call fails; this appears to be the propagated failure rather than the initiating cause.",
+        "fault_type": "application_exception",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"paymentservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.PaymentService/Charge\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.99,\n      \"evidence_ids\": [\n        \"ev_011222f1f22974abeee2\",\n        \"ev_108807f15c1af62c35da\",\n        \"ev_624ff98f4834735cec09\",\n        \"ev_49d9479eab06e62ab3c7\",\n        \"ev_092bbcfa2fad78f299e9\",\n        \"ev_40c8c4daf6c30b50fac8\",\n        \"ev_ecd23abf274e616b2854\",\n        \"ev_7ca361146339bd627430\",\n        \"ev_4cd7e92d3ab628b14f3c\"\n      ],\n      \"explanation\": \"PaymentService/Charge repeatedly returns gRPC UNAVAILABLE; checkout errors also report connection refused when dialing the payment endpoint.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"service_unavailable\",\n      \"confidence\": 0.88,\n      \"evidence_ids\": [\n        \"ev_011222f1f22974abeee2\",\n        \"ev_108807f15c1af62c35da\",\n        \"ev_624ff98f4834735cec09\",\n        \"ev_49d9479eab06e62ab3c7\",\n        \"ev_092bbcfa2fad78f299e9\",\n        \"ev_40c8c4daf6c30b50fac8\",\n        \"ev_ecd23abf274e616b2854\",\n        \"ev_7ca361146339bd627430\"\n      ],\n      \"explanation\": \"The checkout-to-payment RPC boundary consistently fails with UNAVAILABLE, while other checkout dependencies complete successfully.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"operation\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": null,\n        \"operation\": \"hipstershop.CheckoutService/PlaceOrder\",\n        \"datastore\": null\n      },\n      \"fault_type\": \"application_exception\",\n      \"confidence\": 0.69,\n      \"evidence_ids\": [\n        \"ev_0b952cbe6cb1fc139303\",\n        \"ev_eb65fd81963702aa71c8\",\n        \"ev_2b8e95f460e825bf64b5\",\n        \"ev_42b330d2a9becff68395\",\n        \"ev_fa4603a9be25ec8f99dc\",\n        \"ev_7ef563039061d18f7459\",\n        \"ev_4f559a6b255931a58fcd\",\n        \"ev_4cd7e92d3ab628b14f3c\"\n      ],\n      \"explanation\": \"PlaceOrder repeatedly returns INTERNAL and checkout requests return HTTP 500 after the charge call fails; this appears to be the propagated failure rather than the initiating cause.\"\n    }\n  ]\n}",
+  "request_fingerprint": "0316b0c2f0a4dc493e0172772d555923c588dd92e74aa9f9997bddc84276a18f",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_00e5da804431caaf016b0cc264245487d198098cc67bd51cb7",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 248367,
+    "cache_write_tokens": 248367,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.031725175",
+    "input_tokens": 248370,
+    "long_context_pricing_applied": false,
+    "output_tokens": 1358,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 582,
+    "total_tokens": 249728
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

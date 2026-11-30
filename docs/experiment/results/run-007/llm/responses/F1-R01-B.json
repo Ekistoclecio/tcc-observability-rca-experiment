@@ -1,0 +1,108 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T00:25:35.137Z",
+      "latency_ms": 15463.62,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T00:25:16.738Z"
+    }
+  ],
+  "created_at": 1795998319.0,
+  "estimated_cost_usd": "0.07340160",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 15465.53,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.78,
+        "evidence_ids": [
+          "ev_88ff9fcba375918eb496",
+          "ev_c1f414f29d5ca2be41d7",
+          "ev_1b8d2f293a17fca21423",
+          "ev_acb86ef2a1543381a903"
+        ],
+        "explanation": "Checkout-to-payment client calls show high latency (about 71–92 ms in traces), while payment service handling averages about 1.6 ms; this points to delay on the service edge rather than slow payment processing.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.74,
+        "evidence_ids": [
+          "ev_ead3060431e5a4be936f",
+          "ev_8c80e9b13c92aeaf8a5e",
+          "ev_1f725208c7d16fe2696e",
+          "ev_213d7d2bc54bb0116232"
+        ],
+        "explanation": "Checkout-to-email client spans include roughly 89–92 ms delays, but email service request duration averages about 1.3 ms, consistent with latency between the services.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "emailservice",
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.61,
+        "evidence_ids": [
+          "ev_a606a1b7b46a6362c33c",
+          "ev_883648761593ce0661d8",
+          "ev_6f2ff5d1c5b1b309972a",
+          "ev_5551b9614166c4ffc636"
+        ],
+        "explanation": "Checkout currency-conversion client spans contain spikes up to about 93 ms; checkout-side conversion duration averages 13.9 ms versus about 1 ms at the currency service.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "currencyservice",
+          "service": "checkoutservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\n  \"hypotheses\": [\n    {\n      \"rank\": 1,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"paymentservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.78,\n      \"evidence_ids\": [\n        \"ev_88ff9fcba375918eb496\",\n        \"ev_c1f414f29d5ca2be41d7\",\n        \"ev_1b8d2f293a17fca21423\",\n        \"ev_acb86ef2a1543381a903\"\n      ],\n      \"explanation\": \"Checkout-to-payment client calls show high latency (about 71–92 ms in traces), while payment service handling averages about 1.6 ms; this points to delay on the service edge rather than slow payment processing.\"\n    },\n    {\n      \"rank\": 2,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"emailservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.74,\n      \"evidence_ids\": [\n        \"ev_ead3060431e5a4be936f\",\n        \"ev_8c80e9b13c92aeaf8a5e\",\n        \"ev_1f725208c7d16fe2696e\",\n        \"ev_213d7d2bc54bb0116232\"\n      ],\n      \"explanation\": \"Checkout-to-email client spans include roughly 89–92 ms delays, but email service request duration averages about 1.3 ms, consistent with latency between the services.\"\n    },\n    {\n      \"rank\": 3,\n      \"location\": {\n        \"kind\": \"service_edge\",\n        \"service\": \"checkoutservice\",\n        \"peer_service\": \"currencyservice\",\n        \"operation\": null,\n        \"datastore\": null\n      },\n      \"fault_type\": \"network_latency\",\n      \"confidence\": 0.61,\n      \"evidence_ids\": [\n        \"ev_a606a1b7b46a6362c33c\",\n        \"ev_883648761593ce0661d8\",\n        \"ev_6f2ff5d1c5b1b309972a\",\n        \"ev_5551b9614166c4ffc636\"\n      ],\n      \"explanation\": \"Checkout currency-conversion client spans contain spikes up to about 93 ms; checkout-side conversion duration averages 13.9 ms versus about 1 ms at the currency service.\"\n    }\n  ]\n}",
+  "request_fingerprint": "6aa329b6c4bae2759c43b1460f06ef7989ae458d10102219b3bc11d2d8af1afe",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_047b84bd76bfc695016b0cc26fa13087d1ae4c16bfb7ec1fe7",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287799,
+    "cache_write_tokens": 287799,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07340160",
+    "input_tokens": 287802,
+    "long_context_pricing_applied": true,
+    "output_tokens": 1935,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1330,
+    "total_tokens": 289737
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}

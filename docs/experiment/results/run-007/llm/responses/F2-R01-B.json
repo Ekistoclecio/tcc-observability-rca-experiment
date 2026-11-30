@@ -1,0 +1,106 @@
+{
+  "api_status": "completed",
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "finished_at": "2026-11-30T00:24:34.587Z",
+      "latency_ms": 18397.227,
+      "outcome": "MODEL_RESPONSE",
+      "started_at": "2026-11-30T00:24:16.190Z"
+    }
+  ],
+  "created_at": 1795998256.0,
+  "estimated_cost_usd": "0.07370935",
+  "incomplete_details": null,
+  "latency_clean": true,
+  "latency_ms": 18401.814,
+  "prediction": {
+    "hypotheses": [
+      {
+        "confidence": 0.88,
+        "evidence_ids": [
+          "ev_6db7cdf59888f88e5b57",
+          "ev_a74f81ac3d52bd5dcfd5",
+          "ev_e1ac8b6a9911d3aa265b",
+          "ev_ed02b8f7b819e2581455"
+        ],
+        "explanation": "Checkout's payment call takes about 104 ms, while the payment server span is about 1.5 ms and its mean request duration is about 1 ms. This gap is consistent with latency on the checkout-to-payment edge.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "service_edge",
+          "operation": null,
+          "peer_service": "paymentservice",
+          "service": "checkoutservice"
+        },
+        "rank": 1
+      },
+      {
+        "confidence": 0.68,
+        "evidence_ids": [
+          "ev_f7da5c065894683dfca7",
+          "ev_e8e9e5ecd9e0990312cb",
+          "ev_fa318369041568c8cd42"
+        ],
+        "explanation": "PlaceOrder repeatedly takes roughly 122–129 ms in traces and averages about 125 ms in metrics; the slow payment call dominates this operation's observed duration.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CheckoutService/PlaceOrder",
+          "peer_service": null,
+          "service": "checkoutservice"
+        },
+        "rank": 2
+      },
+      {
+        "confidence": 0.36,
+        "evidence_ids": [
+          "ev_f5e28845b8cde162c5d1",
+          "ev_8b2560c63a2775f760e9",
+          "ev_7f1c002c0ad573609b2f"
+        ],
+        "explanation": "A Convert server span lasts about 88 ms, with a corresponding client span around 92 ms, despite the operation's much lower mean duration; this indicates an intermittent latency outlier.",
+        "fault_type": "network_latency",
+        "location": {
+          "datastore": null,
+          "kind": "operation",
+          "operation": "hipstershop.CurrencyService/Convert",
+          "peer_service": null,
+          "service": "currencyservice"
+        },
+        "rank": 3
+      }
+    ]
+  },
+  "raw_model_output": "{\"hypotheses\":[{\"rank\":1,\"location\":{\"kind\":\"service_edge\",\"service\":\"checkoutservice\",\"peer_service\":\"paymentservice\",\"operation\":null,\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.88,\"evidence_ids\":[\"ev_6db7cdf59888f88e5b57\",\"ev_a74f81ac3d52bd5dcfd5\",\"ev_e1ac8b6a9911d3aa265b\",\"ev_ed02b8f7b819e2581455\"],\"explanation\":\"Checkout's payment call takes about 104 ms, while the payment server span is about 1.5 ms and its mean request duration is about 1 ms. This gap is consistent with latency on the checkout-to-payment edge.\"},{\"rank\":2,\"location\":{\"kind\":\"operation\",\"service\":\"checkoutservice\",\"peer_service\":null,\"operation\":\"hipstershop.CheckoutService/PlaceOrder\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.68,\"evidence_ids\":[\"ev_f7da5c065894683dfca7\",\"ev_e8e9e5ecd9e0990312cb\",\"ev_fa318369041568c8cd42\"],\"explanation\":\"PlaceOrder repeatedly takes roughly 122–129 ms in traces and averages about 125 ms in metrics; the slow payment call dominates this operation's observed duration.\"},{\"rank\":3,\"location\":{\"kind\":\"operation\",\"service\":\"currencyservice\",\"peer_service\":null,\"operation\":\"hipstershop.CurrencyService/Convert\",\"datastore\":null},\"fault_type\":\"network_latency\",\"confidence\":0.36,\"evidence_ids\":[\"ev_f5e28845b8cde162c5d1\",\"ev_8b2560c63a2775f760e9\",\"ev_7f1c002c0ad573609b2f\"],\"explanation\":\"A Convert server span lasts about 88 ms, with a corresponding client span around 92 ms, despite the operation's much lower mean duration; this indicates an intermittent latency outlier.\"}]}",
+  "request_fingerprint": "58da72c81216f6b6371d0b6825a1c87b06a84cb180028057b2234adb44de09a7",
+  "requested_model": "gpt-6-luna",
+  "response_id": "resp_0d037ea647663fb5016b0cc230f3c887d1b50e52440550c9a9",
+  "returned_model": "gpt-6-luna",
+  "service_tier_requested": "default",
+  "service_tier_returned": "default",
+  "status": "COMPLETED",
+  "usage": {
+    "cache_write_12h_tokens": 0,
+    "cache_write_30m_tokens": 287890,
+    "cache_write_tokens": 287890,
+    "cached_input_tokens": 0,
+    "cost_status": "ESTIMATED",
+    "estimated_cost_usd": "0.07370935",
+    "input_tokens": 287893,
+    "long_context_pricing_applied": true,
+    "output_tokens": 2315,
+    "pricing_version": "pricing-v1",
+    "reasoning_tokens": 1866,
+    "total_tokens": 290208
+  },
+  "validation": {
+    "detail": {
+      "status": "PASS"
+    },
+    "semantic": "PASS",
+    "structured_output": "PASS"
+  }
+}
